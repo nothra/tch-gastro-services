@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -78,6 +78,9 @@ Erreichbar ist nur der SVG-Bypass (`/_next/image`); Cache-, Self-hosted- und Edg
   Commit gelangen; `CLAUDE.md` unverändert. Die Datei auf der Platte ist ein lokales Artefakt (`rm AGENTS.md` beim Aufräumen).
 - `eslint.config.test.ts`: Vergleich bei Load ≈ 5–6 – auf `main` (`next`/`eslint-config-next` **16.4.3**) läuft der
   `beforeAll` (30 s) genauso in den Timeout wie im Feature-Worktree (16.4.6). **Vorbestehend, kein Bump-Effekt**; nicht Scope von #453.
+
+**/refactor 2026-11-29:**
+- Diff gegen `origin/main` = `package.json`, `pnpm-lock.yaml`, `.gitignore(.project)` und Doku – kein Produktions- oder Testcode. Nichts zu refaktorieren, kein Code geändert; Tests unverändert grün (Stand `/test`).
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
