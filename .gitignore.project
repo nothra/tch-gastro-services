@@ -43,3 +43,6 @@ next-env.d.ts
 # Wegwerf-E2E-Specs (#428 AK2.17g: aus docs/factory/gitignore.factory v0.8.0 hierher, tsx fehlt dort)
 *.tmp.spec.ts
 *.tmp.spec.tsx
+
+# Von `next dev` automatisch angelegter Agenten-Regelblock (#453), nicht einchecken
+/AGENTS.md

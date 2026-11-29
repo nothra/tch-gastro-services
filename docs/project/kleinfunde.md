@@ -334,3 +334,13 @@
   Erfolgsmeldungen, Wirkungssatz optional, Zusatzfelder als `children`) und beide Zeilen darauf
   umstellen. Etwa zehn Zeilen netto; mitnehmen, wenn eine der Zeilen ohnehin angefasst wird.
 - **Herkunft:** `/review` zu #405 (Runde 2, Code-Qualität, Out-of-Scope weil `CatalogRow` betroffen).
+
+### Projekt-Kontext nennt `@serwist/next`, das im Projekt nicht (mehr) steckt
+
+- **Wo:** [`docs/factory/PROJECT-CONTEXT.md:72`](../factory/PROJECT-CONTEXT.md) („PWA (@serwist/next)") – verifiziert
+  am 2026-11-29. Weder `package.json` noch `next.config.ts` enthalten `@serwist/next`; nur noch ADR-014 erwähnt es.
+- **Was:** Doku-Drift. Specs übernehmen die Angabe von dort als Prüfpunkt (z. B. AK 3 in
+  `docs/specs/spec-453-next-16-4-5-heben.md`, „Build grün inkl. `@serwist/next`"), der dann ins Leere läuft.
+- **Fix:** Die Zeile auf den tatsächlichen PWA-Mechanismus (Manifest/Icons ohne Service-Worker-Bibliothek) korrigieren
+  bzw. `@serwist/next` streichen; ADR-014 bleibt als Entscheidungshistorie unverändert. Eine Zeile.
+- **Herkunft:** `/review` zu #453 (Runde 3, Architektur, Out-of-Scope weil Doku außerhalb des Bumps).
