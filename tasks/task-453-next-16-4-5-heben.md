@@ -26,7 +26,7 @@ Erreichbar ist nur der SVG-Bypass (`/_next/image`); Cache-, Self-hosted- und Edg
 - [x] AK 7: `/_next/image?url=/favicon.ico` → 200 + Bild-Content-Type; SVG-Quelle weiter 400
 - [x] AK 8: Server Action (Login/Erfassen) funktioniert unverändert
 - [ ] AK 9: `Closes #453` im PR-Body; 14 Alerts nach Merge auf `main` geprüft
-- [ ] Fehlerszenario: `AGENTS.md`/`CLAUDE.md`-Regelblock aus `next dev` vor Commit entfernt
+- [x] Fehlerszenario: `AGENTS.md`/`CLAUDE.md`-Regelblock aus `next dev` vor Commit entfernt
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
@@ -71,6 +71,12 @@ Erreichbar ist nur der SVG-Bypass (`/_next/image`); Cache-, Self-hosted- und Edg
 - **Ehrlicher Rest:** `eslint.config.test.ts` (`beforeAll`, 30-s-Timeout) war im Volllauf rot und lief diesmal
   auch einzeln in den Timeout (39,6 s bei Load Average ≈ 11–12 auf dem Rechner). In `/implement` lief dieselbe Datei
   mit demselben Bump isoliert grün in 6,9 s → Last-Abhängigkeit, kein Bump-Effekt. Beim Nachlauf auf ruhiger Maschine bestätigen.
+
+**/implement 2026-11-29 (Abschluss):**
+- Fehlerszenario erledigt: `/AGENTS.md` steht seit 90915e5 in `.gitignore` (+ `.gitignore.project`) und kann damit in keinen
+  Commit gelangen; `CLAUDE.md` unverändert. Die Datei auf der Platte ist ein lokales Artefakt (`rm AGENTS.md` beim Aufräumen).
+- `eslint.config.test.ts`: Vergleich bei Load ≈ 5–6 – auf `main` (`next`/`eslint-config-next` **16.4.3**) läuft der
+  `beforeAll` (30 s) genauso in den Timeout wie im Feature-Worktree (16.4.6). **Vorbestehend, kein Bump-Effekt**; nicht Scope von #453.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
