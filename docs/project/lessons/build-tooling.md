@@ -274,6 +274,12 @@ Lesson oben), sondern erzeugt in einem frischen Worktree auch eine **untracked `
 und in der Spec mit aufführen. Nach jedem `next dev`-Lauf `git status --short` prüfen und `AGENTS.md`
 löschen sowie `git checkout -- CLAUDE.md`, **vor** `factory-commit.sh`.
 
+**Nachtrag (aus #453):** `/AGENTS.md` steht seit #453 in `.gitignore` **und** `.gitignore.project` (das Projekt-Fragment
+ist die Quelle; `.gitignore` ist die Konkatenation aus Factory-Fragment + Projekt-Fragment und muss byteweise passen).
+Die Datei kann damit bei keinem `next dev` mehr in einen Commit geraten; ein Spec-Fehlerszenario „vor Commit entfernen"
+ist mit dem Ignore-Eintrag robuster erfüllt – im PR-Body die Abweichung vom Wortlaut in einem Satz nennen. Die lokale
+Datei trotzdem beim Worktree-Aufräumen löschen. `CLAUDE.md` bleibt weiter ungeschützt (`git checkout -- CLAUDE.md`).
+
 ## `pnpm update <paket>@^X` setzt den Specifier auf die neueste Version, nicht auf X (aus #448)
 
 `pnpm update zod@^4.6.6` löste auf 4.6.7 auf und schrieb `^4.6.7` in `package.json` und Lockfile; Spec und

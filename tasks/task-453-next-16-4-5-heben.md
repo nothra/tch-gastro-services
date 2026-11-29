@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `next` (und `eslint-config-next` versionsgleich) von `16.4.3` auf die neueste 16.4.x `≥ 16.4.5`
@@ -82,6 +82,10 @@ Erreichbar ist nur der SVG-Bypass (`/_next/image`); Cache-, Self-hosted- und Edg
 **/refactor 2026-11-29:**
 - Diff gegen `origin/main` = `package.json`, `pnpm-lock.yaml`, `.gitignore(.project)` und Doku – kein Produktions- oder Testcode. Nichts zu refaktorieren, kein Code geändert; Tests unverändert grün (Stand `/test`).
 
+**/security-review 2026-11-29: PASSED** – siehe [`security-453.md`](security-453.md). Keine Blocker, keine
+wichtigen Findings. `pnpm audit --prod` sauber, keine neuen Pakete, SVG-Bypass durch Image-Defaults nicht erreichbar,
+keine Edge-Runtime, Auth-Pfade unverändert und per E2E grün.
+
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 
@@ -93,7 +97,12 @@ Lockfile-Nebenwirkungen (`@babel/*` → 7.29.11, `nanoid` → 3.3.20), Wegwerf-D
 `@serwist/next`-Drift in `PROJECT-CONTEXT.md` steht jetzt in `docs/project/kleinfunde.md`.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+**/codify 2026-11-29:** siehe [`codify-453.md`](codify-453.md). Zwei Projekt-Lessons: `AGENTS.md`-Ignore-Nachtrag
+(`build-tooling.md`) und „Timeout-Test unter Last erst gegen `main` messen" (`testing.md`).
+
+**PR-Shepherd 2026-11-29:** PR #456, keine Review-Kommentare, Branch auf aktuellem `main`. Merge freigegeben,
+sobald CI grün (Auto-Merge). AK 9 zweiter Teil (14 Dependabot-Alerts nach Merge auf `main` prüfen) ist per
+Definition nachgelagert → `/post-merge-verify`; deshalb bleibt AK 9 bewusst offen.
 
 ---
 Branch: `feature/453-next-16-4-5-heben`

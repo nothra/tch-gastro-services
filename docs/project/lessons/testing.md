@@ -536,3 +536,15 @@ Dateieingriff** voll laufen lassen und nur diesen Lauf zitieren. (2) Vorher `git
 in `scripts/project/tests/`. (3) Projekt-Tests, die Factory-Dateien als Quelle lesen, auf die Lock-Aussage umstellen
 (`factory.lock`: Datei gelistet = Seite `factory`), nicht auf deren Inhalt. (4) Einmalige Migrations-Rekonstruktionstests
 gegen einen Alt-Commit entfernen, sobald ihre Prämisse (Datei gehört dem Projekt) entfällt.
+
+## Test rot unter Volllast nach einem Dependency-Bump: erst gegen `main` messen (aus #453, /test-Selbstfund)
+
+Nach dem `next`-Bump lief `eslint.config.test.ts` (`beforeAll`, 30-s-Timeout) im Volllauf rot und einmal sogar isoliert
+(39,6 s bei Load Average ≈ 11–12), in `/implement` isoliert aber grün (6,9 s). Ohne Vergleich wäre der Bump verdächtig
+geblieben oder der Test stillschweigend „grün" gerechnet worden. Erst der gleiche Test auf `main` (alte Version
+16.4.3) bei Load ≈ 5–6 lief genauso in den Timeout – vorbestehend, last-abhängig.
+
+**Regel:** Bei rotem Timeout-Test ohne Bezug zum Diff (1) denselben Test auf `main` bei vergleichbarer Last laufen
+lassen, (2) isoliert auf ruhiger Maschine wiederholen (Load prüfen), (3) beide Messungen mit Load-Wert in die
+Task-Notiz; Coverage-Läufe dürfen die Datei per `--exclude` auslassen, wenn das ausdrücklich dasteht. Kein Issue ohne
+Auslöser jenseits „hohe Last" (Schwelle ADR-043).
