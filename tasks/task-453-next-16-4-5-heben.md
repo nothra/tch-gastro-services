@@ -25,7 +25,7 @@ Erreichbar ist nur der SVG-Bypass (`/_next/image`); Cache-, Self-hosted- und Edg
 - [x] AK 6: Build-Output: keine Route und nicht `proxy.ts` auf Edge-Runtime – im PR belegt
 - [x] AK 7: `/_next/image?url=/favicon.ico` → 200 + Bild-Content-Type; SVG-Quelle weiter 400
 - [x] AK 8: Server Action (Login/Erfassen) funktioniert unverändert
-- [ ] AK 9: `Closes #453` im PR-Body; 14 Alerts nach Merge auf `main` geprüft
+- [x] AK 9: `Closes #453` im PR-Body; 14 Alerts nach Merge auf `main` geprüft
 - [x] Fehlerszenario: `AGENTS.md`/`CLAUDE.md`-Regelblock aus `next dev` vor Commit entfernt
 
 ## Technische Notizen
@@ -103,6 +103,10 @@ Lockfile-Nebenwirkungen (`@babel/*` → 7.29.11, `nanoid` → 3.3.20), Wegwerf-D
 **PR-Shepherd 2026-11-29:** PR #456, keine Review-Kommentare, Branch auf aktuellem `main`. Merge freigegeben,
 sobald CI grün (Auto-Merge). AK 9 zweiter Teil (14 Dependabot-Alerts nach Merge auf `main` prüfen) ist per
 Definition nachgelagert → `/post-merge-verify`; deshalb bleibt AK 9 bewusst offen.
+
+**Post-Merge-Verify 2026-11-29:** `main` hat `next` und `eslint-config-next` 16.4.6; alle 14 Dependabot-Alerts
+(#101–#110, #112–#115) stehen auf `fixed`, für `next` ist kein Alert mehr offen. Healthcheck übersprungen (keine
+`FACTORY_HEALTHCHECK_URL` gesetzt). AK 9 damit abgehakt.
 
 ---
 Branch: `feature/453-next-16-4-5-heben`
