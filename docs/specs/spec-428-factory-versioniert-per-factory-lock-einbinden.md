@@ -36,6 +36,10 @@
 > und keine dieser Änderungen steckt in `v0.8.0` – ein Sync würde sie still löschen. Das verfeinert AK2.14b
 > zu **AK2.18a–c** und **FS-T2.5**. Messbasis für AK2.14b ist `v0.8.0`; die Messung vom 2026-10-24 ist überholt.
 
+> **Nachtrag 2026-12-04 (Schnitt von T2b, #441):** T2b wird wie T2a geschnitten – AK2.9–AK2.13b und F8 gehen nach
+> nothra/dev-factory#91, AK2.7a–d nach nothra/dev-factory#92; #441 ist nur noch die TCH-Einbindung. Details:
+> [spec-441](spec-441-factory-split-t2b-fund-ablage.md). Die Kriterien hier bleiben die Volltext-Quelle.
+
 ## Kontext
 
 Seit T1a (#426, #431, #432) ist die Trennlinie gezogen (`docs/factory/OWNERSHIP.md`, 111 Dateien auf
