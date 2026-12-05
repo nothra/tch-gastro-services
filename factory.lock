@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repo": "nothra/dev-factory",
-  "version": "v0.8.0",
-  "commit": "aec0a2b62322719c9e29f9b7bb1b9684559e7956",
+  "version": "v0.9.0",
+  "commit": "444d9358dcd8de18517fa09f0436a6d125fcde63",
   "files": [
     {
       "path": ".claude/commands/architecture.md",
@@ -10,11 +10,11 @@
     },
     {
       "path": ".claude/commands/bug-fix.md",
-      "sha256": "1d18b649ec10b2d59822c19d79a5775762732bc9263c232ab575f3474a7a4564"
+      "sha256": "99913778bbb7a9e363992afef7b4c6fd4b292f8da7771bce883482cdd3fb52fc"
     },
     {
       "path": ".claude/commands/codify.md",
-      "sha256": "ed2a4fe26d10956b9bd75511f73320d53b428a1e6e6ab1e8e9c1f6fdc3e88a97"
+      "sha256": "8b18c2431c294ce0be6729dac0409bab1cf202e3dc2039c7e979bb66d2a2ecde"
     },
     {
       "path": ".claude/commands/configure-factory.md",
@@ -26,7 +26,7 @@
     },
     {
       "path": ".claude/commands/implement.md",
-      "sha256": "e1214e041bd75e76541d5d484ecdd14a57a8f98e8e1954a80e968379d0f0257f"
+      "sha256": "6038620e557cab05936d1ec597454e76896d23b8d70bf0f0a9073f4cd2ca7ea9"
     },
     {
       "path": ".claude/commands/pipeline.md",
@@ -38,11 +38,11 @@
     },
     {
       "path": ".claude/commands/pr-shepherd.md",
-      "sha256": "5bd88982cacd42154557e102938a3994c1fe0bffe2976b0939310c1d9e274cff"
+      "sha256": "2069581e0bd8e4a02c78e2f30f53cd58f2596774009aa0f0d37ed5125e6d2b7d"
     },
     {
       "path": ".claude/commands/refactor.md",
-      "sha256": "931d9375a578a0cca4fdd25a3e2ca93f2f74d0e9282a47c1142149a2e78efb16"
+      "sha256": "cb04139dfbd0ac823f12eeceef18d3ab90507807700e807f3e9bf6e5157750b8"
     },
     {
       "path": ".claude/commands/release-notes.md",
@@ -50,15 +50,15 @@
     },
     {
       "path": ".claude/commands/requirements.md",
-      "sha256": "cc80eb19f004f1720bff93f4934810a2d6e3ebb412148e2e3e641fa5a68254f4"
+      "sha256": "b5e6ef137314b6cd73ddeca613badde323b27c092cccb66a750b6c55fa38c6b7"
     },
     {
       "path": ".claude/commands/review.md",
-      "sha256": "ac23bb5a1fdbb57f25b36a6c795da13789d6e970b6bc830bb21bf8c88956e71f"
+      "sha256": "10a552e8e8ad2a47512132f01e2815209710074fe4e380ebdbf61c01d3e3e656"
     },
     {
       "path": ".claude/commands/security-review.md",
-      "sha256": "96a89d636dc7a901c18fb13cf3fed3feb3c5afd76360d20b6841a8a1401da556"
+      "sha256": "b4c2283064aca65d7e108eaac85b1be7c8eefd1d132ca61527cf2133b1129bd9"
     },
     {
       "path": ".claude/commands/setup-project.md",
@@ -66,7 +66,7 @@
     },
     {
       "path": ".claude/commands/test.md",
-      "sha256": "933d87732066fbc7443604db3d180eea001634518be844ede2ca8612deebdd19"
+      "sha256": "6dd4b6482d3c3fc89aef71fa53bcb4ed965e263ced420a090cdcba28660f0314"
     },
     {
       "path": ".claude/settings.factory.json",
@@ -74,15 +74,19 @@
     },
     {
       "path": ".github/workflows/factory-ci.yml",
-      "sha256": "ef68aa10e69d30ff2221e7558ea4f8c071d93a50cd7ffd5147a07d751244e951"
+      "sha256": "db0661d601be51f12e180b365031df84bf31c9efde6815919a2da150c94a2df3"
     },
     {
       "path": ".github/workflows/factory-poll.yml",
-      "sha256": "8d54385278abe0b1a8266ee0e25d2f5e6c8795c68250096bad261778f2084fd6"
+      "sha256": "f8d92cd2c39a660974aaf3c6f3f62e197c9a671808448621e0d567cad6690a92"
+    },
+    {
+      "path": ".github/workflows/factory-task-checkboxes.yml",
+      "sha256": "fb695327379783854ea4d0f56ed374e88dd32252f0ea7255999c2da508a2fbd0"
     },
     {
       "path": ".github/workflows/factory-update.yml",
-      "sha256": "e956aac4fc36576362e9d68b894a127ab7772d71fafdb12a19b160d76fd39258"
+      "sha256": "25a63c5924435fcec71e3249fdef90ba404fe29ce01b130d08994213e4def24e"
     },
     {
       "path": "config/otel.env.example",
@@ -90,11 +94,11 @@
     },
     {
       "path": "docs/factory/FACTORY.md",
-      "sha256": "aa445c691125048ae8ed47303a784ec289250a02a7896388f9661e5cee7102f0"
+      "sha256": "0a184bf63bc7dfd022a00deb26bab1b6f1acc1fa77f07825bfee83f31ae1d32a"
     },
     {
       "path": "docs/factory/OPERATING.md",
-      "sha256": "64eb364a4bb8171defb264f2f11bc41dad6e57544cad2e1e94fb63bcbc9f30da"
+      "sha256": "a8dd8939bf6ac85addd8bce2f8d2b4309d8f90451527cd671ad0d16d8290064f"
     },
     {
       "path": "docs/factory/adr/001-dynamic-workflows-complementary-orchestration.md",
@@ -158,7 +162,7 @@
     },
     {
       "path": "docs/factory/adr/029-branch-protection-main-ruleset.md",
-      "sha256": "7b34293aff1f788a52a01953c7d4662a20b892ca82fc25e51288a91b1b436646"
+      "sha256": "2169b4cf280c0c2e5ec5117fc78eb8b34c2ea09bc2f820299e5e0230ac385d50"
     },
     {
       "path": "docs/factory/adr/030-pr-shepherd-direct-merge-fallback.md",
@@ -210,7 +214,7 @@
     },
     {
       "path": "docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md",
-      "sha256": "edc290b048108323d3dbb8e117e147c9d9211dc91f52a498ef600f5e0c4860dc"
+      "sha256": "f331d7f9177855e778de2b21f7c76b38cb2fc567b0e3ae3ddc5a09395d979c4b"
     },
     {
       "path": "docs/factory/adr/064-konsumenten-vertrag-lock-als-ownership-quelle.md",
@@ -225,8 +229,12 @@
       "sha256": "18362b14c5f8fe6bd14143f227c38f3e40f3e1919578d8fb74779aba6f111991"
     },
     {
+      "path": "docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md",
+      "sha256": "eed19f54993816375afba374cbd5e6cd846ee4f92d442ecd9bdc5e2a7406087a"
+    },
+    {
       "path": "docs/factory/adr/README.md",
-      "sha256": "126a0be90ff64a47a9c13b415896429986886424052b6ccc79f8ab7e6e6afb40"
+      "sha256": "9053b9ae262276ee285156663a73ee045c7b20096282cc37e6e894e2387ec182"
     },
     {
       "path": "docs/factory/agents/architect-agent.md",
@@ -266,7 +274,7 @@
     },
     {
       "path": "docs/factory/guidelines/bash-gotchas.md",
-      "sha256": "c74c745250fec85bbd4a341f0e5e53806eb5c850e909087a8044d1cb9986db66"
+      "sha256": "e84e6ca299ee4c3bfbc1b30d801eb68d3da8adb6d8a378cec0e2fce8c2ac0d1e"
     },
     {
       "path": "docs/factory/guidelines/clean-code.md",
@@ -290,15 +298,15 @@
     },
     {
       "path": "docs/factory/kleinfunde.md",
-      "sha256": "9e4dd92c0126986a49aa13fa04156c83ea37377dbdcfc6090705ff888c656e1a"
+      "sha256": "8665c2a0543b09f3885273c1b93c1190bb40cc6f7bed45b4892dac5a987d7335"
     },
     {
       "path": "docs/factory/lessons/INDEX.md",
-      "sha256": "7affafa4f65cd5bb72bab8a719d9d24af2ced8dcea06b043e41628340011086d"
+      "sha256": "da1f09834b8dc339eed2e3353de7e84721976ba7a6811c93a54fb14d6644fe98"
     },
     {
       "path": "docs/factory/lessons/build-tooling.md",
-      "sha256": "19db2cc014763cb3ef227e5cf375f5a592fb4745e5cc2ca78b7f5e9355947869"
+      "sha256": "8ce90f9c6e40125e38da0c5e38da044e3c22eface70bee4de657fa9e905cb017"
     },
     {
       "path": "docs/factory/lessons/code-style.md",
@@ -306,11 +314,11 @@
     },
     {
       "path": "docs/factory/lessons/factory-workflow.md",
-      "sha256": "6e862a2df17fd7267ea96567dcb4c69183ff0b8152e8195c3bbe2c5c4857f1ea"
+      "sha256": "214e7af4f75aaf4670510421586c17b274601946ced8058fe0dab400da90d432"
     },
     {
       "path": "docs/factory/lessons/testing.md",
-      "sha256": "bacea818949077c2ed6c7ec41ad36c712f1c53ec0867cedd76a80027d975bd63"
+      "sha256": "2450aded1fa082721b1748667ad41fd45e8df7978dde79c52e2228787c99c183"
     },
     {
       "path": "factory.config.yml.example",
@@ -338,7 +346,7 @@
     },
     {
       "path": "scripts/checks/completion-check.sh",
-      "sha256": "86cd790251ac7703269afedba908f1db97278ef387d837e36a56b8ade7a9ffb4"
+      "sha256": "16f6819069e92cb33b36823b9a295346f2240da3c557fc58bbddf9b74ca99158"
     },
     {
       "path": "scripts/checks/config-validation-check.sh",
@@ -351,6 +359,10 @@
     {
       "path": "scripts/checks/factory-integrity-check.sh",
       "sha256": "0416ca171fdc255e3051aaa5d1d164d3825b10e905ac208524137ba132878844"
+    },
+    {
+      "path": "scripts/checks/final-state-check.sh",
+      "sha256": "3708929678e7820facf1f1c26e667ec013a86407c70af2674b45f19e24bf7b21"
     },
     {
       "path": "scripts/checks/git-context-check.sh",
@@ -370,7 +382,11 @@
     },
     {
       "path": "scripts/checks/ownership-check.sh",
-      "sha256": "5531d0b92d09975200354612edec29825ba0db7389a1ee48517b94fa69bdc83e"
+      "sha256": "cb7eb4fd4c5de52b8cdcb354b14cac768b67c62727fd11623d6001cbe079d44e"
+    },
+    {
+      "path": "scripts/checks/pr-check-wait.sh",
+      "sha256": "8a9b971d211db8863a2155af55c203e6b5ca46d7664e90eae297f58e03d18189"
     },
     {
       "path": "scripts/checks/pr-closes-keyword-check.sh",
@@ -378,15 +394,19 @@
     },
     {
       "path": "scripts/checks/pre-commit.sh",
-      "sha256": "6ac73f3c27f6872aaab550da40cf0ca49297809107400672ee9ff819b4ea06b5"
+      "sha256": "bc3ceab03ce2aa7e248c9f7ef94a35ff5a7eb2685cd2951fc6050ce345296225"
     },
     {
       "path": "scripts/checks/pre-push.sh",
       "sha256": "6fe5976ca5f18080cbc14016ec92b87e4d6fab8dbb06d8f0a1c03420f54f4e16"
     },
     {
+      "path": "scripts/checks/task-checkboxes-check.sh",
+      "sha256": "ae90243cbb6685917d7797578c9f220b9f3cf649224fcb40f1157daae71af6aa"
+    },
+    {
       "path": "scripts/checks/tests/factory-lock-23-tests.sh",
-      "sha256": "0b129cbaee3cf84f0bcb1207fec94d6316fbcab239cc1a1e66a4b8ca1b8ceef0"
+      "sha256": "ef0318f72f95284759fcb1d9b4eb209390b5051734b9bcaa7dba6b193a8007c1"
     },
     {
       "path": "scripts/checks/tests/factory-lock-24a-tests.sh",
@@ -394,19 +414,27 @@
     },
     {
       "path": "scripts/checks/tests/factory-lock-24b-tests.sh",
-      "sha256": "c0c767150d264485f846245d5c2fa2e22acd249aa35b3ebf5fc72216c4899b68"
+      "sha256": "52f1e2af818b7a0a67a2b1c4e182bded4de1b28d946725013ea16b6c67378a32"
     },
     {
       "path": "scripts/checks/tests/factory-lock-37a-tests.sh",
-      "sha256": "0cb739588f9d6061dabe7e55ccfdbe7a7d43e659795bed9b60947fc306a43a9b"
+      "sha256": "4708f6be9b53b668d93d7d50200bfe8f0f5c8ea29d6c5f8bb9af2a9467082374"
     },
     {
       "path": "scripts/checks/tests/factory-lock-37b-tests.sh",
       "sha256": "1d3711fabce0652d6a008a186018eb7268bedf7f43fb45479e55a180c7c24f06"
     },
     {
+      "path": "scripts/checks/tests/factory-lock-41-tests.sh",
+      "sha256": "3dc23ffa7ea2b0da659ec41253c922517c6742be8109848ad1413dede1f499e6"
+    },
+    {
       "path": "scripts/checks/tests/factory-lock-44-tests.sh",
-      "sha256": "8620911a6f937ea338c97624e831d694b0ea43e76757c0884a9c145357cfaa51"
+      "sha256": "4a803bd87bbef38cba3bf367c66987d27bc8fcffe81e87fdfcd2f5cb32d7c9e5"
+    },
+    {
+      "path": "scripts/checks/tests/factory-lock-66-tests.sh",
+      "sha256": "dc288acf00f793192a3b35b80be37a1c84964a62d3c619f4d471442d9f78c547"
     },
     {
       "path": "scripts/checks/tests/fixtures/lessons-split-426.tsv",
@@ -418,11 +446,11 @@
     },
     {
       "path": "scripts/checks/tests/lib/assert-helpers.sh",
-      "sha256": "41ffe8caf90704d7e49d15fbd80d907049fb1dce5bd3a01c9db86ad8f02fe355"
+      "sha256": "803a9c31bfec73ba20dc98c946a7cc209af65e8f85d3081c9884fc9445fbcdaf"
     },
     {
       "path": "scripts/checks/tests/lib/factory-lock-fixtures.sh",
-      "sha256": "5f302c803274f62981b95009e96c18309c2a8667dd41cb94ff50965bcefb7638"
+      "sha256": "1c5d470cac1ddd5bd0f9ada5aa196a2bc5df4c319e19591e188f9bf711fd109f"
     },
     {
       "path": "scripts/checks/tests/lib/test-groups.sh",
@@ -430,7 +458,7 @@
     },
     {
       "path": "scripts/checks/tests/run-tests.sh",
-      "sha256": "7b14bf760ef6031e934d8672bb1ff8262dd4e46931a65c278470f2ef7b089209"
+      "sha256": "e9ff171043a143807941becc9a68bdb34657c0dbdc91bb06ccdb58d6f8aa6200"
     },
     {
       "path": "scripts/factory-commit.sh",
@@ -454,7 +482,7 @@
     },
     {
       "path": "scripts/factory-update.sh",
-      "sha256": "69b95bec5024fcc036f7ba7249c5b8f0a059c9bdac898298428a0c19987c77e0"
+      "sha256": "4675b615445d6785a120e1e20d27b4befb2ce459379edf01d4863d09ea3bbade"
     },
     {
       "path": "scripts/init-factory.sh",
@@ -466,7 +494,7 @@
     },
     {
       "path": "scripts/install-yq.sh",
-      "sha256": "5dc3a567379f98aa6055d5822bc5522655f917703343d96869d174e7352bf676"
+      "sha256": "f50f0722d995ad4a90e27a58666cbf27f1e1290481fcf84db701a6688ed67a96"
     },
     {
       "path": "scripts/lib/create-issue.sh",
@@ -478,7 +506,7 @@
     },
     {
       "path": "scripts/lib/gate-config.sh",
-      "sha256": "2838210229b80bd8a00060dfa64267fd7cbae26eadfb03743516c41ffef8a35c"
+      "sha256": "76a76a202a1cc14fe7327b81a2cca40fb0544d1fce48ad0ed9bb7b05cbcf3baa"
     },
     {
       "path": "scripts/lib/report-verdict.sh",
@@ -510,11 +538,11 @@
     },
     {
       "path": "scripts/run-pipeline.sh",
-      "sha256": "4ac35b0ba8fac6567098843a25e9d03073183f1d95d222dd9da3927e52102fc8"
+      "sha256": "5077e65a8c87266d055a11b529f5b1ba987e8a24dcef0a9b0a982aa087c86c2f"
     },
     {
       "path": "scripts/start-work.sh",
-      "sha256": "6246816fb2d070dd00f3826051b4aea871611960f51176bf7899ecee23c9b3f6"
+      "sha256": "a926ccf844ee6c92c383d26f7d2ef2e3b57c87e7a0d158ad43c2e96d452c45af"
     },
     {
       "path": "scripts/sync-issues.sh",
