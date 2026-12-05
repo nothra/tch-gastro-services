@@ -25,7 +25,7 @@ Wenn eine Regel oder Liste an mehreren Stellen auftaucht (Skill + Persona + Spec
 
 ### Fast-Forward-Pushes aus CI brauchen vollen Verlauf (aus Task 42, bei Live-Verifikation nothra/tch-gastro-services#40)
 
-`actions/checkout@v4` klont per Default **shallow** (`fetch-depth: 1`). Ein normaler
+`actions/checkout` klont (in jedem Major) per Default **shallow** (`fetch-depth: 1`). Ein normaler
 `git push origin HEAD:<ziel>` auf ein **bereits existierendes** Branch-Ref wird dann serverseitig
 als **non-fast-forward abgelehnt**, weil der Shallow-Clone den Fast-Forward nicht belegen kann –
 selbst wenn das Ziel echter Vorfahr ist. Tückisch: Der **erste** Lauf geht durch, weil er das Ref
@@ -1834,3 +1834,151 @@ Die Serie der Turn-Limit-Vorkommnisse (Task 47: 18 AK, 3×20 Turns; Task 37: 12 
 **Regel:** (a) Nach einem Abbruch (Netz, Turn-Limit) zuerst Bestandsaufnahme – `git status`/`git log`, `tasks/review-<id>.md`/`security-<id>.md`, offene Checkboxen, `gh pr list` – und beim ersten offenen Schritt weitermachen, nicht neu starten; (b) ein Aufräum-`rm -rf` nie mit einem Schritt kombinieren, der Arbeit trägt (`git apply`): der Auto-Mode-Classifier lehnt die Kette als Ganzes ab, und der Guardrails-Hook markiert jeden rekursiven Löschbefehl erneut; (c) ein Patch-Weg ist nur für Pfade berechtigt, die wirklich gesperrt sind (`.claude/**`) – `factory.config.yml.example` lag nur nicht in der Freigabe, der Edit-Weg war offen (Rezidiv der Lesson zu nothra/tch-gastro-services#291).
 
 → `/pipeline`, `/implement`, jeder Skill – bei Fortsetzung nach Pipeline-Abbruch bzw. vor dem Anlegen eines `patch-<id>.diff`
+
+### Feindlicher Code im Container: Der Log-Kanal ist ein Rückkanal (aus Factory-Task #41)
+
+Der Fetch-Container (Factory-ADR-063, Nachtrag #41) führt Release-Code ohne Token, ohne Capabilities und mit nur zwei Mounts aus. Spec, ADR und Review führten die Rückkanäle Datei und Exit-Code, übersahen aber stdout/stderr: der Runner wertet beides als Workflow-Kommandos aus (`::add-mask::`, `::set-output`, `::error::` …). Erst `/security-review` fand es (W1).
+
+**Regel:** Bei einer Isolationsgrenze für nicht vertrauenswürdigen Code die Rückkanäle als Liste in der Spec führen (Datei, Log, Exit-Code, Artefakt) und je Kanal Abwehr plus Test belegen. Für den Log-Kanal den Aufruf mit `::stop-commands::<zufälliges Token>` umschließen und das per Test belegen.
+
+→ `/architecture`, `/requirements`, `/security-review` – bei Isolation von Fremdcode (Container, Sandbox, Runner-Job)
+
+### Pin-Wert ohne Netz nicht erfindbar (aus Factory-Task #41)
+
+Ohne Netz- und Docker-Zugriff stand für den Image-Digest ein Nullen-Platzhalter, abgesichert durch einen absichtlich roten Test, der den Push blockierte. Der spätere Format-Test („kein Platzhalter") belegt nur die Gestalt, nicht die Ladbarkeit. AK1.4 und AK4.3 blieben bis zum ersten grünen Smoke-Lauf in CI offen.
+
+**Regel:** Einen Pin, den die Session nicht gegen die Quelle prüfen kann, nicht mit einem Platzhalter plus rotem Test einchecken, sondern als Blocker melden. Den Format-Test nie als Ladbarkeitsbeleg ausgeben; die zugehörigen AK erst nach dem CI-Lauf abhaken, der die Quelle wirklich anspricht.
+
+→ `/implement`, `/review` – bei Pin-Werten (Digest, Version, Prüfsumme), die ohne Netz nicht ermittelbar sind
+
+## Schutz nie vor dem Geschützten abbauen (aus Factory-Task #66, `/security-review` W1)
+
+Die Netz-Sperre des Fetch-Containers (iptables-Regeln) wurde im EXIT-Trap und beim Abräumen von Resten vor dem nächsten Lauf **vor** dem Netz entfernt. Hing noch ein verwaister Container am Netz, scheiterte `docker network rm`, und der Container lief ohne Sperre weiter – genau der Zustand, den der PR verhindern sollte. Drei Review-Runden und die Test-Fakes prüften nur die Einrichtungs-Reihenfolge; die Abbau-Reihenfolge fiel erst in `/security-review` auf.
+
+**Regel:** Jede Schutzmaßnahme (Firewall-Regel, Lock, Berechtigung, Isolation) beim Abräumen erst entfernen, wenn das Geschützte nachweislich weg ist (Container entfernt); sonst Schutz stehen lassen und warnen (fail-safe). Der Abbaupfad gehört wie der Aufbaupfad in Spec, Test (Fake „Geschütztes lebt noch“ + Mutant mit alter Reihenfolge) und Review-Checkliste.
+
+→ `/architecture`, `/implement`, `/security-review` – bei Trap-/Cleanup-Code, der Schutzmaßnahmen um einen Prozess oder Container abbaut
+
+## CI-Verhalten in ADR/Betriebshandbuch aus der Workflow-Datei ableiten (aus Factory-Task #62, `/review` Runde 1 W1/W2)
+
+Der ADR-Nachtrag behauptete, bei zu frühem Eintragen eines Required Checks hänge „auch der Einbindungs-PR". Tatsächlich hängt **jeder** PR, dessen Branch den Job noch nicht enthält (`pull_request` nimmt die Workflow-Datei aus dem PR-Stand, Job ohne `if:`, kein Pfadfilter); offene Alt-PRs fehlten in der Anleitung. Die Aussage stand wortgleich in ADR, Betriebshandbuch, CHANGELOG und Spec – vier Stellen, eine ungeprüfte Annahme, ein Rework-Zyklus.
+
+**Regel:** Jede Aussage „welche PRs/Läufe betrifft ein Check/Trigger" vor dem Schreiben gegen die Workflow-Datei (`on:`, Pfadfilter, `if:`) prüfen. Betroffenheit als Bedingung formulieren („jeder PR, dessen Branch X nicht enthält"), nicht als Einzelfall. Die Bedienschritte stehen einmal kanonisch (ADR), das Handbuch verweist.
+
+→ `/requirements`, `/architecture`, `/implement`, `/review` – bei Doku/ADR, die das Verhalten eines CI-Checks, Required Checks oder Triggers beschreibt
+
+## CHANGELOG-Eintrag gehört zur Änderung an ausgelieferten Dateien, nicht erst zum Release (aus Factory-Task #70, `/review` W1)
+
+Der Fix an `pre-commit.sh` (Seite `factory`, wird ausgeliefert) änderte das Verhalten für Konsumenten: ein großer Diff mit Treffer blockiert jetzt den Commit, neue Meldung bei Lesefehler. `/implement` legte keinen Eintrag unter `## Unreleased` an; erst `/review` fand die Lücke. Die Spec nannte den Patch-Release, die Anlage-Pflicht stand nirgends in der Task-Checkliste.
+
+**Regel:** Ändert ein PR eine Datei der Seite `factory` so, dass Konsumenten es merken (Gate-Verhalten, Meldung, Schnittstelle), kommt im selben PR ein Eintrag unter `## Unreleased` in `CHANGELOG.md` (Fehlerbild, Auswirkung, „für Konsumenten nichts zu tun“, falls zutreffend). Das Release setzt den Abschnitt voraus (Factory-ADR-063 D6). In `/implement` vor dem Abhaken der letzten Checkbox prüfen, im `/review` gegen `ownership-check.sh --list factory` abgleichen.
+
+→ `/implement`, `/review` – bei Änderungen an ausgelieferten Skripten, Skills oder Gates mit sichtbarer Verhaltensänderung
+
+## Abgeleiteten Pfad einmal auflösen und weiterreichen, nicht an zweiter Stelle neu bauen (aus Factory-Task #67, `/implement`)
+
+`pipeline_summary()` baute `tasks/task-<id>.md` selbst, obwohl der Pipeline-Start die Task-Datei längst als `tasks/task-<id>-<slug>.md` aufgelöst hatte (Factory-ADR-013). Seit der Umstellung auf Slug-Namen meldete jeder Lauf „Task-Datei nicht gefunden“; niemand sah es, weil das Summary fail-open ist und nur eine Zeile ausgibt. Ein Neuaufbau per Glob hätte zusätzlich bei Präfix-Kollision (`task-6-…` neben `task-67-…`) die falsche Datei treffen können.
+
+**Regel:** Ein Pfad, den das Skript beim Start aufgelöst hat (`$TASK_FILE`), wird weitergereicht, nicht in einer zweiten Funktion aus ID und Muster neu gebaut. Ändert eine Namenskonvention, vorher per `grep` alle Stellen suchen, die den Pfad zusammensetzen (`grep -n 'tasks/task-' scripts/`). Fail-open-Ausgaben (Summary, Metriken) brauchen einen Test auf die Meldung „nicht gefunden“, sonst bleibt der Defekt unsichtbar.
+
+→ `/implement`, `/review`, `/refactor` – bei Änderung einer Datei-Namenskonvention oder wenn eine Funktion einen Pfad aus ID und Muster baut, den das Skript schon aufgelöst hat
+
+## `factory-commit.sh` staget mit `git add -A` den ganzen Arbeitsbaum – getrennte Commits nur bei sauberem Stand (aus nothra/tch-gastro-services#427)
+
+Geplant waren zwei Commits: erst die neuen Tests (`test:`), dann der Fix (`fix:`). Der Fix lag beim ersten Aufruf schon im
+Arbeitsbaum, und `factory-commit.sh` nimmt per `git add -A` alles mit – der Fix landete im `test:`-Commit. Nach dem Push ließ sich
+das nur noch per Force-Push trennen, den `factory-commit.sh` bewusst verweigert (Factory-ADR-019).
+
+**Regel:** Erst die eine Änderung fertigstellen und committen, dann die nächste beginnen. Vor jedem `factory-commit.sh`-Aufruf, der
+nur einen Teil der Arbeit tragen soll, `git status` prüfen: Liegt dort etwas, das nicht in diesen Commit gehört, erst trennen
+(fertigstellen oder beiseitelegen), dann committen.
+
+→ `/implement`, `/bug-fix`, jeder Skill – bei mehreren getrennten Commits (z. B. Test, dann Fix) über `factory-commit.sh`
+
+## Kleinfunde an Factory-Dateien bei Änderungsverbot: Report-Vermerk plus Issue statt `kleinfunde.md` (aus nothra/tch-gastro-services#427)
+
+Der Scope einer Task verbot jede Änderung an Factory-Dateien. `/codify` fand vier Learnings zu Factory-Dateien und konnte sie nicht
+eintragen; dieselbe Sperre trifft `docs/factory/kleinfunde.md`, denn die Sammeldatei ist selbst eine Factory-Datei. `/review`,
+`/security-review` und `/codify` setzen sie als Ablage für Kleinfunde aber voraus.
+
+**Regel:** Verbietet der Scope einer Task Änderungen an Factory-Dateien, gilt das auch für `kleinfunde.md`. Kleinfunde an
+Factory-Dateien dann im eigenen Report vermerken und als Issue anlegen (Anlage-Weg nach `git-workflow.md` → „Zentraler Anlage-Weg"),
+statt in die Sammeldatei zu schreiben.
+
+→ `/review`, `/security-review`, `/codify` – bei Out-of-Scope-Funden an Factory-Dateien in einer Task mit Änderungsverbot für Factory-Dateien
+
+## Versionshebung: alten Versions-Token repo-weit suchen, nicht nur die Stelle aus der Spec (aus Factory-Task #43, `/review` Runde 1)
+
+Die Hebung `actions/checkout@v4` → `@v7` aktualisierte die Workflows und die in der Spec genannte ADR-Stelle (E10). Eine zweite
+Stelle derselben ADR (E21) nannte weiter `@v4`; erst `/review` fand sie. Ebenso behauptete der erste AK4-Text einen Push aus dem
+Worktree, obwohl `factory-poll.sh` direkt im Workspace pusht – die Begründung wurde nicht am Aufrufpfad im Code gespiegelt.
+
+**Regel:** Nach jeder Versions-/Namenshebung den alten Token (`@v4`, alter Name) mit `git grep` über das ganze Repo suchen (ADRs,
+Lessons, Handbuch, Specs) und jeden Treffer bewusst behalten (Historie, Mutant, CHANGELOG) oder nachziehen. Aussagen zu Pfaden
+und Verhalten („pusht aus dem Worktree“) vor dem Eintragen am Aufrufer im Code belegen.
+
+→ `/implement`, `/review` – bei Versionshebung (Actions, Tools, Images) oder Begründungen zu Aufrufpfaden in Task/Spec/ADR
+
+## Zusage mit Zahl oder AK-Wortlaut steht an mehreren Orten – bei Mechanik-Änderung alle Stellen und die Assertion mitziehen (aus Factory-Task #55, Review-Runde 2)
+
+Die Zusage „yq-Versions-Bump = drei Zeilen" stand in `install-yq.sh`, `OPERATING.md`, ADR-067 und CHANGELOG. Sobald die AK-G2-Assertion
+die Version als Literal enthielt, stimmte sie nicht mehr; ebenso widersprach der Wortlaut von AK-A9 in der Spec dem gewollten
+Verhalten, das Code und Tests längst umsetzten. Beides fand erst `/review`, nicht `/implement`.
+
+**Regel:** Eine Zusage mit Zahl („drei Zeilen", „genau ein Lauf") oder ein AK-Wortlaut wird beim Ändern der Mechanik per `git grep`
+über Spec, ADR, Handbuch, CHANGELOG und Skriptkopf gesucht und überall gleich nachgezogen. Zusätze, die die Zusage verändern
+(zwei Pin-Literale in der Suite), gehören in jede Nennung; weicht der Code vom AK ab, wird zuerst der AK-Text entschieden.
+
+→ `/implement`, `/review` – bei Änderung einer Mechanik, die Spec, ADR, Handbuch oder CHANGELOG namentlich mit Zahl oder Zusage beschreiben
+
+## Guardrail ohne zuständigen Schritt und ohne Gate hängt am Zufall (aus Factory-Task #76)
+
+„Keine offenen Checkboxen → kein Done" stand als Prosa in `FACTORY.md`, geprüft nur von `completion-check.sh` als Stop-Hook mit
+`exit 0` (Hinweis, kein Gate). Kein Skill-Text wies die Status-Haken einem Schritt zu. Zwei PRs liefen mit offenen Haken durch.
+
+**Regel:** Wer eine Guardrail oder einen Status einführt, benennt im selben PR (1) den **zuständigen Schritt** je Status im
+Skill-Text, per Test gegen die Vorlage abgeglichen, und (2) ein **deterministisches, fail-closed Gate**, das vor dem Merge prüft –
+als Required Check wirksam erst nach dem Ruleset-Eintrag durch einen Menschen. Ein Hook mit `exit 0` ist Hinweis, kein Gate.
+Siehe auch die Testing-Lesson „Prosa-Regel gegen ein Fehlermuster reicht nicht".
+
+→ `/requirements`, `/architecture`, `/implement` – bei neuer Guardrail, neuem Status-Haken oder neuer Vorlage in `start-work.sh`
+
+## Erfolgsmeldung erst nach dem Nachweis; ein übersprungener Required Check zählt als grün (aus Factory-Task #76)
+
+`/pr-shepherd` schrieb „Merge freigegeben", bevor der Merge-Befehl lief – der PR war Draft, Auto-Merge aus. Beim Fix zeigte sich
+eine zweite Falle: Ein Job mit `if: …draft == false` wird im Draft übersprungen, und ein übersprungener Required Check gilt bei
+GitHub als bestanden. Direkt nach `gh pr ready` kann ein `CLEAN` deshalb einen Merge ohne Gate-Lauf auslösen.
+
+**Regel:** Eine Notiz nennt nur, was **jetzt** nachgewiesen ist. Der Endzustand wird mit derselben einzigen Definition geprüft, die
+auch `run-pipeline.sh` nutzt (`scripts/checks/final-state-check.sh` über `lib/verify-final-state.sh`), keine Kopie im Skill-Text.
+Hängt ein Merge an einem Required Check mit Job-`if`, wartet der Schritt auf einen **bestandenen** Lauf (`pr-check-wait.sh`),
+`skipping` zählt nicht. Die Reihenfolge solcher Schritte wird per Test mit „genau ein Vorkommen je Anker" abgesichert.
+
+→ `/pr-shepherd`, `/implement` – bei Skill-Schritten, die Erfolg melden, oder bei Required Checks mit Job-Bedingung
+
+## Regel für alle Pipeline-Skills: Skill-Liste aus dem Orchestrator ableiten, Aufrufe nicht zeilenanfangs-verankert (aus Factory-Task #81)
+
+Die Stage-3-Regel „Interrupt statt Rückfrage" stand nur in zwei von sieben Skills; die fünf anderen endeten bei einer
+unbeantworteten Rückfrage als stiller Exit 0, die Pipeline lief am offenen Punkt vorbei. Die erste Extraktion der
+`run_skill`-Aufrufe fand nur Zeilenanfänge – `if run_skill …` und `… || run_skill …` fielen heraus (Review W6). Ein im
+Regel-Text empfohlener Typ (`INCOMPLETE_OUTCOME`) passte semantisch nicht (W4).
+
+**Regel:** Gilt eine Regel für jeden Skill, den `run-pipeline.sh` aufruft, leitet der Guard die Skill-Liste per Extraktion aus den
+`run_skill`-Aufrufen ab (nie hart kodiert; leere Liste = rot) und erfasst alle Aufrufformen (`grep -o`, Definition und
+Kommentarzeilen ausgenommen). Der Regel-Punkt wird je Skill einzeln geprüft, mit Mutationsbeleg je Skill auf einer **frischen**
+Kopie. Der im Regel-Text genannte Interrupt-Typ muss zur Signatur von `raise-interrupt.sh` und zur Semantik des Typs passen.
+
+→ `/implement`, `/review`, `/test` – bei einer Regel oder einem Guard, der alle von `run-pipeline.sh` aufgerufenen Skills betrifft
+
+## Review-Sub-Agenten bekommen eigene Arbeitsverzeichnisse (aus Factory-Task #87, `/review`)
+
+Für #87 liefen die drei Review-Runden als Sub-Agenten. Einer legte seinen Test-Runner im Scratchpad der aufrufenden Session
+unter **demselben Namen** ab wie deren eigener Runner – als statische Kopie mit fest verdrahtetem Prüfverzeichnis. Die
+Mutationsläufe danach liefen gegen die alte Kopie und meldeten „alles grün", obwohl die Mutationen den Code trafen; erst die
+unveränderten Testnamen in der Ausgabe verrieten es.
+
+**Regel:** Der Auftrag an einen Sub-Agenten, der etwas ausprobieren darf, nennt ein **eigenes** Verzeichnis (`mktemp -d`) und
+verbietet das Schreiben unter fremden Dateinamen im Scratchpad. Wer danach Belege erhebt, nutzt einen Runner unter
+eigenem Pfad und prüft in der Ausgabe, dass die erwarteten (neuen) Testnamen erscheinen.
+
+→ `/review`, `/security-review` – beim Spawnen von Sub-Agenten mit Ausführungsrechten; jeder Skill vor einem Mutationsbeleg

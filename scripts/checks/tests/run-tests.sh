@@ -285,10 +285,18 @@ echo ""
 echo "#96 metrics.sh Lead-Time locale-sicher:"
 
 command -v jq >/dev/null 2>&1 && HAS_JQ=1 || HAS_JQ=0
+# de_utf8_locale_in <ausgabe von locale -a> – Exit 0, wenn eine de_DE-UTF-8-Locale in einer der beiden Schreibweisen dabei ist
+# Factory-Issue #55 AK-E1/E2: `locale -a` schreibt die Locale auf macOS `de_DE.UTF-8`, unter glibc `de_DE.utf8`; beide zählen.
+# `LC_ALL=de_DE.UTF-8` in den Tests unten wirkt unter glibc auch für `de_DE.utf8` (glibc normalisiert den Zeichensatznamen).
+de_utf8_locale_in() { grep_in "$1" -qxE 'de_DE\.(UTF-8|utf8)'; }
 # Output erst einfangen, dann greppen (bash-gotchas.md #3: sonst SIGPIPE-Falschrot
 # unter set -o pipefail, weil grep -q beim ersten Treffer die Pipe schließt).
 avail_locales="$(locale -a 2>/dev/null)"
-printf '%s' "$avail_locales" | grep -qxF "de_DE.UTF-8" && HAS_DE_LOCALE=1 || HAS_DE_LOCALE=0
+de_utf8_locale_in "$avail_locales" && HAS_DE_LOCALE=1 || HAS_DE_LOCALE=0
+for loc_case_55 in "de_DE.UTF-8|0" "de_DE.utf8|0" "C|1" "de_DE.ISO8859-1|1" "xde_DE.utf8|1" "de_AT.utf8|1"; do
+  de_utf8_locale_in "$(printf 'C\nPOSIX\n%s\n' "${loc_case_55%|*}")"
+  assert_exit "${loc_case_55#*|}" $? "#55 AK-E1/E2: Locale-Erkennung für '${loc_case_55%|*}' → $([ "${loc_case_55#*|}" = 0 ] && echo erkannt || echo nicht erkannt)"
+done
 
 if [ "$HAS_JQ" -eq 1 ] && [ "$HAS_DE_LOCALE" -eq 1 ]; then
   TMP_METRICS="$(mktemp -d)"
@@ -335,10 +343,10 @@ printf 'api_key = "abcdef123456"\n# TODO ohne ticket\n' > "$PC_TMP/leak.conf"
 ( cd "$PC_TMP" && git add leak.conf )
 pc_out=$( cd "$PC_TMP" && bash "$PRE_COMMIT" 2>&1 || true )
 # (a) Kein Regex-Engine-Fehler – portabel über BSD/GNU/ugrep (kein \s, kein PCRE-Lookahead)
-printf '%s' "$pc_out" | grep -qiE 'operand invalid|invalid syntax|preceding regular expression'
+grep_in "$pc_out" -qiE 'operand invalid|invalid syntax|preceding regular expression'
 assert_true "$([ $? -ne 0 ]; echo $?)" "pre-commit läuft ohne Regex-Engine-Fehler (portabel)"
 # (b) Credential-Check erkennt das geplantete Secret weiterhin
-printf '%s' "$pc_out" | grep -q 'hardkodierte Credentials'
+grep_in "$pc_out" -q 'hardkodierte Credentials'
 assert_true "$?" "pre-commit Credential-Check erkennt geplantetes Secret"
 rm -rf "$PC_TMP"
 
@@ -398,7 +406,7 @@ assert_true "$?" "CMD-Fehler meldet korrekten Exit-Code (if-ohne-else-Falle verm
 # Output erst in Variable fangen (grep -q + pipefail würde sonst per SIGPIPE rot).
 pmv_out=$(FACTORY_DIR="$TMP_PMV" FACTORY_HEALTHCHECK_CMD="true" FACTORY_HEALTHCHECK_URL="http://x.test" \
   bash "$TMP_PMV/scripts/post-merge-verify.sh" 23 2>&1)
-printf '%s' "$pmv_out" | grep -q 'Smoke-Command'
+grep_in "$pmv_out" -q 'Smoke-Command'
 assert_true "$?" "CMD hat Vorrang vor URL, wenn beide gesetzt"
 
 # nothra/tch-gastro-services#24: Retry/Poll gegen Deploy-Lag. CMs vorgegebener Testfall – Mock liefert erst
@@ -466,9 +474,9 @@ poll_yaml_block() {
 # Kommentar-Nachzug, der die AK3-Assertion in Runde 1 prosa-erfüllbar gemacht hätte
 # (Lesson nothra/tch-gastro-services#114), könnte sonst auch hier greifen – jetzt, wo poll_yaml_block existiert,
 # kostet das Ankern eine Zeile.
-poll_yaml_block "$POLL_YML" jobs | grep -qxF -- '  factory-poll:'
+grep_in "$(poll_yaml_block "$POLL_YML" jobs)" -qxF -- '  factory-poll:'
 assert_true "$?" "factory-poll-Job in factory-poll.yml"
-poll_yaml_block "$POLL_YML" concurrency | grep -qxF -- '  group: factory-runtime'
+grep_in "$(poll_yaml_block "$POLL_YML" concurrency)" -qxF -- '  group: factory-runtime'
 assert_true "$?" "factory-poll hat concurrency-group (Concurrency=1, Idempotenz)"
 
 # poll_trigger_guard <workflow-datei> – 0, wenn der on:-Block KEINEN schedule-/cron-
@@ -610,22 +618,22 @@ chmod +x "$TMP_POLL/bin/gh"
 poll() { PATH="$TMP_POLL/bin:$PATH" FACTORY_DIR="$TMP_POLL" FACTORY_REPO=test/repo \
   FACTORY_MAX_RUNS_PER_DAY="${MAXR:-5}" bash "$TMP_POLL/scripts/factory-poll.sh" --dry-run 2>&1; }
 
-out=$(FAKE_RUNNING='[{"number":7}]' poll); printf '%s' "$out" | grep -q 'Concurrency=1'
+out=$(FAKE_RUNNING='[{"number":7}]' poll); grep_in "$out" -q 'Concurrency=1'
 assert_true "$?" "Guard: laufender Lauf blockiert (Concurrency=1)"
 # K-1: interrupted zählt gegen die Tageskappe (done=1 + interrupted=1 = Kappe 2)
-out=$(MAXR=2 FAKE_DONE='[1]' FAKE_INTR='[9]' poll); printf '%s' "$out" | grep -q 'Tageskappe erreicht (2/2'
+out=$(MAXR=2 FAKE_DONE='[1]' FAKE_INTR='[9]' poll); grep_in "$out" -q 'Tageskappe erreicht (2/2'
 assert_true "$?" "K-1: interrupted zählt gegen die Tageskappe"
-out=$(poll); printf '%s' "$out" | grep -q 'nichts zu tun'
+out=$(poll); grep_in "$out" -q 'nichts zu tun'
 assert_true "$?" "Guard: keine factory::run-Issues → nichts zu tun"
-out=$(FAKE_RUNQ='[{"number":42}]' poll); printf '%s' "$out" | grep -q 'Issue #42'
+out=$(FAKE_RUNQ='[{"number":42}]' poll); grep_in "$out" -q 'Issue #42'
 assert_true "$?" "wählt ältestes factory::run-Issue (#42)"
 # W-3: nicht ermittelbarer Zustand (API-Fehler) → LAUT (exit 3), nicht stiller Leerlauf
 out=$(FAKE_RUNNING='APIERROR' poll); rc=$?
 assert_exit 3 "$rc" "W-3: API-Fehler → exit 3 (laut, roter Job)"
-printf '%s' "$out" | grep -q 'BLOCKED (fail-closed)'
+grep_in "$out" -q 'BLOCKED (fail-closed)'
 assert_true "$?" "W-3: API-Fehler meldet BLOCKED statt still durchzuwinken"
 # W-1: verwaister running-Lauf wird vom Stale-Reaper zurückgesetzt
-out=$(FAKE_STALE='[{"number":5}]' poll); printf '%s' "$out" | grep -q 'verwaisten running-Lauf #5'
+out=$(FAKE_STALE='[{"number":5}]' poll); grep_in "$out" -q 'verwaisten running-Lauf #5'
 assert_true "$?" "W-1: Stale-Reaper setzt verwaisten running-Lauf zurück"
 rm -rf "$TMP_POLL"
 
@@ -725,19 +733,19 @@ FAKE_MISSING="" sync --check >/dev/null 2>&1; assert_exit 0 "$?" "--check: alle 
 # 2. Task #1 ohne Issue → --check exit 1 + Drift-Meldung
 out=$(FAKE_MISSING="1" sync --check); rc=$?
 assert_exit 1 "$rc" "--check: Task ohne Issue → exit 1"
-printf '%s' "$out" | grep -q 'DRIFT'; assert_true "$?" "--check meldet DRIFT bei fehlendem Issue"
-printf '%s' "$out" | grep -q 'Task #1'; assert_true "$?" "--check benennt den betroffenen Task (#1)"
+grep_in "$out" -q 'DRIFT'; assert_true "$?" "--check meldet DRIFT bei fehlendem Issue"
+grep_in "$out" -q 'Task #1'; assert_true "$?" "--check benennt den betroffenen Task (#1)"
 # 3. --create --dry-run → keine Mutation, exit 0
 out=$(FAKE_MISSING="1" sync --create --dry-run); rc=$?
 assert_exit 0 "$rc" "--create --dry-run → exit 0 (keine Mutation)"
-printf '%s' "$out" | grep -q 'dry-run.*Task #1'; assert_true "$?" "--dry-run zeigt geplante Issue-Anlage"
+grep_in "$out" -q 'dry-run.*Task #1'; assert_true "$?" "--dry-run zeigt geplante Issue-Anlage"
 # 4. --create mit passender Nummer → exit 0
 FAKE_MISSING="1" FAKE_NEWNUM="1" sync --create >/dev/null 2>&1
 assert_exit 0 "$?" "--create: neue Issue-Nummer == Task-ID → exit 0"
 # 5. --create mit Nummern-Mismatch (GitHub vergibt andere Nummer) → exit 1 + MISMATCH
 out=$(FAKE_MISSING="1" FAKE_NEWNUM="7" sync --create); rc=$?
 assert_exit 1 "$rc" "--create: Nummern-Mismatch → exit 1"
-printf '%s' "$out" | grep -q 'MISMATCH'; assert_true "$?" "--create meldet MISMATCH bei nicht auflösbarer Nummer"
+grep_in "$out" -q 'MISMATCH'; assert_true "$?" "--create meldet MISMATCH bei nicht auflösbarer Nummer"
 rm -rf "$TMP_SYNC"
 
 # ─── Zentraler Issue-Seam scripts/lib/create-issue.sh (nothra/tch-gastro-services#82, ADR-018) ─────────
@@ -794,15 +802,15 @@ out=$(FAKE_BAD_LABEL="tech-debt" GH_LOG="$LOG" seam "T" "B" "enhancement" "tech-
 assert_exit 0 "$rc" "Seam: fehlendes Aspekt-Label → Issue trotzdem angelegt (exit 0)"
 assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam: fehlendes Aspekt-Label verunreinigt stdout nicht"
 grep -q 'tech-debt' "$ERR"; assert_true "$?" "Seam: stderr-Warnung nennt das weggefallene Aspekt-Label"
-tail -n1 "$LOG" | grep -q -- '--label enhancement'; assert_true "$?" "Seam: Fallback-Anlage trägt das Art-Label"
-assert_true "$(! tail -n1 "$LOG" | grep -q -- 'tech-debt'; echo $?)" "Seam: Fallback-Anlage trägt das fehlende Aspekt-Label NICHT mehr"
+grep_in "$(tail -n1 "$LOG")" -q -- '--label enhancement'; assert_true "$?" "Seam: Fallback-Anlage trägt das Art-Label"
+assert_true "$(! grep_in "$(tail -n1 "$LOG")" -q -- 'tech-debt'; echo $?)" "Seam: Fallback-Anlage trägt das fehlende Aspekt-Label NICHT mehr"
 
 # 4. fehlendes Art-Label → Degradation ganz ohne Label, Issue trotzdem
 LOG="$TMP_SEAM/c4.log"; : > "$LOG"
 out=$(FAKE_BAD_LABEL="enhancement" GH_LOG="$LOG" seam "T" "B" "enhancement" 2>/dev/null); rc=$?
 assert_exit 0 "$rc" "Seam: fehlendes Art-Label → Issue ohne Label angelegt (exit 0)"
 assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam: fehlendes Art-Label → stdout bleibt reine Nummer"
-assert_true "$(! tail -n1 "$LOG" | grep -q -- '--label'; echo $?)" "Seam: finale Anlage ganz ohne --label"
+assert_true "$(! grep_in "$(tail -n1 "$LOG")" -q -- '--label'; echo $?)" "Seam: finale Anlage ganz ohne --label"
 
 # 5. gar keine Issue-Nummer → fail-closed (Exit ≠ 0, kein stdout)
 out=$(FAKE_FAIL_ALL=1 seam "T" "B" "enhancement" 2>/dev/null); rc=$?
@@ -830,12 +838,12 @@ rc=$(PATH="$TMP_SEAM/bin:$PATH" FACTORY_REPO="test/repo" FAKE_BAD_LABEL="tech-de
   bash -c 'set -euo pipefail; source "$0"; create_issue "T" "B" "enhancement" "tech-debt" >/dev/null; echo "$?"' \
   "$SEAM_LIB" 2>/dev/null)
 assert_true "$([[ "$rc" = "0" ]]; echo $?)" "Seam: bare-Aufruf unter set -e → Degradation läuft durch (rc=0)"
-tail -n1 "$LOG" | grep -q -- '--label enhancement'; assert_true "$?" "Seam: bare-Aufruf legt via Fallback mit Art-Label an"
+grep_in "$(tail -n1 "$LOG")" -q -- '--label enhancement'; assert_true "$?" "Seam: bare-Aufruf legt via Fallback mit Art-Label an"
 
 # 8. Aspekt-CSV mit Leerfeldern → exakt Art + 2 Aspekt-Labels (Leerfeld übersprungen, kein Leer-Label)
 LOG="$TMP_SEAM/c8.log"; : > "$LOG"
 out=$(GH_LOG="$LOG" seam "T" "B" "enhancement" "security,,tech-debt" 2>/dev/null)
-n_labels=$(tail -n1 "$LOG" | grep -oE -- '--label' | wc -l | tr -d ' ')
+n_labels=$(grep_in "$(tail -n1 "$LOG")" -oE -- '--label' | wc -l | tr -d ' ')
 assert_true "$([[ "$n_labels" = "3" ]]; echo $?)" "Seam: Leerfeld-CSV → genau 3 --label (Art + 2 Aspekte, kein Leer-Label)"
 { grep -q -- '--label security' "$LOG" && grep -q -- '--label tech-debt' "$LOG"; }
 assert_true "$?" "Seam: Leerfeld-CSV behält beide echten Aspekt-Labels"
@@ -844,8 +852,8 @@ assert_true "$?" "Seam: Leerfeld-CSV behält beide echten Aspekt-Labels"
 LOG="$TMP_SEAM/c9.log"; : > "$LOG"
 out=$(FAKE_BAD_LABEL="tech-debt" GH_LOG="$LOG" seam "T" "B" "enhancement" "security,tech-debt" 2>/dev/null); rc=$?
 assert_exit 0 "$rc" "Seam: ein fehlendes von zwei Aspekt-Labels → Issue trotzdem (exit 0)"
-tail -n1 "$LOG" | grep -q -- '--label enhancement'; assert_true "$?" "Seam: Mehr-Aspekt-Fallback trägt das Art-Label"
-assert_true "$(! tail -n1 "$LOG" | grep -qE -- '--label (security|tech-debt)'; echo $?)" \
+grep_in "$(tail -n1 "$LOG")" -q -- '--label enhancement'; assert_true "$?" "Seam: Mehr-Aspekt-Fallback trägt das Art-Label"
+assert_true "$(! grep_in "$(tail -n1 "$LOG")" -qE -- '--label (security|tech-debt)'; echo $?)" \
   "Seam: Mehr-Aspekt-Fallback lässt BEIDE Aspekt-Labels weg (Stufe 2 = nur Art)"
 
 # 10. leeres Art-Label (FS2 „leeres Art-Label") → fail-open: Issue OHNE Label, Warnung auf
@@ -1082,8 +1090,8 @@ CLOG="$TMP_IDEM/w4.create"; : > "$CLOG"; ERR="$TMP_IDEM/w4.err"
 out=$(FAKE_OPEN="" FAKE_BAD_LABEL="tech-debt" GH_LOG="$CLOG" idem "Frischer Fund" "B" "enhancement" "tech-debt" 2>"$ERR"); rc=$?
 assert_exit 0 "$rc" "W4: abgelehntes Aspekt-Label über Wrapper → Issue trotzdem (exit 0, Degradation)"
 assert_true "$([[ "$out" = "123" ]]; echo $?)" "W4: Degradation über Wrapper → stdout bleibt reine Nummer"
-tail -n1 "$CLOG" | grep -q -- '--label enhancement'; assert_true "$?" "W4: Fallback-Anlage trägt das Art-Label (enhancement)"
-assert_true "$(! tail -n1 "$CLOG" | grep -q -- 'tech-debt'; echo $?)" "W4: Fallback-Anlage trägt das abgelehnte Aspekt-Label NICHT mehr"
+grep_in "$(tail -n1 "$CLOG")" -q -- '--label enhancement'; assert_true "$?" "W4: Fallback-Anlage trägt das Art-Label (enhancement)"
+assert_true "$(! grep_in "$(tail -n1 "$CLOG")" -q -- 'tech-debt'; echo $?)" "W4: Fallback-Anlage trägt das abgelehnte Aspekt-Label NICHT mehr"
 
 rm -rf "$TMP_IDEM"
 
@@ -1183,9 +1191,9 @@ cp "$CHECKS_DIR/completion-check.sh" "$CC_SP/scripts/checks/"
 printf '# Task 1: demo\n- [ ] offen\n' > "$CC_SP/tasks/task-1-demo.md"
 cc_out=$(bash "$CC_SP/scripts/checks/completion-check.sh" 2>&1); cc_rc=$?
 assert_exit 0 "$cc_rc" "completion-check: exit 0 bei Leerzeichen im Pfad"
-printf '%s' "$cc_out" | grep -q 'No such file or directory'
+grep_in "$cc_out" -q 'No such file or directory'
 assert_true "$([ $? -ne 0 ]; echo $?)" "completion-check: kein grep-Fehler bei Leerzeichen (Bug #8)"
-printf '%s' "$cc_out" | grep -qF 'task-1-demo.md'
+grep_in "$cc_out" -qF 'task-1-demo.md'
 assert_true "$?" "completion-check: nennt Task-Datei trotz Leerzeichen im Pfad"
 rm -rf "$TMP_CC"
 
@@ -1199,9 +1207,9 @@ chmod +x "$SS_SP/bin/gh"
 ss_out=$(PATH="$SS_SP/bin:$PATH" FACTORY_DIR="$SS_SP" FACTORY_REPO=test/repo \
   bash "$SCRIPTS_DIR/sync-issues.sh" --create --dry-run 2>&1); ss_rc=$?
 assert_exit 0 "$ss_rc" "sync-issues --create --dry-run: exit 0 bei Leerzeichen im Pfad"
-printf '%s' "$ss_out" | grep -q 'No such file or directory'
+grep_in "$ss_out" -q 'No such file or directory'
 assert_true "$([ $? -ne 0 ]; echo $?)" "sync-issues: kein Datei-Fehler bei Leerzeichen (Bug #8)"
-printf '%s' "$ss_out" | grep -qF 'Task #1'
+grep_in "$ss_out" -qF 'Task #1'
 assert_true "$?" "sync-issues: liest Titel aus Datei trotz Leerzeichen im Pfad"
 rm -rf "$TMP_SS2"
 
@@ -1259,7 +1267,7 @@ rm -f "$ZERO_WHILE_LOOP"
 codify_block_awk='/grep "\^- " "\$codify_file" 2>\/dev\/null \| head -3 \| while/{f=1} f{print} f&&/done/{exit}'
 codify_regelzeilen_block="$(awk "$codify_block_awk" "$PIPELINE")"
 assert_true "$([[ -n "$codify_regelzeilen_block" ]]; echo $?)" "Codify-Regelzeilen-Block ist extrahierbar (Issue #261)"
-printf '%s' "$codify_regelzeilen_block" | grep -qE 'done \|\| true'
+grep_in "$codify_regelzeilen_block" -qE 'done \|\| true'
 assert_true "$?" "run-pipeline.sh Codify-Regelzeilen-Block ist set-e-sicher (|| true nach done, Issue #261)"
 
 # Schärfe-Beweis: ein unabhängiges "done || true" an anderer Stelle im Skript darf den
@@ -1268,7 +1276,7 @@ MUT_PIPELINE=$(mktemp)
 sed -e 's/    done || true/    done/' "$PIPELINE" > "$MUT_PIPELINE"
 printf '\ndone || true\n' >> "$MUT_PIPELINE"
 mut_block="$(awk "$codify_block_awk" "$MUT_PIPELINE")"
-! printf '%s' "$mut_block" | grep -qE 'done \|\| true'
+! grep_in "$mut_block" -qE 'done \|\| true'
 assert_true "$?" "Schärfe-Beweis: unabhängiges 'done || true' anderswo täuscht den Block-Guard nicht (Issue #261)"
 rm -f "$MUT_PIPELINE"
 
@@ -1296,30 +1304,72 @@ if [ "$HAS_YQ" = 1 ]; then
   printf -- '- Regel A\n- Regel B\n' > "$TMP_261/tasks/codify-3.md"
   git -C "$TMP_261" add .; git -C "$TMP_261" -c user.email="t@t.com" -c user.name="t" commit -q -m ac2
   ac2_out=$(bash "$TMP_261/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  printf '%s' "$ac2_out" | grep -qF '2 neue Regel(n) hinzugefügt'
+  grep_in "$ac2_out" -qF '2 neue Regel(n) hinzugefügt'
   assert_true "$?" "#261 AC2: 1-3 Treffer – Regelzahl korrekt im Summary"
-  printf '%s' "$ac2_out" | grep -qF -- '- Regel A'
+  grep_in "$ac2_out" -qF -- '- Regel A'
   assert_true "$?" "#261 AC2: 1-3 Treffer – erste Regelzeile unverändert ausgegeben"
-  printf '%s' "$ac2_out" | grep -qF -- '- Regel B'
+  grep_in "$ac2_out" -qF -- '- Regel B'
   assert_true "$?" "#261 AC2: 1-3 Treffer – zweite Regelzeile unverändert ausgegeben"
-  printf '%s' "$ac2_out" | grep -qF '(weitere in tasks/codify-3.md)'
+  grep_in "$ac2_out" -qF '(weitere in tasks/codify-3.md)'
   assert_true "$([[ $? -ne 0 ]]; echo $?)" "#261 AC2: bei nur 2 Treffern erscheint kein '… weitere'-Hinweis"
 
   # AC3: >3 Treffer → erste 3 Zeilen ausgegeben, vierte gekappt, Hinweis ergänzt
   printf -- '- Regel A\n- Regel B\n- Regel C\n- Regel D\n- Regel E\n' > "$TMP_261/tasks/codify-3.md"
   git -C "$TMP_261" add .; git -C "$TMP_261" -c user.email="t@t.com" -c user.name="t" commit -q -m ac3
   ac3_out=$(bash "$TMP_261/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  printf '%s' "$ac3_out" | grep -qF '5 neue Regel(n) hinzugefügt'
+  grep_in "$ac3_out" -qF '5 neue Regel(n) hinzugefügt'
   assert_true "$?" "#261 AC3: >3 Treffer – reale Regelzahl (5) im Summary, nicht gekappt"
-  printf '%s' "$ac3_out" | grep -qF -- '- Regel C'
+  grep_in "$ac3_out" -qF -- '- Regel C'
   assert_true "$?" "#261 AC3: >3 Treffer – dritte Regelzeile noch ausgegeben"
-  printf '%s' "$ac3_out" | grep -qF -- '- Regel D'
+  grep_in "$ac3_out" -qF -- '- Regel D'
   assert_true "$([[ $? -ne 0 ]]; echo $?)" "#261 AC3: >3 Treffer – vierte Regelzeile NICHT ausgegeben (Kappung bei 3)"
-  printf '%s' "$ac3_out" | grep -qF '(weitere in tasks/codify-3.md)'
+  grep_in "$ac3_out" -qF '(weitere in tasks/codify-3.md)'
   assert_true "$?" "#261 AC3: >3 Treffer – '… weitere'-Hinweis erscheint"
   rm -rf "$TMP_261"
 else
   skip_yq "#261 AC2/AC3: End-to-end Codify-Regelzeilen-Ausgabe (1-3 / >3 Treffer)"
+fi
+
+# #67 AK1-AK3: Summary zeigt den Titel der Task-Datei tasks/task-<id>-<slug>.md (nicht tasks/task-<id>.md).
+# Echter pipeline_summary()-Pfad über --dry-run, Scaffold wie beim #261-Test oben.
+if [ "$HAS_YQ" = 1 ]; then
+  TMP_67="$(mktemp -d)"
+  mkdir -p "$TMP_67/scripts/checks" "$TMP_67/scripts/lib" "$TMP_67/tasks" "$TMP_67/docs/factory"
+  cp "$PIPELINE" "$TMP_67/scripts/"
+  cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_67/scripts/checks/"
+  cp "$FACTORY_ROOT/factory.defaults.yml" "$TMP_67/"
+  cp_pipeline_libs "$TMP_67"
+  echo "# ctx" > "$TMP_67/docs/factory/PROJECT-CONTEXT.md"
+  for id in 6 67; do
+    mk_spec_fixture "$TMP_67" "$id"
+    printf '## Empfehlung\nAPPROVED\n' > "$TMP_67/tasks/review-${id}.md"
+  done
+  echo "# Task 6: kurze-id" > "$TMP_67/tasks/task-6-kurze-id.md"
+  echo "# Task 67: lange-id" > "$TMP_67/tasks/task-67-lange-id.md"
+  git -C "$TMP_67" init -q
+  git -C "$TMP_67" add .
+  git -C "$TMP_67" -c user.email="t@t.com" -c user.name="t" commit -q -m init
+
+  ak1_out=$(bash "$TMP_67/scripts/run-pipeline.sh" 67 --dry-run 2>&1 || true)
+  grep_in "$ak1_out" -qF '→ Task 67: lange-id'
+  assert_true "$?" "#67 AK1: Summary zeigt den Titel der Task-Datei task-<id>-<slug>.md"
+  grep_in "$ak1_out" -qF 'Task-Datei nicht gefunden'
+  assert_true "$([[ $? -ne 0 ]]; echo $?)" "#67 AK1: kein 'Task-Datei nicht gefunden' im Summary"
+
+  ak2_out=$(bash "$TMP_67/scripts/run-pipeline.sh" 6 --dry-run 2>&1 || true)
+  grep_in "$ak2_out" -qF '→ Task 6: kurze-id'
+  assert_true "$?" "#67 AK2: ID-Präfix-Kollision – Summary zeigt den Titel der Datei der eigenen ID"
+  grep_in "$ak2_out" -qF 'lange-id'
+  assert_true "$([[ $? -ne 0 ]]; echo $?)" "#67 AK2: Titel der Datei mit Präfix-ID (67) erscheint nicht"
+
+  printf 'ohne Titelzeile\n' > "$TMP_67/tasks/task-67-lange-id.md"
+  git -C "$TMP_67" add .; git -C "$TMP_67" -c user.email="t@t.com" -c user.name="t" commit -q -m ak3
+  ak3_out=$(bash "$TMP_67/scripts/run-pipeline.sh" 67 --dry-run 2>&1 || true)
+  grep_in "$ak3_out" -qF '→ (kein Titel)'
+  assert_true "$?" "#67 AK3: fehlende Titelzeile – Fallback '(kein Titel)'"
+  rm -rf "$TMP_67"
+else
+  skip_yq "#67 AK1-AK3: Summary-Titel aus task-<id>-<slug>.md"
 fi
 
 # ─── Stufe-2.5: Factory-Config Phase 1b – run-pipeline liest die Config (nothra/tch-gastro-services#25) ─
@@ -1360,13 +1410,13 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$TMP_CFG" init -q; git -C "$TMP_CFG" add .
   git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m init
   cfg_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  printf '%s' "$cfg_out" | grep -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$cfg_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 20 turns)'
   assert_true "$?" "Phase 1b: run-pipeline löst implement (3 AK) aus der Config zu sonnet/20 auf (end-to-end)"
   # Team-Override greift: factory.config.yml setzt implement auf 5 Turns → 5 statt 20
   printf 'skills:\n  implement: { max_turns: 5 }\n' > "$TMP_CFG/factory.config.yml"
   git -C "$TMP_CFG" add .; git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m override
   ovr_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  printf '%s' "$ovr_out" | grep -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 5 turns)'
+  grep_in "$ovr_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 5 turns)'
   assert_true "$?" "Phase 1b: Team-Override (factory.config.yml) übersteuert Defaults (Turns 20→5)"
 
   rm -rf "$TMP_CFG"
@@ -1384,20 +1434,20 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$TMP_DRY91" init -q; git -C "$TMP_DRY91" add .
   git -C "$TMP_DRY91" -c user.email="t@t.com" -c user.name="t" commit -q -m init
   dry91_out=$(bash "$TMP_DRY91/scripts/run-pipeline.sh" 2 --dry-run 2>&1 || true)
-  printf '%s' "$dry91_out" | grep -q '/review 2 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$dry91_out" -q '/review 2 (model: claude-opus-5-5, max 30 turns)'
   assert_true "$?" "#91: dry-run zeigt /review mit max 30 turns (Turn-Budget, Lücke 2)"
-  printf '%s' "$dry91_out" | grep -q '/security-review 2 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$dry91_out" -q '/security-review 2 (model: claude-opus-5-5, max 30 turns)'
   assert_true "$?" "#91: dry-run zeigt /security-review mit max 30 turns (Turn-Budget, Lücke 2)"
   # nothra/tch-gastro-services#212 F4: --dry-run läuft bis zum Ende (APPROVED-Review) und markiert die Endzustands-
   # Verifikation als übersprungen, statt sie auszuführen/abzubrechen.
-  printf '%s' "$dry91_out" | grep -q 'DRY-RUN.*Endzustands-Verifikation übersprungen'
+  grep_in "$dry91_out" -q 'DRY-RUN.*Endzustands-Verifikation übersprungen'
   assert_true "$?" "#212 F4: --dry-run markiert Endzustands-Verifikation als übersprungen (kein Abbruch)"
   # nothra/tch-gastro-services#312: dieselbe Dry-Run-Ausnahme für das jetzt fail-closed Security-Gate. Ohne sie blockierte
   # jeder --dry-run ab Phase 5 – dort läuft kein Skill, also entsteht nie ein Security-Report.
   # Direkte Assertion statt bloß transitiver Absicherung über die Erfolgs-Ausgabe darunter.
-  printf '%s' "$dry91_out" | grep -q 'DRY-RUN.*Security-Gate übersprungen'
+  grep_in "$dry91_out" -q 'DRY-RUN.*Security-Gate übersprungen'
   assert_true "$?" "#312: --dry-run markiert das Security-Gate als übersprungen (kein Abbruch)"
-  printf '%s' "$dry91_out" | grep -q 'Pipeline erfolgreich abgeschlossen'
+  grep_in "$dry91_out" -q 'Pipeline erfolgreich abgeschlossen'
   assert_true "$?" "#212 F4: --dry-run erreicht die Erfolgs-Ausgabe (Verifikation blockiert nicht)"
   rm -rf "$TMP_DRY91"
 else
@@ -1490,14 +1540,14 @@ if [ "$HAS_YQ" = 1 ] && [ -f "$GATE" ]; then
   printf 'skills:\n  security-review: { tier: light }\n' > "$GTMP/sr-tier-light.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/sr-tier-light.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #241 AK1: security-review.tier=light (unter Mindest-Tier) → fail-closed"
-  printf '%s' "$out" | grep -qi 'Mindest-Tier' && printf '%s' "$out" | grep -q 'security-review'
+  grep_in "$out" -qi 'Mindest-Tier' && grep_in "$out" -q 'security-review'
   assert_true "$?" "Gate #241 AK1: Fehlermeldung nennt Mindest-Tier + Skill (Regel 5 isoliert)"
 
   # AK2 (Negativ): review.tier unter heavy → fail-closed (analog AK1)
   printf 'skills:\n  review: { tier: light }\n' > "$GTMP/rv-tier-light.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/rv-tier-light.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #241 AK2: review.tier=light (unter Mindest-Tier) → fail-closed"
-  printf '%s' "$out" | grep -qi 'Mindest-Tier' && printf '%s' "$out" | grep -qw 'review'
+  grep_in "$out" -qi 'Mindest-Tier' && grep_in "$out" -qw 'review'
   assert_true "$?" "Gate #241 AK2: Fehlermeldung nennt Mindest-Tier + Skill (Regel 5 isoliert)"
 
   # AK3a (Negativ, reale Config): Override führt security-review.tier_by_size ein →
@@ -1518,7 +1568,7 @@ if [ "$HAS_YQ" = 1 ] && [ -f "$GATE" ]; then
   : > "$GTMP/empty-ovr.yml"
   out="$(bash "$GATE" "$GTMP/def-sr-tbs.yml" "$GTMP/empty-ovr.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #241 AK3b: security-review.tier_by_size (Regel 5 isoliert) → fail-closed"
-  printf '%s' "$out" | grep -q 'tier_by_size' && printf '%s' "$out" | grep -q 'security-review'
+  grep_in "$out" -q 'tier_by_size' && grep_in "$out" -q 'security-review'
   assert_true "$?" "Gate #241 AK3b: Fehlermeldung nennt tier_by_size + Skill (Regel 5, nicht Regel 2)"
 
   # AK4 (Positiv): review.tier_by_size bleibt override-bar, solange tier=heavy → exit 0
@@ -1542,7 +1592,7 @@ if [ "$HAS_YQ" = 1 ] && [ -f "$GATE" ]; then
   printf 'model_tiers:\n  heavy: claude-sonnet-5\n' > "$GTMP/heavy-diff.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/heavy-diff.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #249 AK1: model_tiers.heavy-Override (abweichender Wert) → fail-closed"
-  printf '%s' "$out" | grep -q 'model_tiers.heavy' && printf '%s' "$out" | grep -q 'nicht override-bar'
+  grep_in "$out" -q 'model_tiers.heavy' && grep_in "$out" -q 'nicht override-bar'
   assert_true "$?" "Gate #249 AK1: Fehlermeldung nennt den Pfad + 'nicht override-bar' (Regel 6, nicht Regel 2)"
 
   # AK2 (Negativ): redundante Bestätigung des exakten Defaults-Werts wird ebenfalls
@@ -1570,21 +1620,21 @@ if [ "$HAS_YQ" = 1 ] && [ -f "$GATE" ]; then
   printf 'just_a_string\n' > "$GTMP/root-scalar.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/root-scalar.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #254 AK1: Skalar-Root im Override → fail-closed"
-  printf '%s' "$out" | grep -qi 'kein YAML-Mapping' && ! printf '%s' "$out" | grep -qi 'max_turns'
+  grep_in "$out" -qi 'kein YAML-Mapping' && ! grep_in "$out" -qi 'max_turns'
   assert_true "$?" "Gate #254 AK1: Fehlermeldung nennt 'kein YAML-Mapping', nicht die max_turns-Folgemeldung"
 
   # AK2 (Negativ): Boolean-Root im Override → dieselbe explizite Meldung.
   printf 'true\n' > "$GTMP/root-bool.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/root-bool.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #254 AK2: Boolean-Root im Override → fail-closed"
-  printf '%s' "$out" | grep -qi 'kein YAML-Mapping'
+  grep_in "$out" -qi 'kein YAML-Mapping'
   assert_true "$?" "Gate #254 AK2: Fehlermeldung nennt 'kein YAML-Mapping'"
 
   # AK3 (Negativ): Sequence-Root im Override → dieselbe explizite Meldung.
   printf -- '- a\n- b\n' > "$GTMP/root-seq.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/root-seq.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #254 AK3: Sequence-Root im Override → fail-closed"
-  printf '%s' "$out" | grep -qi 'kein YAML-Mapping'
+  grep_in "$out" -qi 'kein YAML-Mapping'
   assert_true "$?" "Gate #254 AK3: Fehlermeldung nennt 'kein YAML-Mapping'"
 
   # AK4 (Negativ): Mehrdokument-Override (zwei gültige Mapping-Dokumente via '---') →
@@ -1592,7 +1642,7 @@ if [ "$HAS_YQ" = 1 ] && [ -f "$GATE" ]; then
   printf 'skills:\n  implement: { max_turns: 5 }\n---\nskills:\n  test: { max_turns: 10 }\n' > "$GTMP/root-multidoc.yml"
   out="$(bash "$GATE" "$DEFAULTS" "$GTMP/root-multidoc.yml" 2>&1)"; rc=$?
   assert_true "$([[ $rc -ne 0 ]]; echo $?)" "Gate #254 AK4: Mehrdokument-Override → fail-closed"
-  printf '%s' "$out" | grep -qi 'mehrere YAML-Dokumente' && ! printf '%s' "$out" | grep -qi 'kein YAML-Mapping'
+  grep_in "$out" -qi 'mehrere YAML-Dokumente' && ! grep_in "$out" -qi 'kein YAML-Mapping'
   assert_true "$?" "Gate #254 AK4: Fehlermeldung nennt Mehrdokument-Struktur, unterscheidbar vom 'kein Mapping'-Fall"
 
   # AK5 (Positiv, Nicht-Regression): gültiger Override (ein Dokument, Mapping-Root)
@@ -1627,17 +1677,17 @@ assert_true "$?" "config-validation-Job in factory-ci.yml"
 cv_job_block="$(ci_job_block config-validation "$CI_FILE")"
 assert_true "$([[ -n "$cv_job_block" ]]; echo $?)" "config-validation-Job-Block ist extrahierbar"
 
-printf '%s' "$cv_job_block" | grep -q 'actions/checkout'
+grep_in "$cv_job_block" -q 'actions/checkout'
 assert_true "$?" "config-validation-Job checkt das Repo aus"
 
-printf '%s' "$cv_job_block" | grep -qi 'yq'
+grep_in "$cv_job_block" -qi 'yq'
 assert_true "$?" "config-validation-Job stellt yq bereit (Gate-Prerequisite, ADR-009 §A)"
 
-printf '%s' "$cv_job_block" | grep -q 'config-validation-check.sh'
+grep_in "$cv_job_block" -q 'config-validation-check.sh'
 assert_true "$?" "config-validation-Job ruft config-validation-check.sh auf"
 
-printf '%s' "$cv_job_block" | grep -q 'GITHUB_WORKSPACE/factory.defaults.yml' \
-  && printf '%s' "$cv_job_block" | grep -q 'GITHUB_WORKSPACE/factory.config.yml'
+grep_in "$cv_job_block" -q 'GITHUB_WORKSPACE/factory.defaults.yml' \
+  && grep_in "$cv_job_block" -q 'GITHUB_WORKSPACE/factory.config.yml'
 assert_true "$?" "AK3: Job ruft das Gate explizit mit den Pfaden der realen Repo-Dateien auf"
 
 # AK3 (Positions-Reihenfolge): das Gate liest strikt positional ($1=Defaults,
@@ -1648,7 +1698,7 @@ cv_config_line="$(printf '%s\n' "$cv_job_block" | grep -n 'GITHUB_WORKSPACE/fact
 assert_true "$([[ -n "$cv_defaults_line" && -n "$cv_config_line" && "$cv_defaults_line" -lt "$cv_config_line" ]]; echo $?)" \
   "AK3: defaults-Pfad steht als \$1 VOR dem config-Pfad als \$2 (Positions-Reihenfolge)"
 
-! printf '%s' "$cv_job_block" | grep -qE 'pnpm/action-setup|actions/setup-node'
+! grep_in "$cv_job_block" -qE 'pnpm/action-setup|actions/setup-node'
 assert_true "$?" "AK7: config-validation-Job braucht kein Node/pnpm-Setup"
 
 # ── Behavior-Level: derselbe Aufruf wie im config-validation-Job, real ausgeführt ──
@@ -1731,12 +1781,12 @@ if [ "$HAS_YQ" = 1 ]; then
     [ -z "$sk" ] && continue
     has_reason=0
     key_lc=$(yq eval ".skills.\"$sk\" | line_comment" "$DEFAULTS_YML" 2>/dev/null)
-    printf '%s' "$key_lc" | grep -qE '@reason:[[:space:]]*[^[:space:]]' && has_reason=1
+    grep_in "$key_lc" -qE '@reason:[[:space:]]*[^[:space:]]' && has_reason=1
     if [ "$has_reason" -eq 0 ]; then
       while IFS= read -r ch; do
         [ -z "$ch" ] && continue
         ch_lc=$(yq eval ".skills.\"$sk\".\"$ch\" | line_comment" "$DEFAULTS_YML" 2>/dev/null)
-        if printf '%s' "$ch_lc" | grep -qE '@reason:[[:space:]]*[^[:space:]]'; then has_reason=1; break; fi
+        if grep_in "$ch_lc" -qE '@reason:[[:space:]]*[^[:space:]]'; then has_reason=1; break; fi
       done < <(yq eval ".skills.\"$sk\" | keys | .[]" "$DEFAULTS_YML" 2>/dev/null)
     fi
     [ "$has_reason" -eq 1 ] || ca_missing="$ca_missing $sk"
@@ -1769,7 +1819,7 @@ assert_true "$([[ -z "$drift_files" ]]; echo $?)" \
 # C: Test ist scharf — Positiv-Kontrolle (Textkörper matcht) + Negativ-Kontrolle (Verweis matcht NICHT)
 grep -qE "$TEXTBODY_RE" "$DEFAULTS_YML"
 assert_true "$?" "C: Textkörper-Regex matcht in den Defaults (Positiv-Kontrolle)"
-printf '# Begruendung: siehe factory.defaults.yml -> skills.implement (Tag @reason)\n' | grep -qE "$TEXTBODY_RE"
+grep_in '# Begruendung: siehe factory.defaults.yml -> skills.implement (Tag @reason)' -qE "$TEXTBODY_RE"
 assert_true "$([ $? -ne 0 ]; echo $?)" "C: Verweis-Form (Tag-Wort ohne :-Body) matcht den Textkörper-Regex NICHT"
 
 # D: Example verweist auf die Single Source und enthält keinen aktiven Override
@@ -1789,13 +1839,13 @@ fi
 # (von der "Knopf: model_tiers"-Überschrift bis zur nächsten "Knopf:"-Überschrift), analog
 # zur bestehenden skills_block-Extraktion oben (Schreibweise-/Positions-unabhängig).
 model_tiers_block=$(awk '/Knopf: model_tiers/{f=1} f&&/Knopf:/&&!/Knopf: model_tiers/{f=0} f' "$EXAMPLE" 2>/dev/null || true)
-printf '%s\n' "$model_tiers_block" | grep -qE '^#[[:space:]]*heavy:'
+grep_in "$model_tiers_block" -qE '^#[[:space:]]*heavy:'
 assert_true "$([ $? -ne 0 ]; echo $?)" "D (Task 249 AK8): model_tiers-Beispielblock zeigt 'heavy' nicht mehr als Beispiel-Knopf"
-printf '%s\n' "$model_tiers_block" | grep -qi 'nicht override-bar'
+grep_in "$model_tiers_block" -qi 'nicht override-bar'
 assert_true "$?" "D (Task 249 AK8): model_tiers-Beispielblock nennt 'heavy' explizit als nicht override-bar"
 # Negativ-Kontrolle (F1-analog): die Positiv-Regex matcht, wenn der verbotene Beispiel-Knopf
 # tatsächlich vorhanden wäre — belegt, dass der Test scharf ist und nicht zufällig grün läuft.
-printf '#   heavy: claude-opus-4-8\n' | grep -qE '^#[[:space:]]*heavy:'
+grep_in '#   heavy: claude-opus-4-8' -qE '^#[[:space:]]*heavy:'
 assert_true "$?" "D (Task 249 AK8): Positiv-Kontrolle — Regex erkennt einen vorhandenen 'heavy:'-Beispiel-Knopf"
 
 # ─── start-work.sh: Worktree-Isolation (Kern-Vorkehrung gegen Session-Kollisionen, nothra/tch-gastro-services#74) ──
@@ -1895,16 +1945,16 @@ run_create_label() {  # $1 = branch-typ, $2 = desc, $3 = extra-env ("VAR=val" od
   cat "$log"
 }
 
-run_create_label fix aaa "" | grep -q -- "--label bug"
+grep_in "$(run_create_label fix aaa "")" -q -- "--label bug"
 assert_true "$?" "Issue-Anlage: Branch-Typ fix → --label bug"
 
-run_create_label feature bbb "" | grep -q -- "--label enhancement"
+grep_in "$(run_create_label feature bbb "")" -q -- "--label enhancement"
 assert_true "$?" "Issue-Anlage: Branch-Typ feature → --label enhancement"
 
-run_create_label docs ccc "" | grep -q -- "--label documentation"
+grep_in "$(run_create_label docs ccc "")" -q -- "--label documentation"
 assert_true "$?" "Issue-Anlage: Branch-Typ docs → --label documentation"
 
-run_create_label feature ddd "FACTORY_ISSUE_LABEL=security" | grep -q -- "--label security"
+grep_in "$(run_create_label feature ddd "FACTORY_ISSUE_LABEL=security")" -q -- "--label security"
 assert_true "$?" "Issue-Anlage: FACTORY_ISSUE_LABEL übersteuert die Ableitung"
 
 # nothra/tch-gastro-services#82: --labels reicht Aspekt-Labels (zusätzlich zum Art-Label) an den Seam durch.
@@ -1931,7 +1981,7 @@ assert_true "$?" "#82: FACTORY_ASPECT_LABELS reicht Aspekt-Labels an den Seam du
 asp_err=$( cd "$REPO_SW" && PATH="$TMP_SW/bin:$PATH" FACTORY_DIR="$REPO_SW" FACTORY_REPO="acme/demo" \
   bash "$SW" "meine beschreibung" --labels 2>&1 ); asp_rc=$?
 assert_exit 1 "$asp_rc" "#82: start-work --labels ohne Wert → exit 1 (kein wortloser set-e-Abbruch)"
-printf '%s' "$asp_err" | grep -q -- '--labels erwartet einen Wert'
+grep_in "$asp_err" -q -- '--labels erwartet einen Wert'
 assert_true "$?" "#82: start-work --labels ohne Wert nennt die usage()-Ursache"
 
 # ─── Worktree-Dateispiegelung über start_work.copy_files (#47, Ursprung nothra/tch-gastro-services#236) ─────────
@@ -2426,7 +2476,7 @@ sw_header=$(awk '/^set -euo pipefail/{exit} {print}' "$SW")
 # fände den Schalter dann im Produktionscode und bliebe grün, obwohl der Kopf-Kommentar gelöscht sein kann.
 { [ "$(printf '%s\n' "$sw_header" | wc -l)" -lt "$(wc -l < "$SW")" ]; }
 assert_true "$?" "#47 AK17: die Kopf-Extraktion bricht am Sentinel ab (kein Fail-open auf die ganze Datei)"
-printf '%s\n' "$sw_header" | grep -q '^#   FACTORY_WT_SKIP_COPY=1'
+grep_in "$sw_header" -q '^#   FACTORY_WT_SKIP_COPY=1'
 assert_true "$?" "#47 AK17: start-work.sh nennt FACTORY_WT_SKIP_COPY im Kopf-Kommentar"
 assert_contains_286 "$(flat_286 "$GITWF")" '`FACTORY_WT_SKIP_COPY=1` (Alias `FACTORY_WT_SKIP_ENV=1`)' \
   "#47 AK17: git-workflow.md listet FACTORY_WT_SKIP_COPY samt Alias in der Env-Schalter-Liste"
@@ -2607,7 +2657,7 @@ WT=$(fc_repo empty)
 git -C "$WT" checkout -q -b feature/91-empty
 fc_out=$( cd "$WT" && bash "$FCOMMIT" "feat: leer" 2>&1 ); fc_rc=$?
 assert_exit 0 "$fc_rc" "factory-commit: nichts zu committen → exit 0 (kein Pipeline-Abbruch)"
-printf '%s' "$fc_out" | grep -qi 'nichts zu committen'
+grep_in "$fc_out" -qi 'nichts zu committen'
 assert_true "$?" "factory-commit: nichts zu committen nennt den Grund"
 
 # 5. Fehlende Message → Aufruf-Fehler exit ≠ 0 (kein --force-Einfallstor via Zusatz-Args).
@@ -2655,9 +2705,9 @@ fc_out=$( cd "$WT" && bash "$FCOMMIT" "feat: nichts zu committen" 2>&1 ); fc_rc=
 assert_exit 0 "$fc_rc" "factory-commit: nichts zu committen + unpushter Commit → exit 0 (Push nachgeholt)"
 git -C "$WT" diff --quiet HEAD origin/feature/239-pushpending
 assert_true "$?" "factory-commit: holt ausstehenden Push nach (Remote-Ref = lokaler Stand)"
-printf '%s' "$fc_out" | grep -qF 'committet und gepusht'
+grep_in "$fc_out" -qF 'committet und gepusht'
 assert_true "$([ $? -ne 0 ]; echo $?)" "factory-commit: Nachhol-Meldung unterscheidet sich vom Happy-Path-Text"
-printf '%s' "$fc_out" | grep -qF 'ausstehenden Push nachgeholt'
+grep_in "$fc_out" -qF 'ausstehenden Push nachgeholt'
 assert_true "$?" "factory-commit: Nachhol-Meldung bestätigt den nachgeholten Push positiv"
 
 # 10. Nichts zu committen, kein Upstream (frischer Branch mit lokalem Commit) →
@@ -2679,7 +2729,7 @@ git -C "$WT" checkout -q -b feature/239-insync
 git -C "$WT" push -q -u origin feature/239-insync
 fc_out=$( cd "$WT" && bash "$FCOMMIT" "feat: nichts zu committen" 2>&1 ); fc_rc=$?
 assert_exit 0 "$fc_rc" "factory-commit: deckungsgleich mit Upstream → exit 0, keine Aktion"
-printf '%s' "$fc_out" | grep -qi 'übersprungen'
+grep_in "$fc_out" -qi 'übersprungen'
 assert_true "$?" "factory-commit: deckungsgleicher Branch behält die unveränderte 'übersprungen'-Meldung"
 
 # 12. Nichts zu committen, unpushter Commit vorhanden, Nachhol-Push scheitert →
@@ -2693,7 +2743,7 @@ git -C "$WT" commit -q -m "feat: lokaler commit, nachhol-push scheitert"
 git -C "$WT" remote set-url origin "$TMP_FC/does-not-exist.git"
 fc_out=$( cd "$WT" && bash "$FCOMMIT" "feat: nichts zu committen" 2>&1 ); fc_rc=$?
 assert_true "$([ $fc_rc -ne 0 ]; echo $?)" "factory-commit: Nachhol-Push scheitert → exit ≠ 0"
-printf '%s' "$fc_out" | grep -qF 'hole ausstehenden Push nach'
+grep_in "$fc_out" -qF 'hole ausstehenden Push nach'
 assert_true "$?" "factory-commit: Fehlschlag stammt aus dem erreichten Push-Pfad (nicht aus einem anderen Grund)"
 
 # ─── nothra/tch-gastro-services#262: -h/--help ist eine Hilfe-Anfrage, keine Commit-Message ────────────
@@ -2712,7 +2762,7 @@ for flag_case in "-h|helpshort" "--help|helplong"; do
   echo "darf nicht committet werden" > "$WT/change.txt"
   fc_out=$( cd "$WT" && bash "$FCOMMIT" "$flag_arg" 2>/dev/null ); fc_rc=$?
   assert_exit 0 "$fc_rc" "factory-commit AK4: '$flag_arg' → exit 0"
-  printf '%s' "$fc_out" | grep -qF 'Aufruf: factory-commit.sh'
+  grep_in "$fc_out" -qF 'Aufruf: factory-commit.sh'
   assert_true "$?" "factory-commit AK4: '$flag_arg' gibt die Usage aus"
   [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
   assert_true "$?" "factory-commit AK4: '$flag_arg' committet nichts"
@@ -2732,7 +2782,7 @@ git -C "$WT" checkout -q -b feature/262-helpextra
 echo "x" > "$WT/change.txt"
 fc_out=$( cd "$WT" && bash "$FCOMMIT" "--help" "extra" 2>&1 ); fc_rc=$?
 assert_true "$([ $fc_rc -ne 0 ]; echo $?)" "factory-commit AK4: '--help' mit Zusatz-Argument → exit ≠ 0 (kein Help-Sonderfall)"
-printf '%s' "$fc_out" | grep -qF 'genau ein Argument erwartet'
+grep_in "$fc_out" -qF 'genau ein Argument erwartet'
 assert_true "$?" "factory-commit AK4: '--help extra' scheitert an der Argumentzahl-Prüfung (pfadspezifisches Signal)"
 
 # Fehlerszenario 2 der Spec, `factory-commit.sh`-Seite: die leere Message läuft weiterhin in
@@ -2744,7 +2794,7 @@ HEAD_BEFORE=$(git -C "$WT" rev-parse HEAD)
 echo "darf nicht committet werden" > "$WT/change.txt"
 fc_out=$( cd "$WT" && bash "$FCOMMIT" "" 2>&1 ); fc_rc=$?
 assert_true "$([ $fc_rc -ne 0 ]; echo $?)" "factory-commit: leere Message ('') → exit ≠ 0 (Leer-Prüfung unverändert wirksam)"
-printf '%s' "$fc_out" | grep -qF 'genau ein Argument erwartet'
+grep_in "$fc_out" -qF 'genau ein Argument erwartet'
 assert_true "$?" "factory-commit: leere Message scheitert an der Leer-/Argumentprüfung (pfadspezifisches Signal)"
 [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 assert_true "$?" "factory-commit: leere Message committet nichts"
@@ -2964,21 +3014,21 @@ first_section214="$(printf '%s\n' "$section_headers214" | head -n1)"
 sed "s/^${review_header214}\$/## Fazit/" "$REVIEW_MD214" > "$TMP214/review-verdict-drift.md"
 out214=$(drift_guard "$TMP214/review-verdict-drift.md" "$SECURITY_MD214" "$RV_LIB214" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "AC4: umbenannter review-Verdict-Anker → Guard rot"
-printf '%s' "$out214" | grep -q 'report_verdict(review)'
+grep_in "$out214" -q 'report_verdict(review)'
 assert_true "$?" "AC4: Guard nennt betroffene Konstante report_verdict(review)"
 
 # ── AC4: umbenannter security-Verdict-Anker (## Ergebnis) → rot + nennt Konstante ──
 sed "s/^${security_header214}\$/## Fazit/" "$SECURITY_MD214" > "$TMP214/security-verdict-drift.md"
 out214=$(drift_guard "$REVIEW_MD214" "$TMP214/security-verdict-drift.md" "$RV_LIB214" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "AC4: umbenannter security-Verdict-Anker → Guard rot"
-printf '%s' "$out214" | grep -q 'report_verdict(security-review)'
+grep_in "$out214" -q 'report_verdict(security-review)'
 assert_true "$?" "AC4: Guard nennt betroffene Konstante report_verdict(security-review)"
 
 # ── AC4: umbenannte Findings-Sektion → rot + nennt Konstante (Anker aus der Quelle) ──
 sed "s/^${first_section214}.*/## Blocker/" "$REVIEW_MD214" > "$TMP214/section-drift.md"
 out214=$(drift_guard "$TMP214/section-drift.md" "$SECURITY_MD214" "$RV_LIB214" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "AC4: umbenannte Findings-Sektion → Guard rot"
-printf '%s' "$out214" | grep -q 'count_section_items'
+grep_in "$out214" -q 'count_section_items'
 assert_true "$?" "AC4: Guard nennt betroffene Konstante count_section_items"
 
 # ── Fehlerszenario 1: fehlende Command-Datei → fail-closed (rot), nicht still bestanden ──
@@ -2999,9 +3049,9 @@ sed "s/^${review_header214}\$/Siehe Abschnitt ${review_header214} weiter unten./
   "$REVIEW_MD214" > "$TMP214/prose-only.md"
 out214=$(drift_guard "$TMP214/prose-only.md" "$SECURITY_MD214" "$RV_LIB214" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "F2 (#214): Verdict-Anker nur im Fließtext → Guard rot (exakt-verankert)"
-printf '%s' "$out214" | grep -q 'report_verdict(review)'
+grep_in "$out214" -q 'report_verdict(review)'
 assert_true "$?" "F2 (#214): Guard nennt report_verdict(review) (nicht durch fehlende Sektionen rot)"
-printf '%s' "$out214" | grep -q 'count_section_items'
+grep_in "$out214" -q 'count_section_items'
 assert_true "$([ $? -ne 0 ]; echo $?)" "F2 (#214): Findings-Sektionen bleiben intakt (rot NUR wegen Verdict-Anker)"
 
 # ── AC6 (Parser-Seite): Konstante NUR im Parser umbenannt (Command unverändert) → rot ──
@@ -3011,7 +3061,7 @@ printf "  review)          header='## Fazit' ;;\n  security-review) header='## E
   > "$TMP214/rv-verdict-drift.sh"
 out214=$(drift_guard "$REVIEW_MD214" "$SECURITY_MD214" "$TMP214/rv-verdict-drift.sh" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "AC6: Parser-seitig umbenannter Verdict-Anker (nur report-verdict.sh) → Guard rot"
-printf '%s' "$out214" | grep -q 'report_verdict(review)'
+grep_in "$out214" -q 'report_verdict(review)'
 assert_true "$?" "AC6: Guard nennt report_verdict(review) bei Parser-seitigem Drift"
 
 # ── AC6 (Parser-Seite): count_section_items-Sektion nur im Parser umbenannt → rot ──
@@ -3019,20 +3069,20 @@ printf 'count_section_items "$f" "## Geändert" "## Wichtige Findings"\ncount_se
   > "$TMP214/pipeline-section-drift.sh"
 out214=$(drift_guard "$REVIEW_MD214" "$SECURITY_MD214" "$RV_LIB214" "$TMP214/pipeline-section-drift.sh"); rc214=$?
 assert_exit 1 "$rc214" "AC6: Parser-seitig umbenannte Sektion (nur run-pipeline.sh) → Guard rot"
-printf '%s' "$out214" | grep -q 'count_section_items'
+grep_in "$out214" -q 'count_section_items'
 assert_true "$?" "AC6: Guard nennt count_section_items bei Parser-seitigem Drift"
 
 # ── Fail-closed: Parser-Format ganz verändert (keine Konstante extrahierbar) → rot, nicht grün ──
 printf '# report-verdict.sh ohne case-Zweige (Format geändert)\n' > "$TMP214/rv-empty.sh"
 out214=$(drift_guard "$REVIEW_MD214" "$SECURITY_MD214" "$TMP214/rv-empty.sh" "$PIPELINE214"); rc214=$?
 assert_exit 1 "$rc214" "Fail-closed (#214): Verdict-Anker nicht extrahierbar → Guard rot"
-printf '%s' "$out214" | grep -q 'report_verdict-Anker nicht aus'
+grep_in "$out214" -q 'report_verdict-Anker nicht aus'
 assert_true "$?" "Fail-closed (#214): meldet nicht-extrahierbaren Verdict-Anker (kein stilles Grün)"
 
 printf '# run-pipeline.sh ohne count_section_items-Aufrufe (Format geändert)\n' > "$TMP214/pipeline-empty.sh"
 out214=$(drift_guard "$REVIEW_MD214" "$SECURITY_MD214" "$RV_LIB214" "$TMP214/pipeline-empty.sh"); rc214=$?
 assert_exit 1 "$rc214" "Fail-closed (#214): Sektionen nicht extrahierbar → Guard rot"
-printf '%s' "$out214" | grep -q 'count_section_items-Sektionen nicht'
+grep_in "$out214" -q 'count_section_items-Sektionen nicht'
 assert_true "$?" "Fail-closed (#214): meldet nicht-extrahierbare Sektionen (kein stilles Grün)"
 
 rm -rf "$TMP214"
@@ -3096,7 +3146,7 @@ section_contains() {
   s="$(first_match_line "$start_hdr" "$file")"
   e="$(first_match_line "$end_hdr" "$file")"
   [ "$s" -gt 0 ] && [ "$e" -gt "$s" ] || return 1
-  sed -n "${s},${e}p" "$file" | grep -qF -- "$needle"
+  grep_in "$(sed -n "${s},${e}p" "$file")" -qF -- "$needle"
 }
 
 # 0 (wahr), wenn der erste Fixed-String-Treffer von $a in $file VOR dem ersten Treffer von
@@ -3348,7 +3398,7 @@ if [ "$HAS_YQ" = 1 ]; then
     FACTORY_LINT_COMMAND="touch '$MARKER_G101'; false" \
     env -u PR_SHEPHERD -u FACTORY_STAGE \
     bash "$TMP_G101/scripts/run-pipeline.sh" 101 2>&1 || true)
-  printf '%s' "$g101_out" | grep -q 'Gate fehlgeschlagen: Lint'
+  grep_in "$g101_out" -q 'Gate fehlgeschlagen: Lint'
   assert_true "$?" "#101: non-dry-run stoppt fail-closed am Lint-Gate (rotes Lint → Pipeline-Abbruch)"
   assert_true "$([ -f "$MARKER_G101" ]; echo $?)" \
     "#101: Lint-Gate führt den ECHTEN Befehl aus (Marker geschrieben, kein echo-Platzhalter)"
@@ -3647,21 +3697,21 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m small
   rv_out=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  printf '%s' "$rv_out" | grep -q '/review 3 (model: claude-sonnet-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/review 3 (model: claude-sonnet-5-5, max 30 turns)'
   assert_true "$?" "#197 AK1/AK3 (E2E): kleiner Diff → /review auf light (Basis origin/main)"
-  printf '%s' "$rv_out" | grep -q '/security-review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/security-review 3 (model: claude-opus-5-5, max 30 turns)'
   assert_true "$?" "#197 AK6 (E2E): /security-review immer heavy (kein tier_by_size)"
-  printf '%s' "$rv_out" | grep -q '/test 3 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$rv_out" -q '/test 3 (model: claude-sonnet-5-5, max 20 turns)'
   assert_true "$?" "#197 AK7 (E2E): übriger Skill /test bleibt light"
   rv_ovr=$(CLAUDE_MODEL=my-forced-model bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  printf '%s' "$rv_ovr" | grep -q '/review 3 (model: my-forced-model'
+  grep_in "$rv_ovr" -q '/review 3 (model: my-forced-model'
   assert_true "$?" "#197 AK10 (E2E): CLAUDE_MODEL-Override sticht die größenabhängige Wahl"
   # AK2 (E2E, Symmetrie zum proxy-Signal): großer Diff (>= 150) → /review auf heavy.
   seq 1 200 >> "$RVW/tasks/task-3-review-tier.md"
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m big
   rv_big=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  printf '%s' "$rv_big" | grep -q '/review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_big" -q '/review 3 (model: claude-opus-5-5, max 30 turns)'
   assert_true "$?" "#197 AK2 (E2E): großer Diff (>= 150) → /review auf heavy"
   rm -rf "$RVO" "$RVW"
 
@@ -3671,7 +3721,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n## Weiter\n- [ ] x\n' > "$IMS/docs/specs/spec-4-small.md"
   git -C "$IMS" init -q; git -C "$IMS" add .; git -C "$IMS" -c user.email=t@t -c user.name=t commit -q -m init
   ims_out=$(bash "$IMS/scripts/run-pipeline.sh" 4 --dry-run 2>&1 || true)
-  printf '%s' "$ims_out" | grep -q '/implement 4 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$ims_out" -q '/implement 4 (model: claude-sonnet-5-5, max 20 turns)'
   assert_true "$?" "#197 AK4 (E2E): kleiner Proxy (3 AK < 6) → /implement auf light"
   rm -rf "$IMS"
 
@@ -3680,7 +3730,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n- [ ] D\n- [ ] E\n- [ ] F\n- [ ] G\n- [ ] H\n' > "$IML/docs/specs/spec-5-large.md"
   git -C "$IML" init -q; git -C "$IML" add .; git -C "$IML" -c user.email=t@t -c user.name=t commit -q -m init
   iml_out=$(bash "$IML/scripts/run-pipeline.sh" 5 --dry-run 2>&1 || true)
-  printf '%s' "$iml_out" | grep -q '/implement 5 (model: claude-opus-5-5, max 40 turns)'
+  grep_in "$iml_out" -q '/implement 5 (model: claude-opus-5-5, max 40 turns)'
   assert_true "$?" "#197 AK5 (E2E): großer Proxy (8 AK >= 6) → /implement auf heavy und mittlere Turn-Stufe (40)"
   rm -rf "$IML"
 
@@ -3706,7 +3756,7 @@ if [ "$HAS_YQ" = 1 ]; then
     R49="$(mktemp -d)"; mk_repo_49 "$R49" "$ak_49"
     run_dry_49 "$R49"
     assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: " "#49 ${rest_49#*:}: /implement startet bei ${ak_49} AK"
-    printf '%s' "$OUT_49" | grep -qE "Starte: /implement 49 \(model: [^,]+, max ${want_49} turns\)"
+    grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max ${want_49} turns\)"
     assert_true "$?" "#49 ${rest_49#*:}: Spec mit ${ak_49} AK → /implement mit max ${want_49} turns"
     rm -rf "$R49"
   done
@@ -3733,7 +3783,7 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m review
   run_dry_49 "$R49"
   for case_49 in "review:30" "security-review:30" "test:20" "refactor:20" "codify:8"; do
-    printf '%s' "$OUT_49" | grep -qE "Starte: /${case_49%%:*} 49 \(model: [^,]+, max ${case_49#*:} turns\)"
+    grep_in "$OUT_49" -qE "Starte: /${case_49%%:*} 49 \(model: [^,]+, max ${case_49#*:} turns\)"
     assert_true "$?" "#49 AK17: /${case_49%%:*} behält max ${case_49#*:} turns bei einer 18-AK-Spec"
   done
   # pr-shepherd läuft im Dry-Run nur mit PR_SHEPHERD=true – sein Budget prüft der Config-Wert direkt.
@@ -3919,23 +3969,23 @@ efs_msg() { evaluate_final_state "$@" 2>/dev/null; }        # nur Reason (stdout
 efs clean 0 false "" "" "";  assert_exit 0 "$?" "#212 AK2: sauber+gepusht (PR_SHEPHERD=false) → verifiziert (exit 0)"
 # AK1: ungepushte Commits → nicht verifiziert + gemeldeter Zustand
 efs clean 3 false "" "" "";  assert_exit 1 "$?" "#212 AK1: ungepushte Commits → nicht verifiziert (exit 1)"
-printf '%s' "$(efs_msg clean 3 false '' '' '')" | grep -q 'Ungepushte Commits'
+grep_in "$(efs_msg clean 3 false '' '' '')" -q 'Ungepushte Commits'
 assert_true "$?" "#212 AK1: meldet 'Ungepushte Commits' als realen Zustand"
 # F3: uncommittete Änderungen (dirty) → nicht verifiziert
 efs dirty 0 false "" "" "";  assert_exit 1 "$?" "#212 F3: uncommittete Änderungen → nicht verifiziert (exit 1)"
-printf '%s' "$(efs_msg dirty 0 false '' '' '')" | grep -q 'Working Tree nicht sauber'
+grep_in "$(efs_msg dirty 0 false '' '' '')" -q 'Working Tree nicht sauber'
 assert_true "$?" "#212 F3: meldet 'Working Tree nicht sauber'"
 # F2: kein Upstream (nicht-numerischer unpushed) → fail-closed
 efs clean NO_UPSTREAM false "" "" ""; assert_exit 1 "$?" "#212 F2: kein Upstream → fail-closed nicht verifiziert"
-printf '%s' "$(efs_msg clean NO_UPSTREAM false '' '' '')" | grep -q 'Push-Zustand nicht verifizierbar'
+grep_in "$(efs_msg clean NO_UPSTREAM false '' '' '')" -q 'Push-Zustand nicht verifizierbar'
 assert_true "$?" "#212 F2: meldet 'Push-Zustand nicht verifizierbar'"
 # AK3: PR_SHEPHERD, PR noch Draft → blockiert
 efs clean 0 true OPEN true none; assert_exit 1 "$?" "#212 AK3: Draft-PR (PR_SHEPHERD) → nicht verifiziert"
-printf '%s' "$(efs_msg clean 0 true OPEN true none)" | grep -q 'PR noch Draft'
+grep_in "$(efs_msg clean 0 true OPEN true none)" -q 'PR noch Draft'
 assert_true "$?" "#212 AK3: meldet 'PR noch Draft'"
 # AK4: PR_SHEPHERD, nicht Draft, aber weder gemergt noch Auto-Merge scharf → blockiert
 efs clean 0 true OPEN false none; assert_exit 1 "$?" "#212 AK4: weder gemergt noch Auto-Merge scharf → nicht verifiziert"
-printf '%s' "$(efs_msg clean 0 true OPEN false none)" | grep -q 'weder gemergt noch Auto-Merge'
+grep_in "$(efs_msg clean 0 true OPEN false none)" -q 'weder gemergt noch Auto-Merge'
 assert_true "$?" "#212 AK4: meldet 'weder gemergt noch Auto-Merge scharfgeschaltet'"
 # AK4-Edge: geschlossener, NICHT gemergter PR (pr_state=CLOSED) → blockiert (kein Sonderfall)
 efs clean 0 true CLOSED false none; assert_exit 1 "$?" "#212 AK4-Edge: geschlossener (nicht gemergter) PR → nicht verifiziert"
@@ -3945,7 +3995,7 @@ efs clean 0 true OPEN false set;  assert_exit 0 "$?" "#212 AK5: Auto-Merge schar
 efs clean 0 true MERGED false none; assert_exit 0 "$?" "#212 AK6: PR MERGED → verifiziert (exit 0)"
 # F1: PR_SHEPHERD, gh nicht verwertbar (leerer pr_state) → fail-closed
 efs clean 0 true "" "" "";    assert_exit 1 "$?" "#212 F1: gh ohne verwertbaren PR-Zustand → fail-closed"
-printf '%s' "$(efs_msg clean 0 true '' '' '')" | grep -q 'PR-Zustand nicht verifizierbar'
+grep_in "$(efs_msg clean 0 true '' '' '')" -q 'PR-Zustand nicht verifizierbar'
 assert_true "$?" "#212 F1: meldet 'PR-Zustand nicht verifizierbar'"
 
 # nothra/tch-gastro-services#298: MERGED zählt unabhängig vom Unpushed-Status sofort als Erfolg (Branch-Auto-Delete
@@ -3955,21 +4005,21 @@ efs clean NO_UPSTREAM true MERGED false none; assert_exit 0 "$?" "#298 AK: MERGE
 efs clean 3 true MERGED false none; assert_exit 0 "$?" "#298 AK: MERGED + unpushed=3 → ebenfalls verifiziert (exit 0)"
 # Regressions-Guard: Tree-Check bleibt VOR dem MERGED-Kurzschluss
 efs dirty 0 true MERGED false none; assert_exit 1 "$?" "#298 Regressions-Guard: dirty + MERGED → weiterhin 'Working Tree nicht sauber'"
-printf '%s' "$(efs_msg dirty 0 true MERGED false none)" | grep -q 'Working Tree nicht sauber'
+grep_in "$(efs_msg dirty 0 true MERGED false none)" -q 'Working Tree nicht sauber'
 assert_true "$?" "#298 Regressions-Guard: meldet 'Working Tree nicht sauber' trotz MERGED"
 # Regressions-Guard: nicht-MERGED + nicht-numerisch unpushed bleibt fail-closed
 efs clean NO_UPSTREAM true OPEN false none; assert_exit 1 "$?" "#298 Regressions-Guard: OPEN + unpushed nicht-numerisch → weiterhin fail-closed"
-printf '%s' "$(efs_msg clean NO_UPSTREAM true OPEN false none)" | grep -q 'Push-Zustand nicht verifizierbar'
+grep_in "$(efs_msg clean NO_UPSTREAM true OPEN false none)" -q 'Push-Zustand nicht verifizierbar'
 assert_true "$?" "#298 Regressions-Guard: meldet 'Push-Zustand nicht verifizierbar'"
 # spec-298 Fehlerszenario 2: geschlossener, NICHT gemergter PR + kein Upstream (Branch dennoch
 # server-seitig gelöscht) → bleibt fail-closed, kein stiller Erfolg für abgelehnte PRs.
 efs clean NO_UPSTREAM true CLOSED false none; assert_exit 1 "$?" "#298 Fehlerszenario 2: CLOSED + unpushed=NO_UPSTREAM → weiterhin fail-closed"
-printf '%s' "$(efs_msg clean NO_UPSTREAM true CLOSED false none)" | grep -q 'Push-Zustand nicht verifizierbar'
+grep_in "$(efs_msg clean NO_UPSTREAM true CLOSED false none)" -q 'Push-Zustand nicht verifizierbar'
 assert_true "$?" "#298 Fehlerszenario 2: meldet 'Push-Zustand nicht verifizierbar'"
 # spec-298 Fehlerszenario 1: pr_state leer (gh-Fehler, F1) UND unpushed gleichzeitig
 # nicht-numerisch → Unpushed-Check greift zuerst (pr_state ist nicht MERGED), Meldung bleibt F2.
 efs clean NO_UPSTREAM true "" "" ""; assert_exit 1 "$?" "#298 Fehlerszenario 1: leerer pr_state + unpushed nicht-numerisch → weiterhin fail-closed"
-printf '%s' "$(efs_msg clean NO_UPSTREAM true '' '' '')" | grep -q 'Push-Zustand nicht verifizierbar'
+grep_in "$(efs_msg clean NO_UPSTREAM true '' '' '')" -q 'Push-Zustand nicht verifizierbar'
 assert_true "$?" "#298 Fehlerszenario 1: meldet 'Push-Zustand nicht verifizierbar' (nicht 'PR-Zustand')"
 
 echo ""
@@ -4097,7 +4147,7 @@ CLEOF
     env -u PR_SHEPHERD -u FACTORY_STAGE \
     bash "$TMP_INT/scripts/run-pipeline.sh" 77 2>&1); int_rc=$?
   assert_true "$([[ "$int_rc" -ne 0 ]]; echo $?)" "#212 AK8: Interrupt-Sentinel → Non-Zero-Exit"
-  printf '%s' "$int_out" | grep -q 'Pipeline erfolgreich abgeschlossen'
+  grep_in "$int_out" -q 'Pipeline erfolgreich abgeschlossen'
   assert_true "$([ $? -ne 0 ]; echo $?)" "#212 AK8: Erfolgs-Ausgabe wird bei Interrupt NICHT erreicht"
   grep -q 'PUSH_GATE_BLOCKED' "$TMP_INT/tasks/interrupt-log.jsonl" 2>/dev/null
   assert_true "$?" "#212 AK8: Stopp-Grund (PUSH_GATE_BLOCKED) ist im interrupt-log protokolliert"
@@ -4161,9 +4211,9 @@ CLAUDE_E2E
     env -u PR_SHEPHERD -u FACTORY_STAGE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_rc=$?
   assert_true "$([[ "$e2e_rc" -ne 0 ]]; echo $?)" "#212 W3: unverifizierter Endzustand → Non-Zero-Exit (E2E)"
-  printf '%s' "$e2e_out" | grep -q 'Pipeline erfolgreich abgeschlossen'
+  grep_in "$e2e_out" -q 'Pipeline erfolgreich abgeschlossen'
   assert_true "$([ $? -ne 0 ]; echo $?)" "#212 W3: kein Erfolgs-Banner bei unverifiziertem Endzustand (E2E)"
-  printf '%s' "$e2e_out" | grep -q 'Endzustand nicht verifiziert'
+  grep_in "$e2e_out" -q 'Endzustand nicht verifiziert'
   assert_true "$?" "#212 W3: meldet den realen Zustand (Endzustand nicht verifiziert)"
   grep -q '"type":"INCOMPLETE_OUTCOME"' "$TMP_E2E/tasks/interrupt-log.jsonl" 2>/dev/null
   assert_true "$?" "#212 W3: INCOMPLETE_OUTCOME wird ins interrupt-log geschrieben (ADR-006)"
@@ -4175,7 +4225,7 @@ CLAUDE_E2E
     env -u PR_SHEPHERD -u FACTORY_STAGE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_ok_rc=$?
   assert_exit 0 "$e2e_ok_rc" "#212 W3: sauber+gepushter Endzustand → Erfolg (exit 0, Gegenprobe)"
-  printf '%s' "$e2e_ok" | grep -q 'Pipeline erfolgreich abgeschlossen'
+  grep_in "$e2e_ok" -q 'Pipeline erfolgreich abgeschlossen'
   assert_true "$?" "#212 W3: Erfolgs-Banner erscheint bei verifiziertem Endzustand"
 
   # ─── nothra/tch-gastro-services#264: Env-Isolation der realen run-pipeline.sh-Testaufrufe ────────────
@@ -4198,14 +4248,14 @@ CLAUDE_E2E
     env -u PR_SHEPHERD -u FACTORY_STAGE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_dirty_env_rc=$?
   assert_exit 0 "$e2e_dirty_env_rc" "#264: exportiertes PR_SHEPHERD/FACTORY_STAGE ändert das Ergebnis nicht (exit 0)"
-  printf '%s' "$e2e_dirty_env" | grep -q 'Pipeline erfolgreich abgeschlossen'
+  grep_in "$e2e_dirty_env" -q 'Pipeline erfolgreich abgeschlossen'
   assert_true "$?" "#264: Erfolgs-Banner erscheint trotz exportiertem PR_SHEPHERD/FACTORY_STAGE"
   # Pfadspezifisches Negativ-Signal: 'Phase 7' erscheint ausschließlich im PR_SHEPHERD-Zweig.
-  printf '%s' "$e2e_dirty_env" | grep -q 'Phase 7'
+  grep_in "$e2e_dirty_env" -q 'Phase 7'
   assert_true "$([ $? -ne 0 ]; echo $?)" "#264: Phase 7 (pr-shepherd) wird nicht ungewollt ausgelöst"
   # Zusätzlicher Positiv-Beleg (kein zweiter unabhängiger Beweis): die Verifikation meldet den
   # git-Modus-Text; bei pr_shepherd=true lautete er '(sauber, gepusht, PR merge-ready/gemergt)'.
-  printf '%s' "$e2e_dirty_env" | grep -q 'Endzustand verifiziert (sauber, gepusht)'
+  grep_in "$e2e_dirty_env" -q 'Endzustand verifiziert (sauber, gepusht)'
   assert_true "$?" "#264: Endzustands-Verifikation läuft im git-Modus (ohne PR-Invarianten)"
 
   rm -rf "$TMP_E2E" "$TMP_E2E_ORIGIN"
@@ -4474,7 +4524,7 @@ assert_true "$([ $? -ne 0 ]; echo $?)" "#262: commit-msg-check lehnt ab – --he
 
 printf '%s' "--help" > "$TMP_CM/msg"
 cm_out=$(bash "$CMCHECK" "$TMP_CM/msg" 2>&1)
-printf '%s' "$cm_out" | grep -qF 'sieht aus wie ein CLI-Flag'
+grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
 assert_true "$?" "#262: Ablehnung nennt den Grund (Message sieht aus wie ein Flag)"
 
 # Exit-Kontrakt aus dem Skript-Header: 1 = fachliche Ablehnung, 2 = Infrastruktur-Fehler. Ohne
@@ -4523,7 +4573,7 @@ WT=$(ih_repo install)
 printf '#!/usr/bin/env bash\necho veraltet\n' > "$WT/.git/hooks/pre-push"
 ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
 assert_exit 0 "$ih_rc" "#262 AK7: install-hooks.sh läuft im git-Repo durch (exit 0)"
-printf '%s' "$ih_out" | grep -qF 'vorhandener pre-push Hook wird durch den Factory-Stand ersetzt'
+grep_in "$ih_out" -qF 'vorhandener pre-push Hook wird durch den Factory-Stand ersetzt'
 assert_true "$?" "#262: Ersetzen eines abweichenden vorhandenen Hooks wird gemeldet (kein stiller Verlust)"
 for hook in pre-commit pre-push commit-msg; do
   [ -x "$WT/.git/hooks/$hook" ]
@@ -4543,7 +4593,7 @@ assert_true "$?" "#262 AK7: commit-msg-Hook ruft commit-msg-check.sh mit dem Mes
 hooks_before=$(cat "$WT/.git/hooks/pre-commit" "$WT/.git/hooks/pre-push" "$WT/.git/hooks/commit-msg")
 ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
 assert_exit 0 "$ih_rc" "#262 AK7: wiederholter Aufruf → exit 0 (idempotent)"
-printf '%s' "$ih_out" | grep -qF 'wird durch den Factory-Stand ersetzt'
+grep_in "$ih_out" -qF 'wird durch den Factory-Stand ersetzt'
 assert_true "$([ $? -ne 0 ]; echo $?)" "#262: identischer Hook-Stand meldet keine Ersetzung (Warnung diskriminiert)"
 hooks_after=$(cat "$WT/.git/hooks/pre-commit" "$WT/.git/hooks/pre-push" "$WT/.git/hooks/commit-msg")
 [ "$hooks_before" = "$hooks_after" ]
@@ -4560,7 +4610,7 @@ WT=$(ih_repo hookspath)
 git -C "$WT" config core.hooksPath ".husky"
 ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
 assert_true "$([ $ih_rc -ne 0 ]; echo $?)" "#262: gesetztes core.hooksPath → exit ≠ 0 (fail-closed, keine wirkungslose Installation)"
-printf '%s' "$ih_out" | grep -qF 'core.hooksPath'
+grep_in "$ih_out" -qF 'core.hooksPath'
 assert_true "$?" "#262: Abbruch nennt core.hooksPath als Ursache (pfadspezifisches Signal)"
 [ -e "$WT/.git/hooks/commit-msg" ]
 assert_true "$([ $? -ne 0 ]; echo $?)" "#262: bei gesetztem core.hooksPath wird kein Hook geschrieben"
@@ -4624,7 +4674,7 @@ for flag_case in "--help" "-h"; do
   [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
   assert_true "$?" "#262 AK2: bei '$flag_case' entsteht kein Commit"
   # Pfadspezifisches Signal: die Ablehnung stammt aus dem Flag-Guard, nicht von git selbst.
-  printf '%s' "$cm_out" | grep -qF 'sieht aus wie ein CLI-Flag'
+  grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
   assert_true "$?" "#262 AK2: Ablehnung von '$flag_case' stammt aus dem commit-msg-Guard"
 done
 
@@ -4640,7 +4690,7 @@ cm_out=$(GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit 2>&1); cm_rc=$?
 assert_true "$([ $cm_rc -ne 0 ]; echo $?)" "#262 AK2: 'git commit' über den Editor mit --help → exit ≠ 0"
 [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 assert_true "$?" "#262 AK2: über den Editor-Pfad entsteht kein '--help'-Commit"
-printf '%s' "$cm_out" | grep -qF 'sieht aus wie ein CLI-Flag'
+grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
 assert_true "$?" "#262 AK2: Ablehnung auf dem Editor-Pfad stammt aus dem commit-msg-Guard"
 # Gegenprobe: eine reguläre Message läuft über denselben Editor-Pfad durch.
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "fix: ueber den editor" | cat - "$1" > "$1.neu"\nmv "$1.neu" "$1"\n' > "$WT/editor.sh"
@@ -4661,7 +4711,7 @@ cm_out=$(GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit -v 2>&1); cm_rc=$?
 assert_true "$([ $cm_rc -ne 0 ]; echo $?)" "#262: 'git commit -v' mit --help oberhalb des verbose-Diffs → exit ≠ 0"
 [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 assert_true "$?" "#262: über den verbose-Pfad entsteht kein '--help'-Commit"
-printf '%s' "$cm_out" | grep -qF 'sieht aus wie ein CLI-Flag'
+grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
 assert_true "$?" "#262: Ablehnung auf dem verbose-Pfad stammt aus dem commit-msg-Guard"
 
 # --cleanup=scissors (ohne -v): die Scissors-Zeile ist selbst kommentar-präfigiert und damit
@@ -4692,7 +4742,7 @@ echo "x" > "$WT/x.txt"; git -C "$WT" add -A
 # deutschen Locale hieße sie „Datei oder Verzeichnis nicht gefunden" und der Grep ginge ins Leere.
 cm_out=$(LC_ALL=C git -C "$WT" commit -q -m "fix: branch ohne pruefskript" 2>&1); cm_rc=$?
 assert_exit 0 "$cm_rc" "#262: fehlendes commit-msg-check.sh blockiert den Commit nicht (Fail-open-Ausnahme)"
-printf '%s' "$cm_out" | grep -qF 'No such file or directory'
+grep_in "$cm_out" -qF 'No such file or directory'
 assert_true "$([ $? -ne 0 ]; echo $?)" "#262: kein kryptischer 'No such file'-Fehler auf Branches ohne Prüfskript"
 [ "$(git -C "$WT" log --format=%s -1)" = "fix: branch ohne pruefskript" ]
 assert_true "$?" "#262: Commit auf einem Branch ohne Prüfskript entsteht regulär"
@@ -4752,19 +4802,19 @@ run_init_factory() {
 
 IF_ROOT=$(if_fixture initfail 2)
 if_out=$(run_init_factory "$IF_ROOT"); if_rc=$?
-printf '%s' "$if_out" | grep -qF 'STUB-INSTALLER LIEF'
+grep_in "$if_out" -qF 'STUB-INSTALLER LIEF'
 assert_true "$?" "#262 AK8: init-factory.sh führt scripts/install-hooks.sh wirklich aus (Stub lief)"
 assert_true "$([ $if_rc -ne 0 ]; echo $?)" "#262: fail-closed Abbruch des Installers → init-factory.sh endet mit exit ≠ 0"
-printf '%s' "$if_out" | grep -qF 'Bootstrap unvollständig'
+grep_in "$if_out" -qF 'Bootstrap unvollständig'
 assert_true "$?" "#262: Abschluss nennt den fehlgeschlagenen Hook-Schritt (pfadspezifisches Signal)"
-printf '%s' "$if_out" | grep -qF 'erfolgreich initialisiert'
+grep_in "$if_out" -qF 'erfolgreich initialisiert'
 assert_true "$([ $? -ne 0 ]; echo $?)" "#262: kein Erfolgs-Banner, wenn keine Hooks installiert wurden"
 
 # Gegenprobe: mit erfolgreichem Installer läuft derselbe Bootstrap wie bisher durch.
 IF_ROOT=$(if_fixture initok 0)
 if_out=$(run_init_factory "$IF_ROOT"); if_rc=$?
 assert_exit 0 "$if_rc" "#262: erfolgreicher Installer → init-factory.sh endet mit exit 0 (Gegenprobe)"
-printf '%s' "$if_out" | grep -qF 'erfolgreich initialisiert'
+grep_in "$if_out" -qF 'erfolgreich initialisiert'
 assert_true "$?" "#262: Erfolgs-Banner erscheint bei erfolgreicher Hook-Installation"
 
 rm -rf "$IF_TMP"
@@ -4821,9 +4871,9 @@ install_all_hooks "$WT"
 rm -f "$WT/.git/hooks/commit-msg"
 out=$(rc_hooks "$WT"); rc=$?
 assert_exit 1 "$rc" "#265 AK2: fehlender commit-msg-Hook → exit 1 (Push blockiert)"
-printf '%s' "$out" | grep -qF 'commit-msg'
+grep_in "$out" -qF 'commit-msg'
 assert_true "$?" "#265 AK2: Fehlermeldung nennt den fehlenden Hook (commit-msg)"
-printf '%s' "$out" | grep -qF 'bash scripts/install-hooks.sh'
+grep_in "$out" -qF 'bash scripts/install-hooks.sh'
 assert_true "$?" "#265 AK2: Fehlermeldung nennt den Remediation-Befehl"
 
 # 3. Hook existiert als Datei, ist aber nicht ausführbar → wie fehlend behandelt.
@@ -4832,7 +4882,7 @@ install_all_hooks "$WT"
 chmod -x "$WT/.git/hooks/pre-push"
 out=$(rc_hooks "$WT"); rc=$?
 assert_exit 1 "$rc" "#265 AK3: nicht ausführbarer pre-push-Hook → exit 1 (reine Existenz reicht nicht)"
-printf '%s' "$out" | grep -qF 'pre-push'
+grep_in "$out" -qF 'pre-push'
 assert_true "$?" "#265 AK3: Fehlermeldung nennt den nicht ausführbaren Hook (pre-push)"
 
 # 3b. Boundary: Hook-Name existiert als VERZEICHNIS statt Datei (keine reguläre Datei).
@@ -4844,7 +4894,7 @@ rm -f "$WT/.git/hooks/pre-commit"
 mkdir -p "$WT/.git/hooks/pre-commit"
 out=$(rc_hooks "$WT"); rc=$?
 assert_exit 1 "$rc" "#265 Boundary: Hook-Name als Verzeichnis (statt Datei) → exit 1 (keine reguläre Datei)"
-printf '%s' "$out" | grep -qF 'pre-commit'
+grep_in "$out" -qF 'pre-commit'
 assert_true "$?" "#265 Boundary: Fehlermeldung nennt pre-commit, obwohl das Verzeichnis 'ausführbar' ist"
 
 # 4. Läuft aus einem Worktree heraus – Hooks liegen im GEMEINSAMEN .git (nicht worktree-lokal).
@@ -4862,11 +4912,11 @@ install_all_hooks "$WT"
 rm -f "$WT/.git/hooks/pre-commit" "$WT/.git/hooks/commit-msg"
 out=$(rc_hooks "$WT"); rc=$?
 assert_exit 1 "$rc" "#265 AK5: mehrere fehlende Hooks → exit 1"
-printf '%s' "$out" | grep -qF 'pre-commit'
+grep_in "$out" -qF 'pre-commit'
 assert_true "$?" "#265 AK5: Fehlermeldung nennt pre-commit"
-printf '%s' "$out" | grep -qF 'commit-msg'
+grep_in "$out" -qF 'commit-msg'
 assert_true "$?" "#265 AK5: Fehlermeldung nennt commit-msg"
-printf '%s' "$out" | grep -qF 'pre-push'
+grep_in "$out" -qF 'pre-push'
 assert_true "$([ $? -ne 0 ]; echo $?)" "#265 AK5: pre-push (vorhanden) wird NICHT als fehlend genannt (diskriminierend)"
 
 # 6. .git/hooks-Verzeichnis existiert noch gar nicht (Retrofit nie durchgeführt).
@@ -4875,7 +4925,7 @@ rm -rf "$WT/.git/hooks"
 out=$(rc_hooks "$WT"); rc=$?
 assert_exit 1 "$rc" "#265: fehlendes .git/hooks-Verzeichnis → exit 1, alle drei Hooks gelten als fehlend"
 for h in pre-commit pre-push commit-msg; do
-  printf '%s' "$out" | grep -qF "$h"
+  grep_in "$out" -qF "$h"
   assert_true "$?" "#265: fehlendes .git/hooks-Verzeichnis → Meldung nennt $h"
 done
 
@@ -4903,7 +4953,7 @@ install_all_hooks "$WT"
 git -C "$WT" config core.hooksPath ".husky"
 out=$(rc_hooks "$WT"); rc=$?
 assert_true "$([ "$rc" -ne 0 ]; echo $?)" "#268 AK2: core.hooksPath gesetzt + ausführbare Reste im Standardpfad → exit ≠ 0 (statt fälschlich exit 0)"
-printf '%s' "$out" | grep -qF 'core.hooksPath'
+grep_in "$out" -qF 'core.hooksPath'
 assert_true "$?" "#268 AK2: Fehlermeldung nennt core.hooksPath als Ursache"
 
 # 2. core.hooksPath gesetzt, Hooks fehlen im Standardpfad vollständig → ebenfalls fail-closed
@@ -4915,9 +4965,9 @@ WT=$(hi_repo hookspath-no-residue)
 git -C "$WT" config core.hooksPath ".husky"
 out=$(rc_hooks "$WT"); rc=$?
 assert_true "$([ "$rc" -ne 0 ]; echo $?)" "#268 AK3: core.hooksPath gesetzt + Hooks fehlen im Standardpfad → exit ≠ 0"
-printf '%s' "$out" | grep -qF 'core.hooksPath'
+grep_in "$out" -qF 'core.hooksPath'
 assert_true "$?" "#268 AK3: Fehlermeldung nennt core.hooksPath (pfadspezifisches Signal statt Zufallstreffer der Präsenzprüfung)"
-printf '%s' "$out" | grep -qF 'Fehlende oder nicht ausführbare Git-Hooks'
+grep_in "$out" -qF 'Fehlende oder nicht ausführbare Git-Hooks'
 assert_true "$([ $? -ne 0 ]; echo $?)" "#268 AK3: die alte Präsenz-Fehlermeldung erscheint NICHT (Guard hat Vorrang, wird vorher erreicht)"
 
 # 3. Fehlermeldung nennt Pfad, Scope/Herkunft und Remediation-Hinweis.
@@ -4925,11 +4975,11 @@ WT=$(hi_repo hookspath-message)
 install_all_hooks "$WT"
 git -C "$WT" config core.hooksPath ".husky"
 out=$(rc_hooks "$WT")
-printf '%s' "$out" | grep -qF '.husky'
+grep_in "$out" -qF '.husky'
 assert_true "$?" "#268 AK4: Fehlermeldung nennt den konfigurierten Pfad (.husky)"
-printf '%s' "$out" | grep -qF 'file:'
+grep_in "$out" -qF 'file:'
 assert_true "$?" "#268 AK4: Fehlermeldung nennt die Herkunft/Scope (git config --show-origin)"
-printf '%s' "$out" | grep -qF 'git config --unset core.hooksPath'
+grep_in "$out" -qF 'git config --unset core.hooksPath'
 assert_true "$?" "#268 AK4: Fehlermeldung nennt den konkreten Remediation-Befehl (nicht nur tautologisch 'core.hooksPath')"
 
 # 4. Läuft aus einem Worktree heraus – core.hooksPath liegt im gemeinsamen Git-Verzeichnis,
@@ -4947,7 +4997,7 @@ assert_true "$([ "$rc" -ne 0 ]; echo $?)" "#268 AK5: core.hooksPath aus einem Wo
 # existiert der Ziel-Worktree nicht und schon `cd "$ROOT"` scheitert im Skript – exit ≠ 0,
 # ohne dass core.hooksPath je gelesen wurde. Erst der '.husky'-Treffer belegt, dass der
 # Guard tatsächlich lief (Review-Finding nothra/tch-gastro-services#268 Runde 1).
-printf '%s' "$out" | grep -qF '.husky'
+grep_in "$out" -qF '.husky'
 assert_true "$?" "#268 AK5: Fehlermeldung nennt den aus dem gemeinsamen Git-Verzeichnis gelesenen Pfad (.husky) statt nur zufällig grün zu sein"
 
 # 5. Leerer core.hooksPath-Wert verhält sich NICHT wie „nicht gesetzt" (empirisch mit
@@ -4960,7 +5010,7 @@ install_all_hooks "$WT"
 git -C "$WT" config core.hooksPath ""
 out=$(rc_hooks "$WT"); rc=$?
 assert_true "$([ "$rc" -ne 0 ]; echo $?)" "#268: leerer core.hooksPath-Wert ist NICHT gleichbedeutend mit 'nicht gesetzt' → exit ≠ 0 (fail-closed)"
-printf '%s' "$out" | grep -qF 'core.hooksPath'
+grep_in "$out" -qF 'core.hooksPath'
 assert_true "$?" "#268: Fehlermeldung nennt core.hooksPath auch im Leerstring-Fall"
 
 # 6. Gegenprobe: core.hooksPath NICHT gesetzt, Hooks vorhanden+ausführbar → unverändertes
@@ -4985,7 +5035,7 @@ echo "#265 CI-Absicherung: factory-self-test-Job installiert Hooks vor der Self-
 ci_selftest_block="$(ci_job_block factory-self-test "$CI_FILE")"
 assert_true "$([[ -n "$ci_selftest_block" ]]; echo $?)" "#265: factory-self-test-Job-Block ist extrahierbar"
 
-printf '%s' "$ci_selftest_block" | grep -qF 'bash scripts/install-hooks.sh'
+grep_in "$ci_selftest_block" -qF 'bash scripts/install-hooks.sh'
 assert_true "$?" "#265: factory-self-test-Job installiert die Git-Hooks (bash scripts/install-hooks.sh)"
 
 # Anker auf den echten COMMAND ('run:'-Zeile), nicht auf jede Erwähnung von 'run-tests.sh' –
@@ -5044,8 +5094,15 @@ assert_true "$?" "#258 AK1: install-yq.sh pinnt eine konkrete yq-Version (YQ_VER
 # stammen wie das Artefakt. Ohne einen im Repo gepinnten Hash wäre die Zusage des
 # Skript-Headers ("ein manipuliertes Release-Asset wird erkannt") unwahr – wer das Binary
 # ersetzen kann, ersetzt die daneben liegende checksums-Datei mit.
-grep -qE '^YQ_SHA256="[0-9a-f]{64}"$' "$INSTALL_YQ"
-assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (YQ_SHA256, 64 Hex)"
+grep -qE '^YQ_SHA256_AMD64="[0-9a-f]{64}"$' "$INSTALL_YQ" && grep -qE '^YQ_SHA256_ARM64="[0-9a-f]{64}"$' "$INSTALL_YQ"
+assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (YQ_SHA256_AMD64, YQ_SHA256_ARM64, je 64 Hex)"
+# Factory-Issue #55 AK-G2: der amd64-Pin im Skript entspricht dem Literal hier (bei Einführung des arm64-Pins unverändert).
+# Die Pins stehen als Literale, nicht aus dem Skript gelesen: unabhängiges Orakel (Factory-ADR-067 §5 bzw.
+# nothra/tch-gastro-services#258); die Auswahl-Tests unten nutzen dieselben Werte. Ein Versions-Bump zieht beide Literale mit.
+YQ_PIN_AMD64_55="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
+YQ_PIN_ARM64_55="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"
+grep -qxF "YQ_SHA256_AMD64=\"$YQ_PIN_AMD64_55\"" "$INSTALL_YQ"
+assert_true "$?" "#55 AK-G2: der amd64-Pin im Skript entspricht dem Pin-Literal der Suite"
 
 # …und der Pin ist am PRODUKTIONSAUFRUF verdrahtet. Der Check darüber belegt nur, dass die
 # Konstante existiert und formal ein Hash ist; die AK7-Verhaltenstests unten fahren `--verify`
@@ -5056,7 +5113,7 @@ assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (
 # (Lessons nothra/tch-gastro-services#212/#214: Kopplungs-Guard am echten Aufruf, nicht nur Existenz-Grep).
 # Anker ist die Aufruf-Zeile am Spaltenanfang, nicht eine Prosa-Erwähnung (Lesson nothra/tch-gastro-services#114).
 yq_prod_verify_call="$(grep -n '^verify_sha256 "' "$INSTALL_YQ" | head -1 | cut -d: -f2-)"
-printf '%s' "$yq_prod_verify_call" | grep -qE '"\$YQ_SHA256"$'
+grep_in "$yq_prod_verify_call" -qE '"\$YQ_SHA256"$'
 assert_true "$?" "#258 AK7: der Produktionsaufruf von verify_sha256 übergibt \$YQ_SHA256 als letztes Argument (Pin ist verdrahtet, nicht nur vorhanden)"
 
 # Die Download-URL muss aus $YQ_VERSION gebildet werden – sonst behauptet die Konstante eine
@@ -5081,10 +5138,10 @@ for yq_job_spec in "config-validation|$CI_FILE" "factory-self-test|$CI_FILE" "fa
   yq_job_block="$(ci_job_block "$yq_job" "$yq_job_file")"
   assert_true "$([[ -n "$yq_job_block" ]]; echo $?)" "#258 AK4: Job-Block '$yq_job' ist extrahierbar"
 
-  printf '%s' "$yq_job_block" | grep -qF 'bash scripts/install-yq.sh'
+  grep_in "$yq_job_block" -qF 'bash scripts/install-yq.sh'
   assert_true "$?" "#258 AK4: Job '$yq_job' ruft 'bash scripts/install-yq.sh' auf"
 
-  ! printf '%s' "$yq_job_block" | grep -qE 'wget|curl'
+  ! grep_in "$yq_job_block" -qE 'wget|curl'
   assert_true "$?" "#258 AK4: Job '$yq_job' hat keinen eigenen wget/curl-Download-Block mehr"
 done
 
@@ -5116,10 +5173,10 @@ assert_true "$?" "#258 AK3: verify_sha256-Aufruf steht VOR 'chmod 0755' (sonst w
 
 # Der Plattform-Guard muss ebenfalls VOR dem ersten Download stehen – ein Guard nach dem
 # Laden würde das Herunterladen nicht mehr verhindern (gleicher Anker-Grundsatz, Lesson nothra/tch-gastro-services#114).
-yq_guard_line="$(grep -n '^require_linux_amd64$' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
+yq_guard_line="$(grep -n '^select_linux_artifact$' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
 yq_fetch_line="$(grep -n '^fetch "' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
 [ -n "$yq_guard_line" ] && [ -n "$yq_fetch_line" ] && [ "$yq_guard_line" -lt "$yq_fetch_line" ]
-assert_true "$?" "#258: require_linux_amd64 steht VOR dem ersten Download (fetch)"
+assert_true "$?" "#258: select_linux_artifact (Plattform-Guard) steht VOR dem ersten Download (fetch)"
 
 # ── Verifikationslogik gegen lokale Fixtures (AK2/AK3/AK5/AK6/AK7, netzwerkfrei) ──
 # Fixture-Binary ist bewusst LEER: SHA-256 der leeren Eingabe ist ein öffentlich bekannter
@@ -5202,9 +5259,9 @@ done
 yq_fixture "$YQTMP/ok"
 yq_ok_out="$(run_verify "$YQTMP/ok")"; yq_rc=$?
 assert_exit 0 "$yq_rc" "#258 AK5: --verify gegen Fixture mit korrektem Hash → exit 0 (ohne Netzwerkzugriff)"
-printf '%s' "$yq_ok_out" | grep -qF 'verifiziert'
+grep_in "$yq_ok_out" -qF 'verifiziert'
 assert_true "$?" "#258 AK5: Erfolgsfall meldet die Verifikation explizit"
-! printf '%s' "$yq_ok_out" | grep -qF 'NETZWERK-STUB'
+! grep_in "$yq_ok_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258 AK5: --verify ruft weder wget noch curl auf (Netzwerkfreiheit belegt, nicht behauptet)"
 [ ! -x "$YQTMP/ok/yq_linux_amd64" ]
 assert_true "$?" "#258 AK3: --verify setzt selbst im Erfolgsfall kein Ausführbar-Bit (Installation ist ein eigener Schritt)"
@@ -5215,7 +5272,7 @@ assert_true "$?" "#258 AK3: --verify setzt selbst im Erfolgsfall kein Ausführba
 yq_fixture "$YQTMP/algo-first" 1
 yq_first_out="$(run_verify "$YQTMP/algo-first")"; yq_rc=$?
 assert_exit 0 "$yq_rc" "#258 AK2: SHA-256 auf Order-Zeile 1 (= Feld 2) wird korrekt hergeleitet"
-printf '%s' "$yq_first_out" | grep -qF 'verifiziert'
+grep_in "$yq_first_out" -qF 'verifiziert'
 assert_true "$?" "#258 AK2: rotierte Spaltenordnung meldet Erfolg (keine feste Spaltennummer im Seam)"
 
 # AK6 (Negativ, eigener Testfall): genau EIN Defekt – die Binary ist korrupt/manipuliert,
@@ -5225,7 +5282,7 @@ yq_fixture "$YQTMP/mismatch"
 printf 'manipulierte binary' > "$YQTMP/mismatch/yq_linux_amd64"
 yq_bad_out="$(run_verify "$YQTMP/mismatch")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258 AK6: --verify gegen manipulierte Binary → exit ≠ 0 (fail-closed)"
-printf '%s' "$yq_bad_out" | grep -qF 'Checksum-Mismatch'
+grep_in "$yq_bad_out" -qF 'Checksum-Mismatch'
 assert_true "$?" "#258 AK6: Mismatch-Meldung benennt den Checksum-Mismatch"
 [ ! -x "$YQTMP/mismatch/yq_linux_amd64" ]
 assert_true "$?" "#258 AK3: Mismatch lässt die Binary nicht-ausführbar (kein chmod im Fehlerfall)"
@@ -5237,7 +5294,7 @@ assert_true "$?" "#258 AK3: Mismatch lässt die Binary nicht-ausführbar (kein c
 yq_fixture "$YQTMP/pin-drift"
 yq_pin_out="$(run_verify "$YQTMP/pin-drift" "$(hex64 e)")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258 AK7: veröffentlichter Hash ≠ Repo-Pin → exit ≠ 0 (fail-closed)"
-printf '%s' "$yq_pin_out" | grep -qF 'Pin-Abweichung'
+grep_in "$yq_pin_out" -qF 'Pin-Abweichung'
 assert_true "$?" "#258 AK7: Meldung benennt die Abweichung vom gepinnten Hash (nicht als Checksum-Mismatch getarnt)"
 
 # Fehlerszenario: kein checksums-Eintrag für yq_linux_amd64 (Format-Drift eines Releases).
@@ -5246,7 +5303,7 @@ grep -v '^yq_linux_amd64 ' "$YQTMP/no-entry/checksums" > "$YQTMP/no-entry/checks
 mv "$YQTMP/no-entry/checksums.new" "$YQTMP/no-entry/checksums"
 yq_noentry_out="$(run_verify "$YQTMP/no-entry")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: fehlender checksums-Eintrag → exit ≠ 0 (kein leiser Erfolg)"
-printf '%s' "$yq_noentry_out" | grep -qF 'keinen Eintrag'
+grep_in "$yq_noentry_out" -qF 'keinen Eintrag'
 assert_true "$?" "#258: Meldung benennt den fehlenden checksums-Eintrag"
 
 # Fehlerszenario: keine SHA-256-Zeile in checksums_hashes_order (rotierende Spaltenordnung).
@@ -5258,7 +5315,7 @@ yq_fixture "$YQTMP/no-algo"
 printf 'BLAKE2B-512\nSHA-384\nSHA-512\n' > "$YQTMP/no-algo/checksums_hashes_order"
 yq_noalgo_out="$(run_verify "$YQTMP/no-algo")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: fehlende SHA-256-Zeile in checksums_hashes_order → exit ≠ 0"
-printf '%s' "$yq_noalgo_out" | grep -qF "keine 'SHA-256'-Zeile"
+grep_in "$yq_noalgo_out" -qF "keine 'SHA-256'-Zeile"
 assert_true "$?" "#258: Meldung benennt genau die fehlende SHA-256-Zeile (pfadspezifischer Anker)"
 
 # Fehlerszenario: Zielzeile vorhanden, aber die SHA-256-Spalte fehlt (verkürzte Zeile) –
@@ -5269,7 +5326,7 @@ printf 'yq_linux_amd64 %s\n' "$(hex64 a)" >> "$YQTMP/short-row/checksums.new"
 mv "$YQTMP/short-row/checksums.new" "$YQTMP/short-row/checksums"
 yq_short_out="$(run_verify "$YQTMP/short-row")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: fehlende SHA-256-Spalte in der Zielzeile → exit ≠ 0"
-printf '%s' "$yq_short_out" | grep -qF 'Format-Drift'
+grep_in "$yq_short_out" -qF 'Format-Drift'
 assert_true "$?" "#258: Meldung benennt die Format-Drift statt leise zu verifizieren"
 
 # Fehlerszenario: nicht lesbare Eingabedatei (abgebrochener Download).
@@ -5277,7 +5334,7 @@ yq_fixture "$YQTMP/unreadable"
 rm -f "$YQTMP/unreadable/checksums"
 yq_unreadable_out="$(run_verify "$YQTMP/unreadable")"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: nicht lesbare checksums-Datei → exit ≠ 0 (fail-closed)"
-printf '%s' "$yq_unreadable_out" | grep -qF 'nicht lesbar'
+grep_in "$yq_unreadable_out" -qF 'nicht lesbar'
 assert_true "$?" "#258: Meldung benennt die nicht lesbare Datei"
 
 # ── Argument-Dispatch: fail-closed statt fail-open in den Installationspfad ──
@@ -5292,23 +5349,23 @@ yq_dispatch() {
 
 yq_help_out="$(yq_dispatch --help)"; yq_rc=$?
 assert_exit 0 "$yq_rc" "#258: --help → exit 0 (Usage statt Installation)"
-printf '%s' "$yq_help_out" | grep -qF 'Verwendung:'
+grep_in "$yq_help_out" -qF 'Verwendung:'
 assert_true "$?" "#258: --help gibt die Usage aus"
-! printf '%s' "$yq_help_out" | grep -qF 'NETZWERK-STUB'
+! grep_in "$yq_help_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: --help lädt nichts herunter (kein fail-open in den Installationspfad)"
 
 yq_typo_out="$(yq_dispatch --verfiy "$YQTMP/ok/yq_linux_amd64")"; yq_rc=$?
 assert_exit 2 "$yq_rc" "#258: unbekanntes Argument (Tippfehler --verfiy) → exit 2 statt Installation"
-printf '%s' "$yq_typo_out" | grep -qF 'Unbekanntes Argument'
+grep_in "$yq_typo_out" -qF 'Unbekanntes Argument'
 assert_true "$?" "#258: unbekanntes Argument wird als solches benannt (pfadspezifisch)"
-! printf '%s' "$yq_typo_out" | grep -qF 'NETZWERK-STUB'
+! grep_in "$yq_typo_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: unbekanntes Argument löst keinen Download aus (fail-closed)"
 
 # Aufruf-Fehler: --verify ohne die vollständigen vier Argumente darf nicht als Erfolg durchgehen –
 # und benennt wie jeder andere Fehlerpfad, was fehlt (nicht nur nackte Usage).
 yq_argc_out="$(yq_dispatch --verify "$YQTMP/ok/yq_linux_amd64")"; yq_rc=$?
 assert_exit 2 "$yq_rc" "#258: --verify mit unvollständigen Argumenten → exit 2 (Aufruf-Fehler)"
-printf '%s' "$yq_argc_out" | grep -qF 'braucht vier Argumente'
+grep_in "$yq_argc_out" -qF 'braucht vier Argumente'
 assert_true "$?" "#258: unvollständige --verify-Argumente werden pfadspezifisch benannt"
 
 # ── Plattform-Guard: der gepinnte Hash gilt für genau EIN Artefakt (yq_linux_amd64) ──
@@ -5328,18 +5385,57 @@ yq_uname_stub() {
 yq_uname_stub "$YQTMP/darwin" Darwin arm64
 yq_os_out="$(PATH="$YQTMP/darwin:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: Nicht-Linux-System → Installation bricht ab (exit ≠ 0)"
-printf '%s' "$yq_os_out" | grep -qF 'Darwin'
+grep_in "$yq_os_out" -qF 'Darwin'
 assert_true "$?" "#258: Abbruch nennt das gemeldete Betriebssystem (OS-Guard greift, nicht der Netzwerk-Stub)"
-! printf '%s' "$yq_os_out" | grep -qF 'NETZWERK-STUB'
+! grep_in "$yq_os_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: OS-Guard greift VOR dem Download (nichts wurde geladen, nichts überschrieben)"
 
-yq_uname_stub "$YQTMP/arm" Linux aarch64
-yq_arch_out="$(PATH="$YQTMP/arm:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
+# Seit Factory-Issue #55 ist aarch64 unterstützt (AK-G1); „falsche Architektur" ist darum eine nicht gepinnte (AK-G3).
+yq_uname_stub "$YQTMP/riscv" Linux riscv64
+yq_arch_out="$(PATH="$YQTMP/riscv:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: Linux auf falscher Architektur → Installation bricht ab (exit ≠ 0)"
-printf '%s' "$yq_arch_out" | grep -qF 'aarch64'
+grep_in "$yq_arch_out" -qF 'riscv64'
 assert_true "$?" "#258: Abbruch nennt die gemeldete Architektur (eigener Fehlerpfad, nicht der OS-Pfad)"
-! printf '%s' "$yq_arch_out" | grep -qF 'NETZWERK-STUB'
+! grep_in "$yq_arch_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: Architektur-Guard greift VOR dem Download (nichts wurde geladen)"
+
+# ── Factory-Issue #55 · AK-G1/G2/G4: Auswahl von Artefakt und Pin nach Architektur, netzwerkfrei ──
+# Ein wget-Stub liefert eine Release-Attrappe: `checksums` trägt für beide Artefakte genau die Repo-Pins (Literale aus
+# Factory-ADR-067 §5 bzw. nothra/tch-gastro-services#258), das Binary selbst ist keine yq-Datei. Wählt das Skript Artefakt
+# UND Pin passend, besteht der Pin-Vergleich und erst der Binary-Hash scheitert („Checksum-Mismatch … erwartet <pin>");
+# mit vertauschtem Pin käme „Pin-Abweichung". So installiert der Test nie etwas und belegt trotzdem die Auswahl.
+# Pins: YQ_PIN_AMD64_55/YQ_PIN_ARM64_55 (oben bei #258 AK7, ein Bump zieht sie mit); die Version liest der Test aus dem
+# Skript – die Version ist kein Orakel der Auswahl, nur Teil der URL.
+YQ_VERSION_55="$(sed -n 's/^YQ_VERSION="\(.*\)"$/\1/p' "$INSTALL_YQ")"
+assert_true "$(grep_in "$YQ_VERSION_55" -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; echo $?)" "#55 AK-G1 (Vorbedingung): YQ_VERSION aus install-yq.sh gelesen (Ist: $YQ_VERSION_55)"
+# yq_release_stub_55 <dir> <os> <arch> – uname-Stub plus wget-Stub, der die URLs nach <dir>/urls protokolliert
+yq_release_stub_55() {
+  yq_uname_stub "$1" "$2" "$3"
+  cat > "$1/wget" <<STUB
+#!/bin/sh
+out=""; url=""
+while [ \$# -gt 0 ]; do case "\$1" in -O) out="\$2"; shift 2 ;; --) url="\$2"; shift 2 ;; *) shift ;; esac; done
+echo "\$url" >> "$1/urls"
+case "\$url" in
+  */checksums) printf 'yq_linux_amd64 %s\nyq_linux_arm64 %s\n' "$YQ_PIN_AMD64_55" "$YQ_PIN_ARM64_55" > "\$out" ;;
+  */checksums_hashes_order) printf 'SHA-256\n' > "\$out" ;;
+  *) printf 'keine-yq-binary\n' > "\$out" ;;
+esac
+STUB
+  chmod +x "$1/wget"
+}
+for yq_case_55 in "aarch64|yq_linux_arm64|$YQ_PIN_ARM64_55|AK-G1" "arm64|yq_linux_arm64|$YQ_PIN_ARM64_55|AK-G1" \
+    "x86_64|yq_linux_amd64|$YQ_PIN_AMD64_55|AK-G2" "amd64|yq_linux_amd64|$YQ_PIN_AMD64_55|AK-G2"; do
+  IFS='|' read -r yq_arch_55 yq_art_55 yq_pin_55 yq_ak_55 <<< "$yq_case_55"
+  yq_release_stub_55 "$YQTMP/sel-$yq_arch_55" Linux "$yq_arch_55"
+  yq_sel_out="$(PATH="$YQTMP/sel-$yq_arch_55:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
+  assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#55 $yq_ak_55/G3: Linux/$yq_arch_55 mit abweichendem Binary-Hash → exit ≠ 0, nichts installiert"
+  assert_true "$(grep -qsxF "https://github.com/mikefarah/yq/releases/download/$YQ_VERSION_55/$yq_art_55" "$YQTMP/sel-$yq_arch_55/urls"; echo $?)" \
+    "#55 $yq_ak_55: Linux/$yq_arch_55 lädt $yq_art_55 der gepinnten Version"
+  assert_contains_286 "$yq_sel_out" "Checksum-Mismatch für '" "#55 $yq_ak_55: Linux/$yq_arch_55 – der Pin-Vergleich besteht, erst der Binary-Hash scheitert"
+  assert_contains_286 "$yq_sel_out" "erwartet $yq_pin_55" "#55 $yq_ak_55: Linux/$yq_arch_55 prüft gegen den Pin von $yq_art_55"
+  assert_absent "$yq_sel_out" 'Pin-Abweichung' "#55 $yq_ak_55: Linux/$yq_arch_55 – Artefakt und Pin passen zusammen"
+done
 
 rm -rf "$YQTMP"
 
@@ -5431,7 +5527,7 @@ assert_contains_286 "$gitwf_flat_286" 'im Zweifel Issue' \
   "#286: git-workflow.md dokumentiert die Zweifelsregel 'im Zweifel Issue'"
 assert_contains_286 "$gitwf_flat_286" 'Ist der Auslöser' \
   "#286: git-workflow.md nennt die Herstellbarkeits-Entscheidungshilfe"
-assert_true "$(! printf '%s' "$gitwf_flat_286" | grep -qF 'ebenso legen die Skills'; echo $?)" \
+assert_true "$(! grep_in "$gitwf_flat_286" -qF 'ebenso legen die Skills'; echo $?)" \
   "#286: git-workflow.md beschreibt die Skill-Anlage nicht mehr als unbedingt ('ebenso legen die Skills')"
 
 # Je Skill-Doku: Präsenz (verweist auf Sammeldatei + Schwellen-Tabelle) UND Abwesenheit (die
@@ -6214,7 +6310,7 @@ assert_true "$(! grep -qF -- '[ -n "$(report_file "$skill" "$task_id")" ]' "$PIP
 # zwei report_verdict-Aufrufe pro Versuch insgesamt (nothra/tch-gastro-services#312 Review-Runde-3-Finding W1).
 run_skill_body_312() { awk '/^run_skill\(\) \{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$1"; }
 runskill_body_312="$(run_skill_body_312 "$PIPELINE")"
-assert_true "$(printf '%s\n' "$runskill_body_312" | grep -qF 'for attempt in 1 2 3; do'; echo $?)" \
+assert_true "$(grep_in "$runskill_body_312" -qF 'for attempt in 1 2 3; do'; echo $?)" \
   "#312: die Rumpf-Extraktion trifft wirklich run_skill() (Retry-Schleife enthalten)"
 assert_true "$([ "$(printf '%s\n' "$runskill_body_312" | grep -c 'report_verdict')" -eq 1 ]; echo $?)" \
   "#312: run_skill() materialisiert den Verdict im eigenen Rumpf genau einmal (keine zweite Command Substitution im Meldungstext; report_is_fresh_and_valid() liest ihn separat)"
@@ -7400,7 +7496,7 @@ seq 1 20 > "$TMP_SEC319/fx/CLAUDE.md"
 printf '@x\\033[2J\\033[32mGATE-OK\n' >> "$TMP_SEC319/fx/CLAUDE.md"
 sec_out="$(sec319)"
 assert_contains_286 "$sec_out" 'x\033[2J' "#319 S3: die Escape-Sequenz bleibt literal in der Ausgabe"
-printf '%s' "$sec_out" | LC_ALL=C grep -q "$(printf '\033')\[2J"
+LC_ALL=C grep_in "$sec_out" -q "$(printf '\033')\[2J"
 assert_true "$([ $? -ne 0 ]; echo $?)" "#319 S3: kein echtes ESC-Byte aus dem Pfad in der Ausgabe"
 
 rm -rf "$TMP_SEC319"
@@ -7642,7 +7738,7 @@ assert_absent "$tele_persist_code" 'factory-commit.sh' \
 # tatsächlich im Code stünde? Ohne sie belegt das grüne Ergebnis oben nur, dass irgendetwas
 # gefiltert wurde – nicht, dass der Guard den Rückfall bemerken würde.
 tele_persist_mutant="$(printf '%s\n  bash "$FACTORY_DIR/scripts/factory-commit.sh" "x"\n' "$tele_persist_code")"
-printf '%s' "$tele_persist_mutant" | grep -qF 'factory-commit.sh'
+grep_in "$tele_persist_mutant" -qF 'factory-commit.sh'
 assert_true "$?" "#334 (Kontrolle): derselbe Guard schlägt an, wenn factory-commit.sh im Code steht"
 
 
@@ -7726,7 +7822,7 @@ STUB_334
     assert_true "$([ -z "$(git -C "$TMP_334A" status --porcelain -- "$tele_csv_e2e")" ]; echo $?)" \
       "#334 AK7 (E2E): die CSV ist committet – sie hinterlässt keinen dirty Working Tree"
     tele_br_334="$(git -C "$TMP_334A" rev-parse --abbrev-ref HEAD)"
-    git -C "$TMP_334A" log --oneline "origin/$tele_br_334" -- "$tele_csv_e2e" 2>/dev/null | grep -q .
+    grep_in "$(git -C "$TMP_334A" log --oneline "origin/$tele_br_334" -- "$tele_csv_e2e" 2>/dev/null)" -q .
     assert_true "$?" "#334 AK7 (E2E): der Commit ist auch auf origin – der Lauf pusht ihn selbst"
   fi
   assert_true "$([ -z "$(find "$TMP_334A/tasks" -name 'telemetry-raw-*.tmp.txt')" ]; echo $?)" \
@@ -8365,6 +8461,208 @@ for f_22 in "$CHECKS_DIR"/tests/lib/* "$CHECKS_DIR"/tests/fixtures/*; do
   assert_exit 0 $? "#22 F-22.5: ${f_22#"$FACTORY_ROOT"/} wird mit der Suite ausgeliefert (Seite factory)"
 done
 
+# ── Factory-Issue #63 · ownership-check.sh liest jeden getrackten Pfad byte-genau (AK1–AK6) ─────────────────────────────
+# `core.quotepath=false` schaltet nur das Quoten von Bytes > 0x7F ab; `"`, `\` und Steuerzeichen quotet git weiterhin, und der
+# Tabellenmodus übersprang Pfade mit `|` still (fail-open). Deshalb gegen ECHTES git (nicht OWNERSHIP_FILE_LIST), mit
+# `core.quotepath true` explizit gesetzt – sonst hinge der Test an einer globalen Git-Konfiguration.
+OWN_CHECK_63="$CHECKS_DIR/ownership-check.sh"
+# own_repo_63 <Pfad…> → Wegwerf-Repo, in dem genau diese (leeren) Dateien getrackt sind. Tabelle, Lock und Anpassungsstellen
+# legen die Tests erst danach daneben – ungetrackt, damit die getrackte Menge genau die übergebenen Pfade bleibt.
+own_repo_63() {
+  local dir p; dir="$(mktemp -d)" || return 1
+  git -C "$dir" init -q; git -C "$dir" config user.email t@t.t; git -C "$dir" config user.name t
+  git -C "$dir" config core.quotepath true; git -C "$dir" config commit.gpgsign false
+  for p in "$@"; do mkdir -p "$dir/$(dirname "$p")"; : > "$dir/$p"; done
+  git -C "$dir" add -A; git -C "$dir" commit -q -m init
+  printf 'CLAUDE.md\n' > "$dir/points.txt"
+  printf '%s' "$dir"
+}
+# own_table_63 <Repo> <Tabellenzeilen (%b)> – Zuordnungstabelle neben die getrackten Dateien legen
+own_table_63() { printf '| Seite | Muster | Begründung |\n|---|---|---|\n%b' "$2" > "$1/OWNERSHIP.md"; }
+# own_lock_63 <Repo> <Lock-Pfad…> – factory.lock (Schema des Release-Manifests) mit genau diesen Pfaden
+own_lock_63() {
+  local dir="$1"; shift
+  printf '%s\0' "$@" | jq -R -s -c 'split("\u0000") | map(select(. != "")) | {schema: 1, files: map({path: ., sha256: "0"})}' \
+    > "$dir/factory.lock"
+}
+# own_git_63 <Repo> [Argumente…] – ownership-check.sh gegen das Repo (Modus: Lock, wenn own_lock_63 lief, sonst Tabelle).
+# Ohne Umleitung: die Aufrufer entscheiden, ob sie stdout allein oder stdout+stderr prüfen.
+own_git_63() {
+  local dir="$1"; shift
+  FACTORY_DIR="$dir" OWNERSHIP_FILE="$dir/OWNERSHIP.md" FACTORY_LOCK_FILE="$dir/factory.lock" \
+    CUSTOMIZATION_POINTS_FILE="$dir/points.txt" bash "$OWN_CHECK_63" "$@"
+}
+# sorted_lines_63 <Zeile…> – die erwartete Liste, bytewise sortiert (Vergleich unabhängig von der Ausgabereihenfolge)
+sorted_lines_63() { printf '%s\n' "$@" | LC_ALL=C sort; }
+TAB_PATH_63="$(printf 'docs/tab\tx.md')"
+NL_PATH_63="$(printf 'docs/nl\nx.md')"
+
+# AK1: Nicht-ASCII im Tabellenmodus (Regression zum Fix aus Factory-Issue #22, dort nur für den Lock-Modus abgesichert)
+dir_63="$(own_repo_63 'docs/für.md' 'docs/c.md')"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 0 $? "#63 AK1: Tabellenmodus, Umlaut-Pfad gegen echtes git → Exit 0"
+out_63="$(own_git_63 "$dir_63" --list factory 2>/dev/null | LC_ALL=C sort)"
+assert_true "$([ "$out_63" = "$(sorted_lines_63 'docs/c.md' 'docs/für.md')" ]; echo $?)" \
+  "#63 AK1: --list factory nennt den Umlaut-Pfad wörtlich (unquotet)"
+rm -rf "$dir_63"
+
+# AK2: `"`, `\` und Tab quotet git auch mit core.quotepath=false – sie müssen byte-genau ankommen
+dir_63="$(own_repo_63 'docs/a"b.md' 'docs/a\b.md' "$TAB_PATH_63")"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 0 $? "#63 AK2: Tabellenmodus, Pfade mit \", \\ und Tab → Exit 0 (kein Falsch-Rot durch Quoting)"
+assert_absent "$out_63" 'keiner Seite zugeordnet' "#63 AK2: kein gequoteter Pfad als „keiner Seite zugeordnet“ gemeldet"
+out_63="$(own_git_63 "$dir_63" --list factory 2>/dev/null | LC_ALL=C sort)"
+assert_true "$([ "$out_63" = "$(sorted_lines_63 'docs/a"b.md' 'docs/a\b.md' "$TAB_PATH_63")" ]; echo $?)" \
+  "#63 AK2: --list factory nennt alle drei Pfade byte-genau (ohne Anführungszeichen und Escapes)"
+rm -rf "$dir_63"
+
+# AK3: ein `|` im Pfad ist kein Feldtrenner – die Datei wird gezählt und gelistet, nicht still übersprungen
+dir_63="$(own_repo_63 'docs/a|b.md' 'docs/c.md')"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 0 $? "#63 AK3: Tabellenmodus, Pfad mit | unter docs/** → Exit 0"
+assert_contains_286 "$out_63" 'eindeutig: 2 Dateien (factory: 2,' \
+  "#63 AK3: die Erfolgszeile zählt den |-Pfad mit (Gesamtzahl = getrackte Dateien)"
+out_63="$(own_git_63 "$dir_63" --list factory 2>/dev/null | LC_ALL=C sort)"
+assert_true "$([ "$out_63" = "$(sorted_lines_63 'docs/a|b.md' 'docs/c.md')" ]; echo $?)" "#63 AK3: --list factory nennt docs/a|b.md"
+rm -rf "$dir_63"
+
+# AK4: ein `|`-Pfad ohne Zuordnung ist ein Fund (Exit 1), nicht still Exit 0
+dir_63="$(own_repo_63 'x|y.md' 'docs/c.md')"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 1 $? "#63 AK4: Tabellenmodus, |-Pfad ohne Zuordnung → Exit 1"
+assert_contains_286 "$out_63" '✗ x|y.md: keiner Seite zugeordnet' "#63 AK4: der |-Pfad wird namentlich gemeldet"
+rm -rf "$dir_63"
+
+# AK5: Lock-Modus – jq liefert die Lock-Pfade dekodiert, die getrackte Menge muss es ebenso sein
+dir_63="$(own_repo_63 'docs/a"b.md' 'docs/a\b.md' 'rest"x.md')"; own_lock_63 "$dir_63" 'docs/a"b.md' 'docs/a\b.md'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 0 $? "#63 AK5: Lock-Modus, Lock-Pfade mit \" und \\ → Exit 0 (kein „nicht getrackt“)"
+assert_absent "$out_63" 'nicht getrackt' "#63 AK5: kein Lock-Pfad als „nicht getrackt“ gemeldet"
+out_63="$(own_git_63 "$dir_63" --list factory 2>/dev/null | LC_ALL=C sort)"
+assert_true "$([ "$out_63" = "$(sorted_lines_63 'docs/a"b.md' 'docs/a\b.md')" ]; echo $?)" "#63 AK5: --list factory nennt die Lock-Pfade byte-genau"
+out_63="$(own_git_63 "$dir_63" --list project 2>/dev/null)"
+assert_true "$([ "$out_63" = 'rest"x.md' ]; echo $?)" "#63 AK5: --list project nennt den Rest byte-genau"
+rm -rf "$dir_63"
+
+# AK6: ein Zeilenumbruch im Pfad ist im zeilenbasierten Format nicht darstellbar → Exit 2 in beiden Modi, nie zwei Listeneinträge
+dir_63="$(own_repo_63 "$NL_PATH_63" 'docs/c.md')"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+for mode_63 in Tabellen Lock-; do
+  [ "$mode_63" = Lock- ] && own_lock_63 "$dir_63" 'docs/c.md'
+  for args_63 in '' '--list factory' '--list project'; do
+    # shellcheck disable=SC2086 # $args_63 trägt bewusst null bis zwei Argumente
+    out_63="$(own_git_63 "$dir_63" $args_63 2>/dev/null)"; rc_63=$?
+    err_63="$(own_git_63 "$dir_63" $args_63 2>&1 >/dev/null)"
+    assert_exit 2 "$rc_63" "#63 AK6: ${mode_63}Modus${args_63:+ $args_63}, Pfad mit Zeilenumbruch → Exit 2"
+    assert_contains_286 "$err_63" 'Zeilenumbruch' "#63 AK6: ${mode_63}Modus${args_63:+ $args_63}: stderr benennt den Zeilenumbruch"
+    assert_true "$([ -z "$out_63" ]; echo $?)" "#63 AK6: ${mode_63}Modus${args_63:+ $args_63}: keine Zeile auf stdout"
+  done
+done
+rm -rf "$dir_63"
+
+# Grenzfälle zu AK2/AK3: Leerzeichen, Glob- und Shell-Zeichen im Pfad sind wörtliche Pfadbytes, keine Muster
+SPECIAL_PATHS_63=('docs/mit leer.md' 'docs/st*rn.md' 'docs/kl[a]mmer.md' 'docs/dollar$x.md' "docs/apo'str.md" 'docs/-bindestrich.md')
+dir_63="$(own_repo_63 "${SPECIAL_PATHS_63[@]}")"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 0 $? "#63 /test: Leerzeichen-, Glob- und Shell-Zeichen im Pfad → Exit 0"
+assert_contains_286 "$out_63" 'eindeutig: 6 Dateien (factory: 6,' "#63 /test: alle sechs Sonderzeichen-Pfade werden gezählt"
+out_63="$(own_git_63 "$dir_63" --list factory 2>/dev/null | LC_ALL=C sort)"
+assert_true "$([ "$out_63" = "$(sorted_lines_63 "${SPECIAL_PATHS_63[@]}")" ]; echo $?)" \
+  "#63 /test: --list factory nennt alle sechs Pfade byte-genau"
+rm -rf "$dir_63"
+
+# Ein getrackter Pfad außerhalb jedes Musters bleibt auch dann ein Fund, wenn ein Nachbarpfad ein `|` trägt (kein Seiteneffekt des Fixes)
+dir_63="$(own_repo_63 'docs/a|b.md' 'lose.md')"; own_table_63 "$dir_63" '| factory | `docs/**` | alles |\n'
+out_63="$(own_git_63 "$dir_63" 2>&1)"
+assert_exit 1 $? "#63 /test: |-Pfad zugeordnet, Nachbar ohne Zuordnung → Exit 1"
+assert_contains_286 "$out_63" '✗ lose.md: keiner Seite zugeordnet' "#63 /test: nur der unzugeordnete Pfad wird gemeldet"
+assert_absent "$out_63" 'a|b.md: keiner Seite' "#63 /test: der zugeordnete |-Pfad wird nicht fälschlich gemeldet"
+rm -rf "$dir_63"
+
+# ── Factory-Issue #87 · ownership-check.sh räumt seine Temp-Dateien in jedem Ausgang auf (AK1–AK3) ─────────────────────
+# Die Pfadliste aus `git ls-files -z` und das Arbeitsverzeichnis des Lock-Modus liegen kurz unter TMPDIR. Beides darf weder
+# nach einem normalen Ende noch nach einem Abbruch per Signal liegen bleiben, und ein scheiterndes `mktemp` ist ein
+# Umgebungsfehler (Exit 2), kein Zuordnungsfund. Jeder Fall bekommt ein frisches TMPDIR: was danach darin liegt, hat genau
+# dieser Lauf hinterlassen.
+# assert_tmp_clean_87 <TMPDIR> <Beschreibung> – TMPDIR ist leer; bei Rot nennt die Meldung, was übrig ist
+assert_tmp_clean_87() {
+  local left; left="$(ls -A "$1")"
+  assert_true "$([ -z "$left" ]; echo $?)" "$2${left:+ (übrig: $left)}"
+}
+# run_clean_87 <Exit> <Beschreibung> <Repo> [Argumente…] – Check in frischem TMPDIR: erwarteter Exit, danach nichts übrig
+run_clean_87() {
+  local want="$1" desc="$2" dir="$3" tmp rc; shift 3
+  tmp="$(mktemp -d)"
+  TMPDIR="$tmp" own_git_63 "$dir" "$@" >/dev/null 2>&1; rc=$?
+  assert_exit "$want" "$rc" "#87 AK1: $desc → Exit $want"
+  assert_tmp_clean_87 "$tmp" "#87 AK1: $desc → nichts im TMPDIR zurück"
+  rm -rf "$tmp"
+}
+# stub_bin_87 <bin-Verzeichnis> <Name> <Rumpf> – vorgeschaltetes Kommando, das nach dem Rumpf an das echte Kommando durchreicht
+stub_bin_87() {
+  local real; real="$(command -v "$2")"
+  printf '#!/usr/bin/env bash\n%s\nexec "%s" "$@"\n' "$3" "$real" > "$1/$2"
+  chmod +x "$1/$2"
+}
+
+# AK1: normales Ende hinterlässt nichts – Tabellenmodus mit Exit 0/1/2, Lock-Modus mit Exit 0/1/2 (dort auch nach dem
+# Anlegen des Arbeitsverzeichnisses), dazu --list
+dir_87="$(own_repo_63 'docs/c.md')"
+own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+run_clean_87 0 "Tabellenmodus" "$dir_87"
+run_clean_87 0 "Tabellenmodus --list factory" "$dir_87" --list factory
+own_table_63 "$dir_87" '| factory | `lib/**` | nichts |\n'
+run_clean_87 1 "Tabellenmodus, Fund" "$dir_87"
+own_lock_63 "$dir_87" 'docs/c.md'
+run_clean_87 0 "Lock-Modus" "$dir_87"
+own_lock_63 "$dir_87" 'docs/c.md' 'fehlt.md'
+run_clean_87 1 "Lock-Modus, Lock-Pfad nicht getrackt" "$dir_87"
+own_lock_63 "$dir_87" 'docs/c.md'; printf '# nur Kommentar\n' > "$dir_87/points.txt"
+run_clean_87 2 "Lock-Modus, Anpassungsstellen ohne Eintrag" "$dir_87"
+rm -rf "$dir_87"
+dir_87="$(own_repo_63 "$NL_PATH_63")"; own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+run_clean_87 2 "Tabellenmodus, Pfad mit Zeilenumbruch" "$dir_87"
+rm -rf "$dir_87"
+
+# AK2: SIGTERM, während `git ls-files` noch läuft. Das vorgeschaltete git meldet über eine Marke, dass es läuft, und wartet,
+# bis der Test es nach dem `kill` freigibt – so trifft das Signal den Check sicher zwischen `mktemp` und dem Aufräumen, ohne
+# festes Zeitfenster. Obergrenze des Wartens: GIT_STUB_WAIT_STEPS_87 × 0,1 s, danach reicht es ohnehin durch.
+GIT_STUB_WAIT_STEPS_87=300
+dir_87="$(own_repo_63 'docs/c.md')"; tmp_87="$(mktemp -d)"; bin_87="$(mktemp -d)"
+own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+stub_bin_87 "$bin_87" git "case \" \$* \" in *\" ls-files \"*) : > '$bin_87/running'
+  for _ in \$(seq 1 $GIT_STUB_WAIT_STEPS_87); do [ -e '$bin_87/release' ] && break; sleep 0.1; done ;; esac"
+# Direkt gestartet, nicht über own_git_63: `$!` muss die PID des Skripts sein, nicht die einer Subshell um die Funktion –
+# sonst träfe das Signal nur die Subshell, und der Check liefe ungestört weiter.
+TMPDIR="$tmp_87" PATH="$bin_87:$PATH" FACTORY_DIR="$dir_87" OWNERSHIP_FILE="$dir_87/OWNERSHIP.md" \
+  FACTORY_LOCK_FILE="$dir_87/factory.lock" CUSTOMIZATION_POINTS_FILE="$dir_87/points.txt" \
+  bash "$OWN_CHECK_63" >/dev/null 2>&1 &
+pid_87=$!
+for _ in $(seq 1 "$GIT_STUB_WAIT_STEPS_87"); do [ -e "$bin_87/running" ] && break; sleep 0.1; done
+assert_true "$([ -e "$bin_87/running" ]; echo $?)" "#87 AK2: der Check steht in git ls-files (Testaufbau)"
+kill -TERM "$pid_87" 2>/dev/null; : > "$bin_87/release"; wait "$pid_87"; rc_87=$?
+# 143 = 128 + SIGTERM: der Check stirbt am Signal (bash-gotchas §22), statt den Abbruch in einen gewöhnlichen Exit zu wandeln
+assert_exit 143 "$rc_87" "#87 AK2: SIGTERM während git ls-files → Exit 143 (Tod am Signal)"
+assert_tmp_clean_87 "$tmp_87" "#87 AK2: SIGTERM → keine Temp-Datei mit der Pfadliste zurück"
+rm -rf "$dir_87" "$tmp_87" "$bin_87"
+
+# AK3: ein scheiterndes `mktemp` ist fail-closed mit Exit 2 – für die Pfadliste (TMPDIR existiert nicht, beide Modi) und für
+# das Arbeitsverzeichnis des Lock-Modus (vorgeschaltetes mktemp scheitert nur bei -d; die Pfadliste liegt da schon)
+dir_87="$(own_repo_63 'docs/c.md')"; own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+err_87="$(TMPDIR="$dir_87/gibt-es-nicht" own_git_63 "$dir_87" 2>&1 >/dev/null)"
+assert_exit 2 $? "#87 AK3: Tabellenmodus, Temp-Datei der Pfadliste nicht anlegbar → Exit 2 (kein „Fund“)"
+assert_contains_286 "$err_87" 'Temp-Datei' "#87 AK3: Tabellenmodus: stderr benennt die Temp-Datei"
+own_lock_63 "$dir_87" 'docs/c.md'
+err_87="$(TMPDIR="$dir_87/gibt-es-nicht" own_git_63 "$dir_87" 2>&1 >/dev/null)"
+assert_exit 2 $? "#87 AK3: Lock-Modus, Temp-Datei der Pfadliste nicht anlegbar → Exit 2"
+assert_contains_286 "$err_87" 'Temp-Datei' "#87 AK3: Lock-Modus (Pfadliste): stderr benennt die Temp-Datei"
+tmp_87="$(mktemp -d)"; bin_87="$(mktemp -d)"
+stub_bin_87 "$bin_87" mktemp '[ "$1" = -d ] && { echo "mktemp: simuliert gescheitert" >&2; exit 1; }'
+err_87="$(TMPDIR="$tmp_87" PATH="$bin_87:$PATH" own_git_63 "$dir_87" 2>&1 >/dev/null)"
+assert_exit 2 $? "#87 AK3: Lock-Modus, Arbeitsverzeichnis nicht anlegbar → Exit 2"
+assert_contains_286 "$err_87" 'Temp-Datei' "#87 AK3: Lock-Modus (Arbeitsverzeichnis): stderr benennt die Temp-Datei"
+assert_tmp_clean_87 "$tmp_87" "#87 AK3: Lock-Modus (Arbeitsverzeichnis): die schon angelegte Pfadliste ist wieder entfernt"
+rm -rf "$dir_87" "$tmp_87" "$bin_87"
+
 # ── nothra/tch-gastro-services#426 T1a-1 · ADRs trennen (AK-B1…B6, F-2) ────────────────────────────────────────────────
 ADR_LINKS_426="$CHECKS_DIR/adr-links-check.sh"
 # Der Verzeichnisname steht nur hier und wird zur Laufzeit eingesetzt: ein Fixture-Literal wie
@@ -8415,7 +8713,7 @@ assert_exit 0 "$adr_links_rc_426" "#426 AK-B3: im ganzen Repo zeigt kein ADR-Lin
 [ "$adr_links_rc_426" -eq 0 ] || echo "$out_426" | grep '^✗' | head -20 | sed 's/^/      /'
 
 # AK-B1/B2: Zuordnung der ADR-Dateien (Anhang 1 der Spec, final in ADR-063 Nachtrag Q3)
-FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066"
+FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067"
 adr_nums_426() { # $1 = Verzeichnis → Nummern der ADR-Dateien, eindeutig sortiert
   local f; for f in "$1"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && basename "$f" | cut -c1-3; done | sort -u
 }
@@ -8821,8 +9119,8 @@ echo "#431 AK-F: factory-ci.yml nur Factory, ci.yml projekteigen:"
 FCI_431="$FACTORY_ROOT/.github/workflows/factory-ci.yml"
 jobs_of_431() { awk '/^jobs:/{j=1;next} j && /^  [A-Za-z0-9_-]+:[[:space:]]*$/{sub(/^  /,"");sub(/:.*/,"");print}' "$1" | sort | tr '\n' ' '; }
 
-assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test issue-sync post-merge-verify pr-closes-issue " ]; echo $?)" \
-  "#431 AK-F1: factory-ci.yml enthält genau die sechs Factory-Jobs (Ist: $(jobs_of_431 "$FCI_431"))"
+assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test fetch-container-smoke issue-sync post-merge-verify pr-closes-issue " ]; echo $?)" \
+  "#431 AK-F1: factory-ci.yml enthält genau die sieben Factory-Jobs (fetch-container-smoke seit #41) (Ist: $(jobs_of_431 "$FCI_431"))"
 grep -q 'pnpm' "$FCI_431"
 assert_exit 1 "$?" "#431 AK-F1: factory-ci.yml enthält keinen pnpm-Aufruf"
 
@@ -8937,6 +9235,108 @@ run_start_work_431() {
       FACTORY_WORKTREE_BASE="$1/$3" bash "$SW" "$4" "$5" 2>&1 )
 }
 
+# ─── Factory-Issue #55 · Gruppe F: Erweiterungspunkt preflight.d – nur warnend (Factory-ADR-067, AK-F1…F7) ─────────────
+# Anders als pre-*.d (fail-closed) warnt run_project_checks_warn nur: Rückgabe immer 0, Ausgabe ungepuffert, stdin
+# /dev/null. Geprüft an der Lib direkt und an beiden Aufrufern (start-work.sh, run-pipeline.sh) – ohne Docker und ohne
+# Projektdateien dieses Repos (AK-F6).
+echo ""
+echo "#55 AK-F: preflight.d (nur warnend):"
+# run_warn_55 <factory-dir> <verzeichnis> – Lib in einer Subshell; stdin trägt eine Attrappe der Ref-Liste eines Hooks.
+# Ausgabe in OUT_55, Rückgabe in RC_55; REST_55 ist, was danach noch auf stdin lag (Beleg: das Skript las es nicht leer).
+run_warn_55() {
+  OUT_55="$(printf 'REF-LISTE-55\n' | bash -c 'FACTORY_DIR="$1"; RED=; GREEN=; YELLOW=; NC=
+    source "$2"; run_project_checks_warn "$3"; rc=$?; echo "REST:$(cat)"; exit "$rc"' _ "$1" "$GATE_LIB_431" "$2" 2>&1)"
+  RC_55=$?
+}
+TMP_F55="$(mktemp -d)"; PF_55="$TMP_F55/scripts/project/checks/preflight.d"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_exit 0 "$RC_55" "#55 AK-F2: preflight.d fehlt → Rückgabe 0"
+assert_true "$([ "$OUT_55" = "REST:REF-LISTE-55" ]; echo $?)" "#55 AK-F2: preflight.d fehlt → weder Fehler noch Warnung (Ist: $OUT_55)"
+mkdir -p "$PF_55"; : > "$PF_55/.gitkeep"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_true "$([ "$RC_55" = 0 ] && [ "$OUT_55" = "REST:REF-LISTE-55" ]; echo $?)" "#55 AK-F2: leeres preflight.d (nur .gitkeep) → still, Rückgabe 0"
+printf '#!/usr/bin/env bash\necho "zweiter-55 $FACTORY_DIR"\n' > "$PF_55/20-zweiter.sh"
+printf '#!/usr/bin/env bash\necho erster-55\n' > "$PF_55/10-erster.sh"
+printf '#!/usr/bin/env bash\necho "stdin-55:$(cat)"\necho rot-meldung-55\nexit 4\n' > "$PF_55/15-rot.sh"
+printf '#!/usr/bin/env bash\necho nie-55\n' > "$PF_55/30-ohne-bit.sh"
+chmod +x "$PF_55/10-erster.sh" "$PF_55/15-rot.sh" "$PF_55/20-zweiter.sh"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_exit 0 "$RC_55" "#55 AK-F3: fehlschlagendes Skript und fehlendes Ausführbar-Bit → Rückgabe trotzdem 0"
+assert_true "$([ "$(grep_in "$OUT_55" -oE 'erster-55|rot-meldung-55|zweiter-55' | tr '\n' ' ')" = "erster-55 rot-meldung-55 zweiter-55 " ]; echo $?)" \
+  "#55 AK-F1: Skripte laufen lexikalisch, ihre Ausgabe ist sichtbar, nach einem Fehlschlag läuft das nächste"
+assert_contains_286 "$OUT_55" "zweiter-55 $TMP_F55" "#55 AK-F1: die Skripte bekommen FACTORY_DIR wie bei pre-*.d"
+assert_contains_286 "$OUT_55" '15-rot.sh' "#55 AK-F3: die Warnung nennt das fehlgeschlagene Skript"
+assert_contains_286 "$OUT_55" '⚠' "#55 AK-F3: ein Fehlschlag ist eine Warnung (⚠), kein ✗"
+assert_absent "$OUT_55" '✗' "#55 AK-F3: kein ✗ im nur warnenden Erweiterungspunkt"
+assert_contains_286 "$OUT_55" 'chmod +x' "#55 AK-F4: fehlendes Ausführbar-Bit → Hinweis auf chmod +x"
+assert_contains_286 "$OUT_55" '30-ohne-bit.sh' "#55 AK-F4: die Warnung nennt die nicht ausführbare Datei"
+assert_absent "$OUT_55" 'nie-55' "#55 AK-F4: eine nicht ausführbare Datei wird nicht ausgeführt"
+assert_true "$(grep_in "$OUT_55" -qxF 'stdin-55:'; echo $?)" "#55 ADR-067 §2: ein Skript liest von stdin nichts (stdin ist /dev/null)"
+assert_contains_286 "$OUT_55" 'REST:REF-LISTE-55' "#55 ADR-067 §2: die stdin des Aufrufers bleibt unangetastet (Ref-Liste eines Hooks)"
+# Mutationsbeleg: mit geerbter stdin läse 15-rot.sh die Ref-Liste leer – derselbe Assert-Ausdruck würde rot.
+OUT_55="$(printf 'REF-LISTE-55\n' | bash -c '"$1/15-rot.sh"; echo "REST:$(cat)"' _ "$PF_55" 2>&1)"
+assert_absent "$OUT_55" 'REST:REF-LISTE-55' "#55 ADR-067 §2 (Mutation): mit geerbter stdin wäre die Ref-Liste weg"
+
+# Aufrufer: start-work.sh (AK-D9: vor Issue-Anlage und Worktree) und run-pipeline.sh (Preflight, auch --dry-run).
+# Die Fixture-Skripte protokollieren, ob der Worktree schon existiert; ein Skript schlägt fehl (AK-F3: Exit unverändert).
+TMP_SWF55="$(mktemp -d)"
+REPO_SWF55="$(mk_start_work_fixture_431 "$TMP_SWF55" 'commands: {}')"
+SWF55_PF="$REPO_SWF55/scripts/project/checks/preflight.d"; mkdir -p "$SWF55_PF"
+printf '#!/usr/bin/env bash\nif [ -d "%s/wt" ]; then echo "preflight-55 nach-worktree"; else echo "preflight-55 vor-worktree"; fi\n' "$TMP_SWF55" > "$SWF55_PF/10-marke.sh"
+printf '#!/usr/bin/env bash\nexit 7\n' > "$SWF55_PF/20-rot.sh"
+chmod +x "$SWF55_PF/10-marke.sh" "$SWF55_PF/20-rot.sh"
+out_55="$(run_start_work_431 "$TMP_SWF55" "$REPO_SWF55" wt pf-neu feature)"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-F3/D8: start-work.sh mit fehlschlagendem Preflight-Skript → Exit 0 wie ohne"
+assert_contains_286 "$out_55" 'preflight-55 vor-worktree' "#55 AK-F1/D9: start-work.sh führt preflight.d vor dem Worktree aus"
+assert_contains_286 "$out_55" '20-rot.sh' "#55 AK-F3: start-work.sh zeigt die Warnung mit Skriptname"
+ln_pf_55="$(grep_in "$out_55" -n 'preflight-55' | head -1 | cut -d: -f1)"
+ln_issue_55="$(grep_in "$out_55" -n 'Lege GitHub-Issue an' | head -1 | cut -d: -f1)"
+assert_true "$([ -n "$ln_pf_55" ] && [ -n "$ln_issue_55" ] && [ "$ln_pf_55" -lt "$ln_issue_55" ]; echo $?)" "#55 AK-D9: start-work.sh prüft vor der Issue-Anlage"
+assert_true "$([ -d "$TMP_SWF55/wt/feature-901-pf-neu" ]; echo $?)" "#55 AK-F3: start-work.sh legt den Worktree trotz Preflight-Warnung an"
+rm -rf "$SWF55_PF"
+out_55="$(run_start_work_431 "$TMP_SWF55" "$REPO_SWF55" wt2 902 ohne-pf)"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-F7: start-work.sh ohne preflight.d → Exit 0"
+assert_absent "$out_55" 'Preflight' "#55 AK-F7: start-work.sh ohne preflight.d → keine Preflight-Ausgabe (Konsument unverändert)"
+rm -rf "$TMP_SWF55"
+
+if [ "$HAS_YQ" = 1 ]; then
+  # mk_pipeline_55 <dir> [mit-preflight] – Wegwerf-Factory für run-pipeline.sh --dry-run (Task 55, Spec mit AK, sauberer Baum)
+  mk_pipeline_55() {
+    mkdir -p "$1/tasks" "$1/docs/factory" "$1/scripts/checks"
+    cp "$PIPELINE" "$1/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$1/scripts/checks/"
+    cp "$FACTORY_ROOT/factory.defaults.yml" "$1/"; cp_pipeline_libs "$1"
+    echo "# ctx" > "$1/docs/factory/PROJECT-CONTEXT.md"; echo "# Task 55: pf" > "$1/tasks/task-55-pf.md"
+    printf '## Empfehlung\nAPPROVED\n' > "$1/tasks/review-55.md"
+    mk_spec_fixture "$1" 55
+    if [ -n "${2:-}" ]; then
+      mkdir -p "$1/scripts/project/checks/preflight.d"
+      printf '#!/usr/bin/env bash\necho preflight-55-pipeline\nexit 3\n' > "$1/scripts/project/checks/preflight.d/10-marke.sh"
+      chmod +x "$1/scripts/project/checks/preflight.d/10-marke.sh"
+    fi
+    git -C "$1" init -q; git -C "$1" add .; git -C "$1" -c user.email=t@t.com -c user.name=t commit -q -m init
+  }
+  # pipeline_55 <factory-dir> – --dry-run mit neutralisierten Gate-Kommandos (die Fixture trägt keine commands.*)
+  pipeline_55() {
+    env FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
+      bash "$1/scripts/run-pipeline.sh" 55 --dry-run 2>&1
+  }
+  TMP_PL55="$(mktemp -d)"; mk_pipeline_55 "$TMP_PL55/mit" 1; mk_pipeline_55 "$TMP_PL55/ohne"
+  out_55="$(pipeline_55 "$TMP_PL55/mit")"; rc_55=$?
+  out0_55="$(pipeline_55 "$TMP_PL55/ohne")"; rc0_55=$?
+  assert_exit 0 "$rc0_55" "#55 AK-F7 (Vorbedingung): run-pipeline.sh --dry-run der Fixture ohne preflight.d läuft durch"
+  assert_contains_286 "$out_55" 'preflight-55-pipeline' "#55 AK-F1: run-pipeline.sh --dry-run führt preflight.d aus"
+  assert_contains_286 "$out_55" '10-marke.sh' "#55 AK-F3: run-pipeline.sh zeigt die Warnung mit Skriptname"
+  assert_true "$([ "$rc_55" = "$rc0_55" ]; echo $?)" "#55 AK-F3/D8: run-pipeline.sh-Exit mit rotem Preflight-Skript gleich dem ohne ($rc_55 = $rc0_55)"
+  ln_pf_55="$(grep_in "$out_55" -n 'preflight-55-pipeline' | head -1 | cut -d: -f1)"
+  ln_start_55="$(grep_in "$out_55" -n 'Starte: /' | head -1 | cut -d: -f1)"
+  assert_true "$([ -n "$ln_pf_55" ] && [ -n "$ln_start_55" ] && [ "$ln_pf_55" -lt "$ln_start_55" ]; echo $?)" "#55 AK-D9: run-pipeline.sh prüft vor dem ersten Agenten-Schritt"
+  assert_absent "$out0_55" 'Preflight-Check' "#55 AK-F7: run-pipeline.sh ohne preflight.d → keine Preflight-Ausgabe"
+  rm -rf "$TMP_PL55"
+else
+  skip_yq "#55 AK-F: run-pipeline.sh mit preflight.d"
+fi
+# AK-F6: die Gruppe setzt weder Docker noch Projektdateien dieses Repos voraus (Fixtures, keine Pfade unter scripts/project/ des Repos)
+
 # ─── nothra/tch-gastro-services#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration (AK-H1…H6, F-6) ─────────────
 echo ""
 echo "#431 AK-H: commands.* in factory.config.yml:"
@@ -8945,7 +9345,7 @@ if [ "$HAS_YQ" = 1 ]; then
     d_431="$(yq ".commands.$k_431 // \"\"" "$FACTORY_ROOT/factory.defaults.yml")"
     assert_true "$([ -z "$d_431" ]; echo $?)" "#431 AK-H2: factory.defaults.yml hat keinen Default für commands.$k_431 (Ist: '$d_431')"
   done
-  assert_true "$(! yq '.commands' "$FACTORY_ROOT/factory.defaults.yml" | grep -q pnpm; echo $?)" "#431 AK-H2: kein pnpm im commands-Block der Defaults"
+  assert_true "$(! grep_in "$(yq '.commands' "$FACTORY_ROOT/factory.defaults.yml")" -q pnpm; echo $?)" "#431 AK-H2: kein pnpm im commands-Block der Defaults"
 
   # AK-H3: die Gates lesen aus der Konfiguration; Env hat Vorrang.
   TMP_H3="$(mktemp -d)"
@@ -9543,6 +9943,605 @@ li_copy_44 ud; li_out_44="$(lessons_index_guard_44 "$TMP_LI_44/ud/FACTORY.md" "$
 assert_exit 1 "$li_rc_44" "#44 AK6: Lesson-Verzeichnis fehlt → Guard rot"
 assert_contains_286 "$li_out_44" "UNLESBAR:$TMP_LI_44/ud/gibt-es-nicht" "#44 AK6: Lesson-Verzeichnis fehlt → Signal UNLESBAR"
 rm -rf "$TMP_LI_44"
+
+# ─── Factory-Issue #61: SIGPIPE-Race `printf … | grep -q` unter pipefail (schließt Factory-Issue #15 ein) ─────────────
+# `grep -q` endet beim ersten Treffer; der Produzent schreibt weiter, bekommt SIGPIPE, und pipefail macht den Treffer zum
+# Falsch-Rot (assert_contains_286) bzw. Falsch-Grün (assert_absent). Die Helfer übergeben den Haystack deshalb ohne Pipe;
+# der Guard pipe_grep_q_lines hält das Muster aus den Test-Suiten heraus.
+echo "Factory-Issue #61: Prüf-Helfer ohne SIGPIPE-Race, Guard gegen Pipe in grep -q:"
+TMP_61="$(mktemp -d)"
+# Haystack ≥ 1 MB, Nadel in Zeile 1 – der Fall, in dem `grep -q` die Pipe am frühesten schließt.
+big_61="NADEL-61 erste Zeile
+$(head -c 1100000 /dev/zero | tr '\0' 'x' | fold -w 100)"
+assert_true "$([ "${#big_61}" -ge 1048576 ]; echo $?)" "#61 Vorbedingung: Haystack ist mindestens 1 MB groß"
+
+# helper_runs_61 <anzahl> <helfer> <haystack> <phrase> → "<grün> <rot>"; stderr der Läufe nach $TMP_61/stderr.
+# Läuft in einer Subshell, damit die Zähler der Suite unberührt bleiben.
+helper_runs_61() {
+  ( set -o pipefail; PASS=0; FAIL=0; local i
+    for ((i = 0; i < $1; i++)); do "$2" "$3" "$4" "probe" >/dev/null; done
+    echo "$PASS $FAIL" ) 2> "$TMP_61/stderr"
+}
+assert_true "$([ "$(helper_runs_61 200 assert_contains_286 "$big_61" 'NADEL-61')" = "200 0" ]; echo $?)" \
+  "#61 AK1: assert_contains_286 findet die Nadel im 1-MB-Haystack 200× (immer grün)"
+assert_true "$([ ! -s "$TMP_61/stderr" ]; echo $?)" "#61 AK1: kein 'Broken pipe' (stderr leer)"
+assert_true "$([ "$(helper_runs_61 200 assert_absent "$big_61" 'NADEL-61')" = "0 200" ]; echo $?)" \
+  "#61 AK2: assert_absent erkennt die vorhandene Nadel 200× (immer rot, kein Falsch-Grün)"
+assert_true "$([ ! -s "$TMP_61/stderr" ]; echo $?)" "#61 AK2: kein 'Broken pipe' (stderr leer)"
+assert_true "$([ "$(helper_runs_61 1 assert_absent "$big_61" 'FEHLT-61')" = "1 0" ]; echo $?)" \
+  "#61 AK2: assert_absent ist grün, wenn die Phrase im großen Haystack fehlt"
+
+# AK3: Semantik wie bisher – fester Text, `-`-Phrase keine Option, leerer Haystack rot
+assert_true "$([ "$(helper_runs_61 1 assert_contains_286 'run --no-telemetry now' '--no-telemetry')" = "1 0" ]; echo $?)" \
+  "#61 AK3: '-'-Phrase wird als Text gefunden (assert_contains_286)"
+assert_true "$([ ! -s "$TMP_61/stderr" ]; echo $?)" "#61 AK3: '-'-Phrase erzeugt keinen Options-Fehler"
+assert_true "$([ "$(helper_runs_61 1 assert_absent 'run --no-telemetry now' '--no-telemetry')" = "0 1" ]; echo $?)" \
+  "#61 AK3: '-'-Phrase wird als Text erkannt (assert_absent rot)"
+assert_true "$([ "$(helper_runs_61 1 assert_contains_286 'a.*b[x' 'a.*b[')" = "1 0" ]; echo $?)" \
+  "#61 AK3: Regex-Sonderzeichen gelten als fester Text (Treffer)"
+assert_true "$([ "$(helper_runs_61 1 assert_contains_286 'aXXb' 'a.*b')" = "0 1" ]; echo $?)" \
+  "#61 AK3: Regex-Sonderzeichen gelten als fester Text (kein Regex-Treffer)"
+assert_true "$([ "$(helper_runs_61 1 assert_contains_286 '' 'x')" = "0 1" ]; echo $?)" \
+  "#61 AK3: leerer Haystack → assert_contains_286 rot"
+assert_true "$([ "$(helper_runs_61 1 assert_absent '' 'x')" = "1 0" ]; echo $?)" \
+  "#61 AK3: leerer Haystack → assert_absent grün"
+
+# AK4/AK5: Guard gegen eine Pipe in ein vorzeitig endendes grep. Die Fixture-Zeilen entstehen über $PIPE_61, damit diese Datei
+# selbst das Muster nicht enthält.
+PIPE_61='|'
+guard_case_61() { # <erwarteter-exit> <fixture-zeile> <beschreibung>
+  printf '%s\n' '#!/usr/bin/env bash' "$2" > "$TMP_61/case.sh"
+  guard_out_61="$(pipe_grep_q_lines "$TMP_61/case.sh")"
+  assert_exit "$1" "$?" "$3"
+}
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 grep -q 'x'" "#61 AK4: printf-Pipe in grep -q → Guard rot"
+assert_contains_286 "$guard_out_61" "$TMP_61/case.sh:2:" "#61 AK4: Guard nennt Datei und Zeile"
+guard_case_61 1 "echo \"\$out\" $PIPE_61 grep -qF -- 'x'" "#61 AK4: echo-Pipe in grep -qF → Guard rot"
+guard_case_61 1 "  ! printf '%s\\n' \"\$out\" $PIPE_61 grep -Fqx 'x' && y=1" "#61 AK4: kombinierte Flags (-Fqx), negiert, eingerückt → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 grep -E -q 'x'" "#61 AK4: -q als zweite Option → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 grep --quiet 'x'" "#61 AK4: --quiet → Guard rot"
+guard_case_61 1 "tail -n1 \"\$LOG\" $PIPE_61 grep -q -- 'x'" "#61 AK4: anderer Produzent (tail) → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 LC_ALL=C grep -q 'x'" "#61 AK4: Env-Präfix vor grep -q → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 command grep -q 'x'" "#61 AK4: command vor grep -q → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 grep -m1 -q 'x'" "#61 AK4: Option mit Ziffer vor -q → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61 grep -e 'x' -q" "#61 AK4: Option mit Argument vor -q → Guard rot"
+guard_case_61 1 "printf '%s' \"\$out\" $PIPE_61& grep -q 'x'" "#61 AK4: |& in grep -q → Guard rot"
+guard_case_61 0 "printf '%s' \"\$out\" $PIPE_61 grep -c 'x'; grep -q 'y' \"\$file\"" "#61 AK5: grep -q erst nach ; (kein Pipe-Ziel) → Guard grün"
+guard_out_61="$(pipe_grep_q_lines "$TMP_61/fehlt-61.sh" 2>/dev/null)"
+assert_exit 1 "$?" "#61 AK4: nicht lesbare Eingabe → Guard rot (nicht fail-open)"
+assert_contains_286 "$guard_out_61" "$TMP_61/fehlt-61.sh" "#61 AK4: Guard nennt die nicht lesbare Eingabe"
+guard_out_61="$(pipe_grep_q_lines)"
+assert_exit 1 "$?" "#61 AK4: Guard ohne Eingabe → rot (liest nicht still von stdin)"
+guard_case_61 0 "grep -qF -- 'x' <<< \"\$out\"" "#61 AK5: Here-String → Guard grün"
+guard_case_61 0 "grep -qF -- 'x' \"\$file\"" "#61 AK5: grep auf Datei → Guard grün"
+guard_case_61 0 "  # printf '%s' \"\$out\" $PIPE_61 grep -q 'x' – nur beschrieben" "#61 AK5: Kommentarzeile → Guard grün"
+guard_case_61 0 "printf '%s' \"\$out\" $PIPE_61 grep -c 'x'" "#61 AK5: Pipe in grep ohne -q (liest bis EOF) → Guard grün"
+guard_case_61 0 "true $PIPE_61$PIPE_61 grep -q 'x' \"\$file\"" "#61 AK5: || vor grep -q ist keine Pipe → Guard grün"
+guard_case_61 0 "printf '%s' \"\$out\" $PIPE_61 grep -o 'quiet' $PIPE_61 wc -l" "#61 AK5: 'q' nur im Muster, nicht in den Optionen → Guard grün"
+
+# AK6: Bestand der ausgelieferten Test-Suite ist sauber (die Projekt-Suite prüft ihr eigenes Verzeichnis)
+guard_out_61="$(pipe_grep_q_lines "$CHECKS_DIR"/tests/*.sh "$CHECKS_DIR"/tests/lib/*.sh)"
+assert_exit 0 "$?" "#61 AK6: keine Pipe in grep -q in scripts/checks/tests/ ${guard_out_61:+– Funde: $guard_out_61}"
+rm -rf "$TMP_61"
+
+# ─── Factory-Issue #70: pre-commit.sh prüft den Staged-Diff fail-closed statt per Pipe in grep -q ────────────────────
+# `git diff --cached | grep -qE …` als if-Bedingung: bei großem Diff und frühem Treffer stirbt git an SIGPIPE, pipefail
+# macht die Bedingung falsch, der Check meldet „✓" und der Commit geht durch (fail-open, dieselbe Klasse wie #61).
+echo ""
+echo "Factory-Issue #70: pre-commit.sh – großer Staged-Diff ohne SIGPIPE-Fail-open, fail-closed beim Lesefehler:"
+TMP_70="$(mktemp -d)"
+# Wegwerf-Factory: pre-commit.sh + gate-config.sh, ohne Integritäts-Check (dann nur Warnung) und ohne pre-commit.d.
+mkdir -p "$TMP_70/repo/scripts/checks" "$TMP_70/repo/scripts/lib" "$TMP_70/bin"
+cp "$PRE_COMMIT" "$TMP_70/repo/scripts/checks/pre-commit.sh"
+cp "$SCRIPTS_DIR/lib/gate-config.sh" "$TMP_70/repo/scripts/lib/"
+git -C "$TMP_70/repo" init -q
+# Trigger zur Laufzeit zusammengesetzt: wörtlich in dieser Datei blockierten sie ihren eigenen Commit (Spec #70).
+conflict_70='<<<<<<<'; conflict_70+=' HEAD'
+debug_70='console'; debug_70+='.log("x");'
+cred_70='password'; cred_70+=" = 'geheim12345'"
+filler_70="$(head -c 1100000 /dev/zero | tr '\0' 'x' | fold -w 100)"
+
+# precommit_70 <erste-zeile> <letzte-zeile> [<PATH-präfix>] – stagt big.txt (erste Zeile, ≥ 1 MiB Füllung, letzte Zeile;
+# leere Zeile = weggelassen) und führt pre-commit.sh aus; Ergebnis in out_70/rc_70, Diff-Größe in size_70.
+precommit_70() {
+  { [ -z "$1" ] || printf '%s\n' "$1"; printf '%s\n' "$filler_70"; [ -z "$2" ] || printf '%s\n' "$2"; } > "$TMP_70/repo/big.txt"
+  git -C "$TMP_70/repo" add big.txt
+  size_70="$(git -C "$TMP_70/repo" diff --cached | wc -c | tr -d ' ')"
+  out_70="$(cd "$TMP_70/repo" && PATH="${3:+$3:}$PATH" FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1)"
+  rc_70=$?
+}
+
+precommit_70 "$conflict_70" ""
+assert_true "$([ "$size_70" -ge 1048576 ]; echo $?)" "#70 Vorbedingung: gestagter Diff ist mindestens 1 MiB groß ($size_70 Byte)"
+assert_exit 1 "$rc_70" "#70 AK1: Konfliktmarker in erster Zeile eines großen Diffs → Exit 1"
+assert_contains_286 "$out_70" "Ungelöste Merge-Konflikte gefunden" "#70 AK1: Meldung „Ungelöste Merge-Konflikte gefunden"
+precommit_70 "$debug_70" ""
+assert_exit 1 "$rc_70" "#70 AK2: Debug-Statement in erster Zeile eines großen Diffs → Exit 1"
+assert_contains_286 "$out_70" "Debug-Statements gefunden" "#70 AK2: Meldung „Debug-Statements gefunden"
+precommit_70 "$cred_70" ""
+assert_exit 1 "$rc_70" "#70 AK3: Credential in erster Zeile eines großen Diffs → Exit 1"
+assert_contains_286 "$out_70" "Mögliche hardkodierte Credentials gefunden" "#70 AK3: Meldung „Mögliche hardkodierte Credentials gefunden"
+
+precommit_70 "" ""
+assert_exit 0 "$rc_70" "#70 AK5: großer Diff ohne Treffer → Exit 0"
+assert_contains_286 "$out_70" "Keine Merge-Konflikte" "#70 AK5: Check 1 meldet ✓"
+assert_contains_286 "$out_70" "Keine Debug-Statements" "#70 AK5: Check 2 meldet ✓"
+assert_contains_286 "$out_70" "Keine offensichtlichen Credentials" "#70 AK5: Check 4 meldet ✓"
+
+precommit_70 "" "$conflict_70"
+assert_exit 1 "$rc_70" "#70 AK6: Konfliktmarker nur in letzter Zeile → Exit 1"
+assert_contains_286 "$out_70" "Ungelöste Merge-Konflikte gefunden" "#70 AK6: Konfliktmarker in letzter Zeile gemeldet"
+precommit_70 "" "$debug_70"
+assert_exit 1 "$rc_70" "#70 AK6: Debug-Statement nur in letzter Zeile → Exit 1"
+assert_contains_286 "$out_70" "Debug-Statements gefunden" "#70 AK6: Debug-Statement in letzter Zeile gemeldet"
+precommit_70 "" "$cred_70"
+assert_exit 1 "$rc_70" "#70 AK6: Credential nur in letzter Zeile → Exit 1"
+assert_contains_286 "$out_70" "Mögliche hardkodierte Credentials gefunden" "#70 AK6: Credential in letzter Zeile gemeldet"
+
+# AK7: git-Stub, der nur `diff --cached` scheitern lässt und alles andere an das echte git weiterreicht
+printf '%s\n' '#!/usr/bin/env bash' \
+  'case "$*" in *"diff --cached"*) echo "git-Stub #70: diff --cached schlägt fehl" >&2; exit 128 ;; esac' \
+  "exec '$(command -v git)' \"\$@\"" > "$TMP_70/bin/git"
+chmod +x "$TMP_70/bin/git"
+precommit_70 "" "" "$TMP_70/bin"
+assert_true "$([ "$rc_70" -ne 0 ]; echo $?)" "#70 AK7: git diff --cached schlägt fehl → Exit ≠ 0 (fail-closed)"
+assert_absent "$out_70" "Keine Merge-Konflikte" "#70 AK7: Check 1 meldet bei Lesefehler kein ✓"
+assert_absent "$out_70" "Keine Debug-Statements" "#70 AK7: Check 2 meldet bei Lesefehler kein ✓"
+assert_absent "$out_70" "Keine offensichtlichen Credentials" "#70 AK7: Check 4 meldet bei Lesefehler kein ✓"
+
+# AK10: grep selbst scheitert – (a) Exit 2 wie bei einem grep-Fehler, (b) Exit 1 ohne Ausgabe wie bei einer
+# gescheiterten Here-String-Umleitung (bash kann die Temp-Datei nicht anlegen). Beides darf kein „✓" ergeben.
+mkdir -p "$TMP_70/grep-exit2" "$TMP_70/grep-exit1"
+printf '%s\n' '#!/usr/bin/env bash' 'echo "grep-Stub #70: Fehler" >&2' 'exit 2' > "$TMP_70/grep-exit2/grep"
+printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$TMP_70/grep-exit1/grep"
+chmod +x "$TMP_70/grep-exit2/grep" "$TMP_70/grep-exit1/grep"
+for stub_70 in grep-exit2 grep-exit1; do
+  precommit_70 "" "" "$TMP_70/$stub_70"
+  assert_true "$([ "$rc_70" -ne 0 ]; echo $?)" "#70 AK10 ($stub_70): grep scheitert → Exit ≠ 0 (fail-closed)"
+  assert_absent "$out_70" "Keine Merge-Konflikte" "#70 AK10 ($stub_70): Check 1 meldet kein ✓"
+  assert_absent "$out_70" "Keine Debug-Statements" "#70 AK10 ($stub_70): Check 2 meldet kein ✓"
+  assert_absent "$out_70" "Keine offensichtlichen Credentials" "#70 AK10 ($stub_70): Check 4 meldet kein ✓"
+  assert_contains_286 "$out_70" "Prüfung nicht ausführbar" "#70 AK10 ($stub_70): eigene Fehlermeldung je Check"
+done
+
+# Fehlerszenarien: leerer Staged-Diff (set -u) und Binärdatei – kein Abbruch, kein Treffer.
+# Zeilen mit `-` am Anfang (Spec-Fehlerszenario) deckt jede Neu-Datei mittelbar ab: ihre Kopfzeile `--- /dev/null` darf nicht treffen.
+git -C "$TMP_70/repo" rm -q --cached big.txt
+out_70="$(cd "$TMP_70/repo" && FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1)"
+assert_exit 0 "$?" "#70: leerer Staged-Diff → Exit 0 (keine leere Variable unter set -u)"
+assert_contains_286 "$out_70" "Keine Merge-Konflikte" "#70: leerer Staged-Diff → Check 1 meldet ✓"
+printf 'a\0b\n' > "$TMP_70/repo/bin.dat"
+git -C "$TMP_70/repo" add bin.dat
+out_70="$(cd "$TMP_70/repo" && FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1)"
+assert_exit 0 "$?" "#70: Binärdatei im Staged-Diff → Exit 0, kein Treffer"
+assert_contains_286 "$out_70" "Keine Merge-Konflikte" "#70: Binärdatei im Staged-Diff → Check 1 meldet ✓"
+
+# AK8: Guard aus #61 auch über pre-commit.sh; eine eingeschleuste Pipe in grep -q macht ihn rot
+guard_out_70="$(pipe_grep_q_lines "$PRE_COMMIT")"
+assert_exit 0 "$?" "#70 AK8: keine Pipe in grep -q in scripts/checks/pre-commit.sh ${guard_out_70:+– Funde: $guard_out_70}"
+PIPE_70='|'
+{ cat "$PRE_COMMIT"; printf '%s\n' "git diff --cached $PIPE_70 grep -qE 'x' && FAILED=1"; } > "$TMP_70/pre-commit-mutant.sh"
+guard_out_70="$(pipe_grep_q_lines "$TMP_70/pre-commit-mutant.sh")"
+assert_exit 1 "$?" "#70 AK8: Mutation (Pipe in grep -q in einer Kopie von pre-commit.sh) → Guard rot"
+rm -rf "$TMP_70"
+
+# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.7 ─────
+# Der Anhang stufte `protect-main` früher als optionale Hygiene ein und begründete das mit dem Deploy-Gate eines
+# einzelnen Projekts. Geprüft wird nur der ausgeschnittene Anhang (Überschrift bis zur nächsten `## `-Überschrift):
+# positive Anker über flat_286, Abwesenheit kleingeschrieben, damit „Optional" am Satzanfang nicht durchrutscht.
+echo ""
+echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.7):"
+appendix_section_72() {
+  awk '/^## Anhang: Branch-Protection richtig einordnen$/ { inside = 1; print; next }
+       inside && /^## / { exit }
+       inside { print }' "$1"
+}
+TMP_72="$(mktemp -d)"
+appendix_section_72 "$OPERATING_MD" > "$TMP_72/appendix.md"
+assert_true "$([ -s "$TMP_72/appendix.md" ]; echo $?)" \
+  "#72 Vorbedingung: der Anhang „Branch-Protection richtig einordnen\" ist in OPERATING.md auffindbar und nicht leer"
+# In eine Datei schneiden, nicht `-s <(…)` prüfen: `-s` auf der Pipe einer Prozess-Substitution ist unter Linux immer
+# leer und die Assertion damit wirkungslos (Review #72).
+printf '%s\n' '## Anhang: Branch-Protection umbenannt' 'optional' > "$TMP_72/renamed.md"
+appendix_section_72 "$TMP_72/renamed.md" > "$TMP_72/renamed-cut.md"
+assert_true "$([ ! -s "$TMP_72/renamed-cut.md" ]; echo $?)" \
+  "#72 Fehlerszenario: umbenannte Überschrift → Ausschnitt leer (die Vorbedingung oben würde rot)"
+appendix_flat_72="$(flat_286 "$TMP_72/appendix.md")"
+appendix_lower_72="$(tr '[:upper:]' '[:lower:]' <<< "$appendix_flat_72")"
+for anchor_72 in 'Voraussetzung' 'fail-closed' 'auch für Admins' 'umgehbar' 'Factory-ADR-029'; do
+  assert_contains_286 "$appendix_flat_72" "$anchor_72" "#72 AK1: der Anhang nennt „$anchor_72\""
+done
+assert_contains_286 "$appendix_flat_72" '`factory-integrity` als Required Check' \
+  "#72 AK3: der Anhang nennt factory-integrity als Required Check im Konsumenten"
+assert_contains_286 "$appendix_flat_72" '(#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
+  "#72 AK3: der Anhang verweist auf §0.7"
+assert_contains_286 "$appendix_flat_72" 'ersetzt das Ruleset nicht' \
+  "#72 AK4: ein Deploy-Gate wird nur als zusätzliche Sicherung genannt, die das Ruleset nicht ersetzt"
+assert_contains_286 "$appendix_flat_72" '`docs/project/betrieb.md`' \
+  "#72 AK4: projektspezifische Deploy-Gate-Details verweisen auf docs/project/betrieb.md"
+for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
+  'optional' 'priorität: niedrig' 'komfort obendrauf' 'kein produktions-sicherheitsthema' \
+  '```' '`issue-sync`'; do
+  assert_absent "$appendix_lower_72" "$banned_72" "#72 AK2/AK4/AK5: der Anhang enthält „$banned_72\" nicht"
+done
+rm -rf "$TMP_72"
+
+# ─── Factory-Issue #43: ausgelieferte Workflows ohne Node-20-Majors der JavaScript-Actions ──────────────────────
+# Geprüft werden nur die ausgelieferten `factory-*.yml` (konsumenten-neutral, Factory-ADR-064 D6); `ci.yml`/`release.yml`
+# dieses Repos prüft die Projekt-Suite mit demselben Helfer. Mutanten sind Kopien eines echten Workflows mit gesenktem Major.
+echo ""
+echo "Factory-Issue #43: ausgelieferte Workflows binden keine Node-20-Majors ein:"
+SHIPPED_WFS_43=("$FACTORY_ROOT"/.github/workflows/factory-*.yml)
+assert_true "$([ -f "${SHIPPED_WFS_43[0]}" ] && grep -qE 'uses:[[:space:]]*actions/checkout@' "${SHIPPED_WFS_43[@]}"; echo $?)" \
+  "#43 Vorbedingung: factory-*.yml vorhanden und mit actions/checkout (der Guard prüft nicht ins Leere)"
+guard_out_43="$(node20_action_refs_43 "${SHIPPED_WFS_43[@]}")"
+assert_exit 0 "$?" "#43 AK6: factory-*.yml ohne checkout/upload-artifact/download-artifact unter v5 ${guard_out_43:+– Funde: $guard_out_43}"
+TMP_43="$(mktemp -d)"
+WF_UPDATE_43="$FACTORY_ROOT/.github/workflows/factory-update.yml"
+# mut_43 <name> <sed-ausdruck> – Kopie von factory-update.yml mit der Ersetzung; der Guard muss rot werden
+mut_43() {
+  sed -E "$2" "$WF_UPDATE_43" > "$TMP_43/$1.yml"
+  assert_true "$(! cmp -s "$WF_UPDATE_43" "$TMP_43/$1.yml"; echo $?)" "#43 Mutation $1: der Mutant ist verändert (Voraussetzung)"
+  node20_action_refs_43 "$TMP_43/$1.yml" >/dev/null; assert_exit 1 "$?" "#43 AK6 (Mutation): $1 → Guard rot"
+}
+mut_43 checkout-v4 's#actions/checkout@v[0-9]+#actions/checkout@v4#'
+mut_43 upload-artifact-v4 's#actions/upload-artifact@v[0-9]+#actions/upload-artifact@v4#'
+mut_43 download-artifact-v4 's#actions/download-artifact@v[0-9]+#actions/download-artifact@v4#'
+mut_43 checkout-v4-patch 's#actions/checkout@v[0-9]+#actions/checkout@v4.2.2#'
+mut_43 checkout-v4-gequotet 's#uses: actions/checkout@v[0-9]+#uses: "actions/checkout@v4"#'
+mut_43 checkout-v4-einfach-gequotet "s#uses: actions/checkout@v[0-9]+#uses: 'actions/checkout@v4'#"
+printf '%s\n' 'steps:' '  - uses: actions/checkout@v10' '  - uses: actions/download-artifact@v8.1.0' > "$TMP_43/spaeter.yml"
+node20_action_refs_43 "$TMP_43/spaeter.yml" >/dev/null; assert_exit 0 "$?" "#43 AK6 (Kontrolle): spätere Majors (v10, v8.1.0) bleiben grün – Major-Vergleich, kein Textvergleich"
+node20_action_refs_43 "$TMP_43/gibt-es-nicht.yml" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): unlesbarer Workflow → Guard rot"
+node20_action_refs_43 "$TMP_43" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): Verzeichnis statt Workflow-Datei → Guard rot"
+node20_action_refs_43 >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): keine Eingabe → Guard rot"
+rm -rf "$TMP_43"
+
+# ─── Factory-Issue #76: Status-Checkboxen der Task-Datei – Zuständigkeit und Merge-Gate ────────────────────────
+# Vorfall: PRs liefen mit offenen Status-Haken durch, weil kein Skill-Text den Haken zuwies und kein Gate ihn prüfte;
+# der PR-Shepherd notierte „Merge freigegeben", bevor der Merge angefordert und nachgewiesen war.
+echo ""
+echo "Factory-Issue #76: Status-Checkboxen – Zuständigkeit in den Skills, Gate vor dem Merge:"
+GATE_76="$CHECKS_DIR/task-checkboxes-check.sh"
+TMP_76="$(mktemp -d)"
+mkdir -p "$TMP_76/tasks"
+# gate_76 <gate> <branch> – Gate-Lauf gegen das Temp-Repo; Ausgabe stdout, Exit = Gate-Exit
+gate_76() { FACTORY_DIR="$TMP_76" PR_HEAD_REF="$2" bash "$1" 2>&1; }
+printf '%s\n' '# Task 76' '## Status' '- [x] In Bearbeitung' '- [x] Fertig / PR erstellt' > "$TMP_76/tasks/task-76-fertig.md"
+gate_76 "$GATE_76" fix/76-fertig >/dev/null
+assert_exit 0 "$?" "#76 AK2: alle Haken gesetzt → Gate grün"
+printf '%s\n' '# Task 77' '## Status' '- [x] In Bearbeitung' '- [ ] Review bestanden' > "$TMP_76/tasks/task-77-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/77-offen)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2/AK3: offene Checkbox → Gate rot"
+assert_contains_286 "$out_76" 'task-77-offen.md' "#76 AK2: Meldung nennt die Task-Datei"
+assert_contains_286 "$out_76" 'Review bestanden' "#76 AK2: Meldung nennt den offenen Haken"
+printf '%s\n' '# Task 78' '## Akzeptanzkriterien' '- [x] AK1' '  - [ ] Unterpunkt' > "$TMP_76/tasks/task-78-eingerueckt.md"
+gate_76 "$GATE_76" feature/78-eingerueckt >/dev/null
+assert_exit 1 "$?" "#76 AK2: eingerückte offene Checkbox → Gate rot"
+printf '%s\n' '# Task 80' '* [x] erledigt' '* [ ] Stern-Liste offen' > "$TMP_76/tasks/task-80-stern.md"
+gate_76 "$GATE_76" fix/80-stern >/dev/null
+assert_exit 1 "$?" "#76 AK2: offene Checkbox in einer *-Liste → Gate rot"
+printf '%s\n' '# Task 7' '- [x] erledigt' > "$TMP_76/tasks/task-7-andere.md"
+gate_76 "$GATE_76" fix/7-andere >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch 7 prüft nur task-7-*.md, nicht task-76/77/78 (Präfix-Kollision)"
+gate_76 "$GATE_76" chore/factory-update >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch ohne Task-ID (Update-PR) → grün, nichts zu prüfen"
+gate_76 "$GATE_76" fix/99-ohne-datei >/dev/null
+assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfen"
+# Fail-closed (AK2): eine nicht lesbare Task-Datei (hier ein ins Leere zeigender Link – auch als root unlesbar) ist rot
+ln -s "$TMP_76/gibt-es-nicht.md" "$TMP_76/tasks/task-79-unlesbar.md"
+out_76="$(gate_76 "$GATE_76" fix/79-unlesbar)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2 (fail-closed): unlesbare Task-Datei → Gate rot, nicht 'ohne offene Checkbox'"
+assert_contains_286 "$out_76" 'nicht lesbar: tasks/task-79-unlesbar.md' "#76 AK2 (fail-closed): Meldung nennt die unlesbare Datei als Grund"
+printf '%s\n' '# Task 81' '- [X] groß abgehakt' '* [X] Stern groß abgehakt' > "$TMP_76/tasks/task-81-gross.md"
+gate_76 "$GATE_76" fix/81-gross >/dev/null
+assert_exit 0 "$?" "#76 AK2: '- [X]' mit Großbuchstabe gilt als gesetzt → Gate grün (GitHub rendert ihn als abgehakt)"
+# Mehrere Task-Dateien zur selben ID: jede wird geprüft, nicht nur die erste (Glob-Reihenfolge a vor b)
+printf '%s\n' '# Task 82' '- [x] erledigt' > "$TMP_76/tasks/task-82-a-fertig.md"
+printf '%s\n' '# Task 82' '- [ ] Zweitdatei offen' > "$TMP_76/tasks/task-82-b-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/82-zwei)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2: zwei Task-Dateien zur ID, nur die zweite offen → Gate rot"
+assert_contains_286 "$out_76" 'task-82-b-offen.md' "#76 AK2: Meldung nennt die offene Zweitdatei"
+# Branch-Quelle: PR_HEAD_REF vor dem Git-Branch (in CI ist HEAD detached bzw. der Merge-Commit), lokal der Git-Branch
+PREC_76="$TMP_76/prec"; mkdir -p "$PREC_76/tasks"; cp "$TMP_76/tasks/task-77-offen.md" "$PREC_76/tasks/"
+git init -q -b chore/factory-update "$PREC_76" && git -C "$PREC_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+FACTORY_DIR="$PREC_76" PR_HEAD_REF=fix/77-offen bash "$GATE_76" >/dev/null 2>&1
+assert_exit 1 "$?" "#76 AK2: PR_HEAD_REF hat Vorrang vor dem Git-Branch (Git: chore/factory-update ohne Task-ID, PR: fix/77-offen → rot)"
+git -C "$PREC_76" checkout -q -b fix/77-offen
+(unset PR_HEAD_REF; FACTORY_DIR="$PREC_76" bash "$GATE_76" >/dev/null 2>&1)
+assert_exit 1 "$?" "#76 AK2: ohne PR_HEAD_REF gilt der Git-Branch (lokaler Lauf in /pr-shepherd, fix/77-offen → rot)"
+# Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
+PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
+MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
+L_76="$PATTERN_LINE_76" awk '$0 == ENVIRON["L_76"] { print "OPEN_CHECKBOX_PATTERN='"'"'^NIE-TREFFER$'"'"'"; next } { print }' "$GATE_76" > "$MUT_76" 2>/dev/null
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$GATE_76" 2>/dev/null)" = 1 ] && ! grep -qxF -- "$PATTERN_LINE_76" "$MUT_76"; echo $?)" \
+  "#76 AK3 (Mutation): genau die Muster-Zeile ist im Mutanten ersetzt"
+gate_76 "$MUT_76" fix/77-offen >/dev/null
+assert_exit 0 "$?" "#76 AK3 (Mutation): ohne Muster käme die offene Checkbox durch – derselbe Fall, der oben rot ist"
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$CHECKS_DIR/completion-check.sh")" = 1 ]; echo $?)" \
+  "#76: Hinweis-Hook completion-check.sh nutzt dasselbe Checkbox-Muster wie das Gate"
+# Verdrahtung (AK2): eigener Workflow – ready_for_review startet nur das Gate, nicht die Jobs aus factory-ci.yml
+WF_76="$FACTORY_ROOT/.github/workflows/factory-task-checkboxes.yml"
+job_76="$(ci_job_block task-checkboxes "$WF_76" 2>/dev/null)"
+assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: Job task-checkboxes ruft das Gate auf"
+assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: Job reicht den Head-Branch über env durch"
+assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: Job läuft nur für Nicht-Draft-PRs"
+assert_true "$([ "$(grep -c 'github\.head_ref' <<< "$job_76")" = 1 ]; echo $?)" \
+  "#76: github.head_ref steht nur in der env-Zeile, nie inline in run: (Script-Injection über den Branch-Namen)"
+assert_contains_286 "$job_76" 'persist-credentials: false' "#76: Gate-Job checkt ohne persistierte Git-Credentials aus (braucht kein Token)"
+on_76="$(awk '/^on:/{f=1; next} /^[a-z]/{f=0} f' "$WF_76" 2>/dev/null)"
+assert_contains_286 "$on_76" 'pull_request:' "#76 AK2: Workflow läuft auf pull_request"
+assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' <<< "$on_76"; echo $?)" \
+  "#76 AK2: pull_request-Trigger des Gate-Workflows enthält ready_for_review"
+assert_absent "$(cat "$CI_FILE")" 'ready_for_review' "#76: factory-ci.yml bleibt ohne ready_for_review (kein zweiter Lauf aller Factory-Jobs)"
+# Zuständigkeit (AK1): jeder Status-Haken der Vorlage aus start-work.sh steht beim zuständigen Skill
+STATUS_76="$(awk '/^## Status$/{f=1; next} f && /^- \[ \] /{sub(/^- \[ \] /, ""); print; next} f && /^$/{exit}' "$FACTORY_ROOT/scripts/start-work.sh")"
+owner_76=(
+  "In Bearbeitung|implement.md"
+  "Review bestanden|review.md"
+  "Tests vollständig|test.md"
+  "Security-Review bestanden|security-review.md"
+  "Refactoring abgeschlossen|refactor.md"
+  "Codify ausgeführt|codify.md"
+  "Fertig / PR erstellt|pr-shepherd.md"
+)
+assert_true "$([ "$(grep -c . <<< "$STATUS_76")" = "${#owner_76[@]}" ]; echo $?)" \
+  "#76 AK1 Vorbedingung: Vorlage und Zuständigkeitstabelle haben gleich viele Status-Haken (${#owner_76[@]})"
+while IFS= read -r status_76; do
+  [ -n "$status_76" ] || continue
+  skill_76=""
+  for pair_76 in "${owner_76[@]}"; do [ "${pair_76%%|*}" = "$status_76" ] && skill_76="${pair_76#*|}"; done
+  assert_true "$([ -n "$skill_76" ]; echo $?)" "#76 AK1: Status-Haken '$status_76' hat einen zuständigen Skill in der Tabelle"
+  [ -n "$skill_76" ] || continue
+  assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/$skill_76")" "\`$status_76\`" \
+    "#76 AK1: $skill_76 benennt den Status-Haken \`$status_76\`"
+done <<< "$STATUS_76"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/requirements.md")" '`- [ ] GIVEN ... WHEN ... THEN ...`' \
+  "#76: requirements.md lässt die Vorlagen-Zeile der Akzeptanzkriterien ersetzen"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" '`In Bearbeitung`' "#76 AK1: bug-fix.md (ersetzt /implement) benennt \`In Bearbeitung\`"
+assert_absent "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" 'übrige Checkboxen abhaken' \
+  "#76 AK1: bug-fix.md lässt nicht pauschal alle übrigen Haken setzen (nur Akzeptanzkriterien)"
+# AK4: Schritt 6 in der richtigen Reihenfolge – Haken → Gate → Commit → Draft auflösen → auf Gate-Lauf warten → Merge → Nachweis
+SHEP_76="$FACTORY_ROOT/.claude/commands/pr-shepherd.md"
+assert_absent "$(flat_286 "$SHEP_76")" 'Merge freigegeben – alle Gates grün' "#76 AK4: pr-shepherd.md schreibt keine Notiz 'Merge freigegeben' vor dem Merge"
+order_76=(
+  'Status-Haken `Fertig / PR erstellt` setzen'
+  'bash scripts/checks/task-checkboxes-check.sh ||'
+  'docs: pr-shepherd-Abschlussnotiz'
+  'gh pr ready'
+  'bash scripts/checks/pr-check-wait.sh task-checkboxes'
+  'gh pr merge --auto --squash'
+  'bash scripts/checks/final-state-check.sh'
+  'INCOMPLETE_OUTCOME "Endzustand nicht erreicht'
+)
+# Jeder Anker genau einmal in der Datei (sonst wäre die Reihenfolge nicht eindeutig, z. B. `gh pr ready` zurück in 5b),
+# dann streng aufsteigende Zeilennummern.
+prev_76=0
+for step_76 in "${order_76[@]}"; do
+  count_76="$(grep -cF -- "$step_76" "$SHEP_76")"
+  at_76="$(grep -nF -- "$step_76" "$SHEP_76" | head -1 | cut -d: -f1)"
+  assert_true "$([ "$count_76" = 1 ] && [ -n "$at_76" ] && [ "$at_76" -gt "$prev_76" ]; echo $?)" \
+    "#76 AK4: Schritt 6 – '$step_76' kommt genau einmal vor und steht nach dem vorigen Schritt (Anzahl $count_76)"
+  prev_76="${at_76:-0}"
+done
+assert_absent "$(cat "$SHEP_76")" 'autoMergeRequest' "#76: pr-shepherd.md baut die Endzustands-Prüfung nicht nach (eine Definition in verify-final-state.sh)"
+# gh-Stub für die beiden Helfer: gibt FAKE_GH_OUT aus (hermetisch, kein echtes gh/Netz)
+STUB_76="$TMP_76/stub"; mkdir -p "$STUB_76"
+printf '%s\n' '#!/usr/bin/env bash' 'printf "%b\n" "${FAKE_GH_OUT:-}"' > "$STUB_76/gh"; chmod +x "$STUB_76/gh"
+# final-state-check.sh: Repo mit origin und gepushtem Branch, PR-Zustand aus dem Stub (isDraft, state, autoMerge als TSV)
+REPO_76="$TMP_76/repo"; ORIGIN_76="$TMP_76/origin.git"
+git init -q --bare "$ORIGIN_76"
+git init -q -b fix/76-x "$REPO_76" && git -C "$REPO_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$REPO_76" remote add origin "$ORIGIN_76" && git -C "$REPO_76" push -q origin fix/76-x 2>/dev/null
+# final_76 <skript> <tsv> – Wrapper im Test-Repo mit gh-Stub; Ausgabe stdout, Exit = Wrapper-Exit
+final_76() { (cd "$REPO_76" && PATH="$STUB_76:$PATH" FAKE_GH_OUT="$2" bash "$1"); }
+FINAL_76="$CHECKS_DIR/final-state-check.sh"
+out_76="$(final_76 "$FINAL_76" 'true\tOPEN\tfalse')"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK4: final-state-check.sh – PR noch Draft → rot"
+assert_contains_286 "$out_76" 'PR noch Draft' "#76 AK4: final-state-check.sh meldet den PR-Grund (PR-Invarianten sind eingeschaltet)"
+final_76 "$FINAL_76" 'false\tOPEN\ttrue' >/dev/null
+assert_exit 0 "$?" "#76 AK4: final-state-check.sh – nicht Draft, Auto-Merge scharf → grün"
+final_76 "$FINAL_76" 'false\tOPEN\tfalse' >/dev/null
+assert_exit 1 "$?" "#76 AK4: final-state-check.sh – weder gemergt noch Auto-Merge → rot"
+# Mutation: ohne PR-Invarianten (pr_shepherd=false) käme der Draft-PR durch – derselbe Fall, der oben rot ist
+MUTROOT_76="$TMP_76/mut"; mkdir -p "$MUTROOT_76/scripts/checks" "$MUTROOT_76/scripts/lib"
+cp "$SCRIPTS_DIR/lib/verify-final-state.sh" "$MUTROOT_76/scripts/lib/"
+sed 's/verify_final_state "\$branch" true "\$PWD"/verify_final_state "$branch" false "$PWD"/' "$FINAL_76" > "$MUTROOT_76/scripts/checks/final-state-check.sh"
+assert_true "$(! cmp -s "$FINAL_76" "$MUTROOT_76/scripts/checks/final-state-check.sh"; echo $?)" "#76 AK4 (Mutation): der Mutant ist verändert (Voraussetzung)"
+final_76 "$MUTROOT_76/scripts/checks/final-state-check.sh" 'true\tOPEN\tfalse' >/dev/null
+assert_exit 0 "$?" "#76 AK4 (Mutation): mit pr_shepherd=false wäre der Draft-PR grün – der Wrapper muss true übergeben"
+# Exit 2: ohne Lib fail-closed, der Grund steht auf stdout (dort liest ihn /pr-shepherd 6.6 für den Interrupt)
+NOLIB_76="$TMP_76/nolib/scripts/checks"; mkdir -p "$NOLIB_76"; cp "$FINAL_76" "$NOLIB_76/"
+out_76="$(final_76 "$NOLIB_76/final-state-check.sh" '' 2>/dev/null)"; rc_76=$?
+assert_exit 2 "$rc_76" "#76: final-state-check.sh ohne Lib → Exit 2 (fail-closed)"
+assert_contains_286 "$out_76" 'nicht ladbar' "#76: final-state-check.sh nennt den Lib-Fehler auf stdout"
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Eigener gh-Stub, der den -q-Ausdruck des
+# Skripts mit jq auf eine JSON-Fixture je Aufruf anwendet (Namensfilter wirkt echt), und ein sleep-Stub, der protokolliert.
+WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
+WSTUB_76="$TMP_76/wait-stub"; mkdir -p "$WSTUB_76"
+cat > "$WSTUB_76/gh" <<'EOF'
+#!/usr/bin/env bash
+# n-ter Aufruf liest $FAKE_CHECKS/<n>.json (danach last.json) und wendet den -q-Ausdruck des Aufrufers mit jq an
+q=''; while [ $# -gt 0 ]; do [ "$1" = -q ] && { q="$2"; shift; }; shift; done
+n=$(( $(cat "$FAKE_CHECKS/calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_CHECKS/calls"
+f="$FAKE_CHECKS/$n.json"; [ -f "$f" ] || f="$FAKE_CHECKS/last.json"
+jq -r "$q" "$f"
+EOF
+printf '%s\n' '#!/usr/bin/env bash' 'echo "$1" >> "$FAKE_CHECKS/sleeps"' > "$WSTUB_76/sleep"
+chmod +x "$WSTUB_76/gh" "$WSTUB_76/sleep"
+# wait_76 <json je gh-Aufruf …> – task-checkboxes mit 3 Versuchen, Intervall 7 (gestubbt); Protokoll in $FAKE_CHECKS_76
+wait_76() {
+  local i=0 fixture
+  FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+  for fixture in "$@"; do i=$((i + 1)); printf '%s\n' "$fixture" > "$FAKE_CHECKS_76/$i.json"; done
+  cp "$FAKE_CHECKS_76/$i.json" "$FAKE_CHECKS_76/last.json"
+  PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=3 FACTORY_CHECK_WAIT_INTERVAL=7 \
+    bash "$WAIT_76" task-checkboxes >/dev/null 2>&1
+}
+wait_76 '[{"name":"lint","bucket":"skipping"},{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fremder Check bestanden, task-checkboxes nur übersprungen → rot (Namensfilter)"
+wait_76 '[{"name":"task-checkboxes","bucket":"skipping"}]' '[{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – erst übersprungen (Zeitfenster nach gh pr ready), dann bestanden → grün"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null)" = 7 ]; echo $?)" "#76: pr-check-wait.sh wartet zwischen zwei Versuchen genau einmal FACTORY_CHECK_WAIT_INTERVAL"
+wait_76 '[]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/calls")" = 3 ] && [ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null | wc -l)" -eq 2 ]; echo $?)" "#76: pr-check-wait.sh fragt FACTORY_CHECK_WAIT_TRIES-mal, ohne Warten nach dem letzten Versuch"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fail"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
+wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
+FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+printf '%s\n' '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]' > "$FAKE_CHECKS_76/last.json"
+PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=1 bash "$WAIT_76" lint >/dev/null 2>&1
+assert_exit 0 "$?" "#76: pr-check-wait.sh filtert nach dem übergebenen Check-Namen (kein fest verdrahteter Name)"
+PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
+FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
+rm -rf "$TMP_76"
+
+# ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
+# Unter FACTORY_STAGE=3 beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline läuft am
+# offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die Regel
+# tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
+echo ""
+echo "Stage-3-Regel in den Pipeline-Skills (#81):"
+
+STAGE3_ANCHOR_81='Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
+
+# pipeline_skills_81 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate.
+# Jede Aufrufform zählt (`if run_skill "x"`, `… || run_skill "x"`), nicht nur der Zeilenanfang; Kommentarzeilen nicht.
+pipeline_skills_81() {
+  grep -vE '^[[:space:]]*#' "$1" 2>/dev/null | grep -oE 'run_skill "[a-z][a-z-]*"' | sed -E 's/^run_skill "(.*)"$/\1/' | sort -u
+}
+
+# stage3_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
+# neuem Listenpunkt oder Überschrift). Nur in diesem Block zählen Interrupt-Skript, ADR- und Vorfall-Verweis.
+stage3_rule_block_81() {
+  awk -v anchor="$STAGE3_ANCHOR_81" '
+    index($0, anchor) { in_block = 1; print; next }
+    in_block && /^[[:space:]]+[^[:space:]]/ && !/^[[:space:]]*- / { print; next }
+    { in_block = 0 }' "$1"
+}
+
+# stage3_guard_81 <run-pipeline.sh> <commands-verzeichnis> – meldet je Skill ohne vollständige Regel eine Zeile
+# `<skill>: <grund>`; Exit 1 bei Fund oder leerer Skill-Liste (fail-closed), sonst 0.
+stage3_guard_81() {
+  local skills skill file block rc=0
+  skills="$(pipeline_skills_81 "$1")"
+  if [ -z "$skills" ]; then
+    echo "keine run_skill-Aufrufe in $1 gefunden (fail-closed)"
+    return 1
+  fi
+  for skill in $skills; do
+    file="$2/$skill.md"
+    if [ ! -f "$file" ]; then echo "$skill: Command-Datei fehlt"; rc=1; continue; fi
+    block="$(stage3_rule_block_81 "$file")"
+    if [ -z "$block" ]; then echo "$skill: Stage-3-Regel fehlt"; rc=1; continue; fi
+    grep_in "$block" -qF 'scripts/raise-interrupt.sh' || { echo "$skill: Stage-3-Regel ohne scripts/raise-interrupt.sh"; rc=1; }
+    grep_in "$block" -qF 'ADR-004' || { echo "$skill: Stage-3-Regel ohne Verweis auf ADR-004"; rc=1; }
+    # qualifiziert: ein unqualifiziertes #81 meint im adoptierenden Projekt dessen eigenes Issue
+    grep_in "$block" -qE 'nothra/dev-factory#81([^0-9]|$)|nothra/tch-gastro-services#212([^0-9]|$)' \
+      || { echo "$skill: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)"; rc=1; }
+    # INCOMPLETE_OUTCOME heißt „realer Endzustand stimmt nicht" (ADR-040) – kein Typ für offene Punkte
+    ! grep_in "$block" -qF 'INCOMPLETE_OUTCOME' \
+      || { echo "$skill: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)"; rc=1; }
+  done
+  return "$rc"
+}
+
+# fresh_mutation_copy_81 – frische Kopie der Live-Commands nach $TMP_81/mut; jede Mutation startet davon,
+# damit keine vorherige Mutation mitwirkt.
+fresh_mutation_copy_81() {
+  rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+}
+
+# Bewusst kein „PIPELINE" im Variablennamen: der #264-Drift-Guard liest `x="$(f "$…PIPELINE…"` als Aufruf von
+# run-pipeline.sh ohne env -u (Fehlalarm) – hier wird die Datei nur gelesen, nie ausgeführt.
+ORCHESTRATOR_81="$FACTORY_ROOT/scripts/run-pipeline.sh"
+COMMANDS_81="$FACTORY_ROOT/.claude/commands"
+TMP_81="$(mktemp -d)"
+
+# AK1–AK4: der Guard auf dem echten Stand
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
+assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Stage-3-Regel${guard_out_81:+ – $guard_out_81}"
+skills_81="$(pipeline_skills_81 "$ORCHESTRATOR_81")"
+for skill_81 in implement review test refactor security-review codify pr-shepherd; do
+  assert_true "$(grep_in "$skills_81" -qxF "$skill_81"; echo $?)" "#81: Skill-Liste aus run-pipeline.sh enthält /$skill_81"
+done
+
+# AK2: implement.md behält den ADR-Sonderfall neben der allgemeinen Regel (geflacht: Zeilenumbrüche egal)
+implement_flat_81="$(flat_286 "$COMMANDS_81/implement.md")"
+assert_contains_286 "$implement_flat_81" 'Sonderfall Stage 3' "#81: implement.md behält den Abschnitt „Sonderfall Stage 3\""
+assert_contains_286 "$implement_flat_81" 'raise-interrupt.sh $ARGUMENTS ADR' \
+  "#81: implement.md behält den ADR-Interrupt (raise-interrupt.sh \$ARGUMENTS ADR)"
+# AK3: pr-shepherd.md behält Grund und Vorfall der bestehenden Regel
+assert_contains_286 "$(flat_286 "$COMMANDS_81/pr-shepherd.md")" 'endet sonst als stiller Exit 0 mit ungemergtem PR' \
+  "#81: pr-shepherd.md behält die bestehende Regel unverändert (stiller Exit 0, #212)"
+
+# AK4: Extraktion – jede Aufrufform und Einrückung, keine Funktionsdefinition, keine Kommentarzeile, ohne Duplikate
+printf '%s\n' '# in run_skill() erwähnt' '# run_skill "kommentar" "$TASK_ID"' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' \
+  '  run_skill "beta" "$TASK_ID"' 'if run_skill "gamma" "$TASK_ID"; then' '  true || run_skill "delta" "$TASK_ID"' \
+  'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
+assert_true "$([ "$(pipeline_skills_81 "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
+  "#81: Skill-Liste = genau die run_skill-Aufrufe (auch if/||, eingerückt, dedupliziert, ohne Definition/Kommentar)"
+# AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
+mkdir -p "$TMP_81/new"
+cp "$COMMANDS_81"/*.md "$TMP_81/new/"
+{ cat "$ORCHESTRATOR_81"; echo 'run_skill "neu-ohne-regel" "$TASK_ID"'; } > "$TMP_81/pipeline-neu.sh"
+printf '%s\n' '# /neu-ohne-regel' '' 'Bei Unklarheit frage den Menschen nach.' > "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Stage-3-Regel fehlt'; echo $?)" \
+  "#81: neu aufgerufener Skill ohne Regel (nur „frage nach\") → Guard rot mit Skill-Namen"
+rm -f "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Command-Datei fehlt'; echo $?)" \
+  "#81: aufgerufener Skill ohne Command-Datei → Guard rot mit Skill-Namen"
+
+# AK5: Mutationsbeleg – Regel aus genau einem Skill entfernt → rot mit genau diesem Skill, für jeden Pipeline-Skill
+for skill_81 in $skills_81; do
+  fresh_mutation_copy_81
+  grep -vF "$STAGE3_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
+  guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+  assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Stage-3-Regel fehlt" ]; echo $?)" \
+    "#81: Mutation – Regel aus /$skill_81 entfernt → Guard rot und nennt nur $skill_81"
+done
+# AK7 + Blockgrenze: ADR-004 nur außerhalb des Regel-Punkts (implement.md nennt ADR-004 auch anderswo) → rot
+fresh_mutation_copy_81
+stage3_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
+grep -vxFf "$TMP_81/block-implement" "$COMMANDS_81/implement.md" > "$TMP_81/mut/implement.md"
+sed 's/ADR-004/ADR-000/g' "$TMP_81/block-implement" >> "$TMP_81/mut/implement.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Stage-3-Regel ohne Verweis auf ADR-004' \
+    && grep -qF 'ADR-004' "$TMP_81/mut/implement.md"; echo $?)" \
+  "#81: ADR-004 nur außerhalb des Regel-Punkts → Guard rot (Verweis muss in der Regel stehen)"
+# AK7: Vorfall-Verweis fehlt im Regel-Punkt → rot (frische Kopie: die implement-Mutation darf nicht mitwirken)
+fresh_mutation_copy_81
+sed -E 's,nothra/dev-factory#81|nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+  "#81: Regel ohne Vorfall-Verweis → Guard rot und nennt nur test"
+# AK7: nur unqualifiziertes #81 (meint im adoptierenden Projekt dessen Issue) → rot
+fresh_mutation_copy_81
+sed -E 's,nothra/dev-factory#81,#81,g; s,nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+  "#81: Regel nur mit unqualifiziertem #81 → Guard rot"
+# INCOMPLETE_OUTCOME als Rückfrage-Typ im Regel-Punkt → rot (Typ bedeutet „Endzustand stimmt nicht", ADR-040)
+fresh_mutation_copy_81
+sed 's/(ADR-004)/(ADR-004, Typ INCOMPLETE_OUTCOME)/' "$COMMANDS_81/refactor.md" > "$TMP_81/mut/refactor.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'refactor: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)' ]; echo $?)" \
+  "#81: Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ → Guard rot"
+
+# AK6: leere Skill-Liste (Aufrufmuster geändert) bzw. fehlende Pipeline-Datei → rot, nicht grün
+sed 's/run_skill "/run_step "/' "$ORCHESTRATOR_81" > "$TMP_81/pipeline-leer.sh"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-leer.sh" "$COMMANDS_81")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qF 'fail-closed'; echo $?)" \
+  "#81: keine run_skill-Aufrufe ermittelbar → Guard rot (fail-closed)"
+stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
+assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
+rm -rf "$TMP_81"
 
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler

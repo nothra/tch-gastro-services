@@ -369,6 +369,9 @@ preflight_checks() {
     exit 1
   fi
 
+  # Projekt-Preflight (Factory-ADR-067): nur warnend, nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt
+  run_project_checks_warn "$FACTORY_DIR/scripts/project/checks/preflight.d"
+
   # 4. Stale Interrupt-Sentinel aus einem früheren Lauf entfernen
   #    (sonst würde der erste Schritt sofort wieder stoppen, siehe ADR-004)
   local sentinel="$FACTORY_DIR/tasks/INTERRUPT-${TASK_ID}.md"
@@ -602,7 +605,8 @@ count_section_items() {
 pipeline_summary() {
   local task_id="$1"
   local review_iter="$2"
-  local task_file="$FACTORY_DIR/tasks/task-${task_id}.md"
+  # Dieselbe Datei wie beim Pipeline-Start (tasks/task-<id>-<slug>.md, ADR-013) – nicht neu aufgelöst.
+  local task_file="$TASK_FILE"
   local codify_file="$FACTORY_DIR/tasks/codify-${task_id}.md"
   # Report-Pfade über den geteilten Helper (nothra/tch-gastro-services#310 AK9): die Skill→Datei-Zuordnung steht
   # ausschließlich in scripts/lib/report-verdict.sh, damit Guard, Frische-Prüfung und
@@ -859,5 +863,6 @@ if [ "${PR_SHEPHERD:-false}" = "true" ]; then
   echo "PR Shepherd wurde ausgeführt – PR sollte merge-ready oder bereits gemergt sein."
 else
   echo "Nächster Schritt: Pull Request erstellen (oder PR_SHEPHERD=true neu starten)"
+  echo "Vor dem Merge: 'Fertig / PR erstellt' in der Task-Datei setzen und pushen – das Merge-Gate task-checkboxes prüft jede offene Checkbox."
 fi
 echo ""

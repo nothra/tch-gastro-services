@@ -272,6 +272,27 @@
 - **Fix:** im `jq`-Gate von `lock_require_inputs` `(.path | test("[\\n\\r]") | not)` ergänzen, dazu ein Test mit Zeilenumbruch-Pfad (Exit 2). Etwa vier Zeilen.
 - **Herkunft:** `/review` (Iteration 1, Runde 1) und `/security-review` zu Task 22, PR #25.
 
+### Erfolgszeile des Tabellenmodus lässt eine Null-Zählung leer
+
+- **Wo:** `scripts/checks/ownership-check.sh:236` (`… " Dateien (factory: " nf ", project: " np ")"` im awk-`END`), verifiziert am 2026-11-25.
+- **Was:** `nf`/`np` sind nur gesetzt, wenn mindestens eine Datei auf die Seite fällt. Sonst druckt awk den leeren String: `2 Dateien (factory: 2, project: )`. Der Lock-Modus gibt `0` aus. Das betrifft nur die Ausgabe, Exit-Code und `--list` bleiben richtig.
+- **Fix:** im awk `nf + 0` und `np + 0` ausgeben, dazu ein Test mit einer leeren Seite. Etwa drei Zeilen.
+- **Herkunft:** `/implement` zu Task 63 (Spec AK8: Ausgabe sonst unverändert, daher nicht im Fix).
+
+### Steuerzeichen aus Pfaden erreichen ungefiltert die `✗`-Meldungen
+
+- **Wo:** `scripts/checks/ownership-check.sh:224`, `:226` (Tabellenmodus) und `:121` (Lock-Modus), verifiziert am 2026-11-26.
+- **Was:** Seit `ls-files -z` (Task 63) quotet git Steuerzeichen nicht mehr. CR und ANSI-Escapes aus einem Dateinamen landen roh in Terminal, pre-push-Ausgabe und CI-Log. Ein präparierter Pfad kann damit seine eigene `✗`-Zeile optisch mit einer falschen Erfolgszeile überschreiben. Exit-Code und CI-Status bleiben richtig, die Wirkung ist kosmetisch.
+- **Fix:** nur in den Meldezeilen (nicht in `--list`) Steuerzeichen maskieren, z. B. in awk `shown = file; gsub(/[[:cntrl:]]/, "?", shown)`, analog in `lock_report_class`. Dazu ein Test mit ESC-Pfad. Etwa acht Zeilen.
+- **Herkunft:** `/security-review` zu Task 63 (statisch, nicht praktisch verifiziert).
+
+### Release-Manifest liest Pfade ohne `-z`
+
+- **Wo:** `scripts/factory-release-manifest.sh:37` (`git ls-tree -r --name-only` ohne `-z`), verifiziert am 2026-11-26.
+- **Was:** Pfade mit `"`, `\` oder Steuerzeichen kommen gequotet in `OWNERSHIP_FILE_LIST` an. `ownership-check.sh --list` meldet sie als nicht zugeordnet, und der Release bricht ab. Das ist fail-closed, aber ein solcher Pfad ist so nicht auslieferbar.
+- **Fix:** `ls-tree -r -z --name-only` mit derselben Zeilenumbruch-Prüfung wie `load_git_tracked_files`, dann NUL → `\n`. Dazu ein Test mit `"`-Pfad. Etwa sechs Zeilen.
+- **Herkunft:** `/security-review` zu Task 63 (Spec 63: `OWNERSHIP_FILE_LIST` nicht inbegriffen).
+
 ### ADR-063 D9 nennt `commands.test` = `run-tests.sh`, Stand überholt
 
 - **Wo:** `docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:181` (`commands.test` = `run-tests.sh`), verifiziert am 2026-11-10.
@@ -306,3 +327,80 @@
 - **Was:** Absolute Pfade und `..`-Segmente werden abgelehnt, eine committete Datei `x.md -> /etc/hosts` mit `@x.md` aber mitgezählt; ihre Zeilen- und (seit Task 44) Bytezahl erscheint in der Beitragsliste. Nur Größe, nie Inhalt, und nur mit Schreibrecht aufs Repo – kein ausnutzbares Risiko.
 - **Fix:** In der Schleife vor dem Lesen `[ -L "$rel" ]` → `referenzierte Datei ist ein Symlink: $rel (fail-closed)`, `failed=1; continue`; dazu ein Test mit Symlink-Fixture. Etwa sechs Zeilen.
 - **Herkunft:** `/security-review` zu Task 44 (Hinweis, Out-of-Scope – Prüfung stammt aus nothra/tch-gastro-services#319).
+
+### Fetch-Container kann Bundle und Log beliebig aufblähen
+
+- **Wo:** `scripts/factory-update.sh:227` (`require_single_bundle` prüft Art, nicht Größe) und `.github/workflows/factory-update.yml:101` (Upload ohne Größengrenze), verifiziert am 2026-11-20.
+- **Was:** Ein feindliches Release kann `/out/update.bundle` sehr groß (auch sparse) schreiben oder stdout fluten. Folge ist nur ein DoS des eigenen Laufs (Platte, Artefakt-Kontingent mit `retention-days: 1`), kein Weg zum Token.
+- **Fix:** In `require_single_bundle` eine Obergrenze (z. B. `[ "$(stat -c %s …)" -le <MiB> ]`) und `docker run --stop-timeout`/Job-`timeout-minutes` prüfen; dazu ein Test mit zu großer Datei. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 41 (Hinweis, Out-of-Scope, kein Sicherheitsrisiko).
+
+### Passwortloses `sudo` nur für `iptables` ist keine Sicherheitsgrenze
+
+- **Wo:** `docs/factory/OPERATING.md:201` („passwortloses `sudo` und `iptables`“), verifiziert am 2026-11-22.
+- **Was:** Wer auf einem selbst gehosteten Runner `sudo` per sudoers auf `iptables` beschränkt, gewinnt keine Grenze: `iptables --modprobe=<programm>` führt ein beliebiges Programm als root aus. Am Risiko ändert das nichts, denn die Runner-UID ist mit Docker-Zugriff ohnehin root-äquivalent. Die Lücke liegt nur in der Doku, die falsche Sicherheit nahelegen kann.
+- **Fix:** In §0.6 einen Satz ergänzen: Die sudoers-Einschränkung auf `iptables` ist root-äquivalent und keine Sicherheitsgrenze. Etwa eine Zeile.
+- **Herkunft:** `/security-review` zu Task 66 (Hinweis, Out-of-Scope, kein zusätzliches Risiko).
+
+### Produktiv-Skripte prüfen kurze Werte per `printf | grep -q`
+
+- **Wo:** `scripts/factory-sync.sh:374`, `scripts/install-yq.sh:97`, `scripts/lib/factory-lock.sh:111`, `scripts/factory-release-check.sh:28`, `scripts/factory-update.sh:150`, `:497`, `:498`, `scripts/checks/check.sh:53`, `:58`, `scripts/checks/branch-name-check.sh:27`, `scripts/checks/git-context-check.sh:36`, `scripts/metrics.sh:59`, verifiziert am 2026-11-22.
+- **Was:** Dasselbe Muster wie in Factory-Issue #61 (SIGPIPE-Race unter `pipefail`), aber jeweils gegen einen kurzen Wert (Tag, SHA, Slug, Tool-Input-Zeile, Task-ID-Liste), den `printf`/`echo` in einem Schreibvorgang übergibt – das Race ist dort praktisch nicht auslösbar. Der Guard `pipe_grep_q_lines` gilt nur für die Test-Suiten und seit Factory-Issue #70 zusätzlich für `scripts/checks/pre-commit.sh`.
+- **Fix:** Beim nächsten Anfassen der Datei die Zeile auf Here-String umstellen (`grep -qE … <<< "$wert"`). Je Stelle eine Zeile.
+- **Herkunft:** `/implement` zu Task 61 (Spec „Nicht inbegriffen“).
+
+### Produktiv-Skripte prüfen Kommando-Ausgaben per Pipe in `grep -q`
+
+- **Wo:** `scripts/factory-update.sh:77` (`env | grep -qE`) und `scripts/start-work.sh:310` (`git worktree list --porcelain | grep -qxF`), verifiziert am 2026-11-24.
+- **Was:** Dieselbe SIGPIPE-Klasse wie in `pre-commit.sh` (Factory-Issue #70): endet `grep -q` vor dem Produzenten, meldet die Pipeline unter `pipefail` ≠ 0 trotz Treffer. Die Produzenten liefern hier nur wenige Zeilen, und keine der Stellen ist ein Sicherheits-Gate – praktisch nicht auslösbar.
+- **Fix:** Ausgabe in eine Variable lesen und per Here-String prüfen (`grep -qE … <<< "$(env)"` bzw. `<<< "$worktrees"`). Je Stelle eine bis zwei Zeilen.
+- **Herkunft:** `/implement` zu Task 70 (Spec „Nicht inbegriffen“).
+
+### `run-pipeline.sh` prüft die Task-ID nicht auf Ziffern
+
+- **Wo:** `scripts/run-pipeline.sh:74` (`*) TASK_ID="$arg"`) und `:84` (`find … -name "task-${TASK_ID}-*.md" | head -1`), verifiziert am 2026-11-26.
+- **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell, `factory-poll.sh` übergibt Issue-Nummern), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
+- **Fix:** Nach der Leer-Prüfung `[[ "$TASK_ID" =~ ^[0-9]+$ ]] || { echo "Fehler: Task-ID muss numerisch sein"; exit 1; }` (Task-ID = Issue-Nummer, Factory-ADR-013) plus ein Test. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 67.
+
+### Wegwerf-Artefakte: Einzelliste führt Vorkommnisse, die in der Lesson fehlen
+
+- **Wo:** `docs/factory/lessons/INDEX.md:67` (Zeile „Debug-/Lint-Artefakte nicht durch .gitignore gedeckt") gegen `docs/factory/lessons/build-tooling.md:44` ff., verifiziert am 2026-11-29.
+- **Was:** Die INDEX-Zeile nennt das vierte Vorkommnis (nothra/tch-gastro-services#372) sowie das sechste und siebte (Factory-Task #47, Sonden in `$TMPDIR` oder mit EXIT-Trap-Selbstlöschung). In `build-tooling.md` stehen dazu keine Nachträge; die Lesson springt vom dritten zum fünften und vom fünften zum achten Vorkommnis. Die Regel aus Task #47 steht damit nur in der Einzelliste, nicht im Volltext.
+- **Fix:** Die beiden fehlenden Nachträge (nothra/tch-gastro-services#372, Factory-Task #47) aus der Herkunft rekonstruieren und in `build-tooling.md` an der passenden Stelle einfügen. Etwa zehn Zeilen.
+- **Herkunft:** `/implement` zu Task 60 (Zählung der Wegwerf-Vorkommnisse, AK2).
+
+### awk-Operand im Guard `node20_action_refs_43` ist nicht gegen `name=wert`/`-` geschützt
+
+- **Wo:** `scripts/checks/tests/lib/assert-helpers.sh:272` (`}' "$f")"` – Datei als awk-Operand), verifiziert am 2026-12-01.
+- **Was:** awk wertet einen Datei-Operanden der Form `a=b.yml` als Variablenzuweisung und `-` als stdin (POSIX). Ein solcher relativer Pfad würde nicht gelesen, der Guard bliebe grün (fail-open). Heute übergeben alle Aufrufer absolute Pfade (`FACTORY_ROOT` per `cd … && pwd`, Mutanten unter `mktemp -d`), der Auslöser ist im Repo also nicht herstellbar.
+- **Fix:** Datei per Umleitung lesen (`awk … < "$f"`, `f` bleibt per `-v` für die Ausgabe) oder den Operanden mit `./` präfixen, dazu ein Mutant mit Dateinamen `a=b.yml`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 43 (Hinweis, statisch aus der POSIX-Semantik abgeleitet).
+
+### `verify-final-state.sh` meldet bei gh-Fehler ohne origin den Push- statt des PR-Grunds
+
+- **Wo:** `scripts/lib/verify-final-state.sh:54` (Push-Prüfung vor den PR-Invarianten in `evaluate_final_state`), verifiziert am 2026-12-02.
+- **Was:** Schlägt `gh pr view` fehl und fehlt zugleich `origin/<branch>`, meldet die Lib „Push-Zustand nicht verifizierbar" statt „PR-Zustand nicht verifizierbar". Ergebnis (rot) stimmt, nur die Meldung führt auf die falsche Ursache.
+- **Fix:** bei `pr_shepherd=true` und leerem `pr_state` den PR-Grund mit ausgeben (beide Gründe verketten), dazu ein Testfall mit gh-Stub ohne Ausgabe und ohne origin. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 76, Iteration 2 (out-of-scope, bestand vor dem PR).
+
+### Interrupt-Platzhalter `"<Grund>"` in doppelten Anführungszeichen
+
+- **Wo:** `.claude/commands/review.md:116`, `.claude/commands/security-review.md:104`, `.claude/commands/implement.md:125`, `.claude/commands/test.md:65`, `.claude/commands/refactor.md:57`, `.claude/commands/codify.md:128` (Stage-3-Regel), dazu die `raise-interrupt.sh`-Aufrufe in `.claude/commands/pr-shepherd.md` (z. B. Zeile 45), verifiziert am 2026-12-04.
+- **Was:** Die Aufrufvorlage `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` setzt die vom Agenten gefüllten Texte in doppelte Anführungszeichen. Übernimmt ein Agent Fremdtext (Diff, Review-Kommentar) mit `$(…)` oder Backticks wörtlich in den Grund, wertet die Shell ihn aus. Das ist ein hypothetischer Auslöser, kein beobachteter: Agenten formulieren den Grund in der Regel selbst. `raise-interrupt.sh` selbst behandelt die Argumente sauber.
+- **Fix:** In den Vorlagen einfache Anführungszeichen verwenden (`'<Grund>'`, `'<Aktion des Menschen>'`) und den Hinweis ergänzen: „Fremdtext nur sinngemäß, nie wörtlich". Den #81-Guard bei Bedarf um die Prüfung auf `'<Grund>'` erweitern. Etwa acht Zeilen, per Patch-Workflow, weil `.claude/commands/**` gesperrt ist.
+- **Herkunft:** `/security-review` zu Task 81 (Hinweis; Muster bestand in `pr-shepherd.md`/`implement.md`, der PR verbreitet es auf vier weitere Skills).
+
+### Zeilenumbruch-Prüfung in `ownership-check.sh` ist bei scheiterndem `tr`/`wc` fail-open
+
+- **Wo:** `scripts/checks/ownership-check.sh:76` (`[ "$(LC_ALL=C tr -cd '\n' < … | wc -c)" -gt 0 ]`), verifiziert am 2026-12-04.
+- **Was:** Scheitert `tr` oder `wc`, liefert die Substitution einen Leerstring; `[ "" -gt 0 ]` endet mit Status 2 und wirkt im `if` wie „kein Zeilenumbruch" – die Prüfung ginge durch. Die Vorgängerfassung (`-n "$(… | tr '\n' x)"`) verhielt sich gleich. Praktisch ausgeschlossen, weil beide Werkzeuge auf einer gerade geschriebenen Datei arbeiten.
+- **Fix:** Zählwert erst in eine Variable lesen und auf Ziffern prüfen (`case "$n" in ''|*[!0-9\ ]*) exit 2 ;; esac`), dann vergleichen. Etwa vier Zeilen.
+- **Herkunft:** `/review` zu Task 87, Runde 1 (out-of-scope, bestand vor dem PR).
+
+### `factory-sync.sh` wandelt SIGINT/SIGTERM in `exit 130`
+
+- **Wo:** `scripts/factory-sync.sh:342` (`trap 'exit 130' INT TERM`), verifiziert am 2026-12-04.
+- **Was:** Das widerspricht `docs/factory/guidelines/bash-gotchas.md` §22: Ein Skript, das den Abbruch per Signal in einen gewöhnlichen Exit wandelt, lässt ein aufrufendes Skript nach Strg-C weiterlaufen. bash führt die EXIT-Trap bei fatalen Signalen ohnehin aus (geprüft mit bash 3.2.57 und 5.2 in Task 87), die eigene Signal-Trap ist dafür nicht nötig.
+- **Fix:** Die Signal-Trap entfernen oder nach dem Aufräumen mit `trap - INT; kill -INT $$` am Signal sterben; dazu ein Test, dass der Aufrufer abbricht. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 87, Runde 3 (out-of-scope, bestand vor dem PR).
