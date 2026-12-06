@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Teil-Task T2b des Epics #424, **T2b-3 · TCH-Einbindung** (Schnitt wie T2a, Entscheidung 2026-12-04).
@@ -20,11 +20,11 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
 ## Akzeptanzkriterien
 > Volltext in spec-441. **Nur T2b-3**; die Factory-Kriterien gehören dev-factory #91/#92.
 - [x] AK441.1 Einbindung: `factory.lock` trägt das T2b-Release, `factory-integrity` grün, keine TCH-Änderung an Factory-Dateien
-- [ ] AK441.2 Token-Recht: `FACTORY_SYNC_TOKEN` (Environment `factory-update`) hat *issues:write* auf `nothra/dev-factory` (menschlich)
+- [x] AK441.2 Token-Recht: eigenes `FACTORY_CREATE_ISSUE_TOKEN` (Environment `factory-update`) hat *issues:write* auf `nothra/dev-factory` (menschlich; Nachtrag 2026-12-06, Verdrahtung → dev-factory#103)
 - [x] AK441.3 Ende-zu-Ende echt: Probe-Fund aus TCH landet mit Herkunftsblock in dev-factory, Task-Datei verweist, Probe-Issue geschlossen (Freigabe im Chat)
 - [x] AK441.4 Fallback: gescheiterte Anlage → Abschnitt „Factory-Funde (nicht übertragen)", Exit 0, leeres stdout, nichts in Lock-Dateien
 - [x] AK441.5 Projekttexte verweisen auf die eine Zuordnungsregel; kein TCH-Text nennt Factory-Dateien als Schreibziel für Funde
-- [ ] AK441.6 Pipeline, ausgelieferte Self-Tests und App-Gates grün; Required-Check-Namen unverändert
+- [x] AK441.6 Pipeline, ausgelieferte Self-Tests und App-Gates grün; Required-Check-Namen unverändert
 - [x] F441.1 Ohne eingebundenes T2b-Release kein `/implement`, kein lokaler Nachbau
 - [x] F441.2 Factory-Datei-Änderung eines anderen PR vor dem Merge → Issue ins Factory-Repo
 - [x] F441.3 Probe-Fund mit Credential/E-Mail wird vom Seam abgelehnt
@@ -62,6 +62,18 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
   `unbekannt` statt PR-Link), AK441.4 (Fallback-Probelauf mit `gh`-Stub, Skript `scripts/probe-f8.tmp.sh`, wartet auf
   Ausführungs-Freigabe).
 
+- **AK441.2 (2026-12-06, Entscheidung Ralf):** `FACTORY_SYNC_TOKEN` hatte nur `nothra/tch-gastro-services` (Contents,
+  Pull requests, Workflows). Statt ihn auf das Factory-Repo zu erweitern (gleiche Rechte je Repo → Code-/Workflow-Schreibrecht
+  in dev-factory), legte Ralf ein eigenes Fine-grained Token an: **`FACTORY_CREATE_ISSUE_TOKEN`**, Environment-Secret
+  `factory-update`. Beleg: Rechte-Ansicht (Screenshot im Chat) – *Repository access* nur `nothra/dev-factory`,
+  *Permissions* Metadata read + Issues read/write, keine User-Rechte; Secret per API im Environment sichtbar. Noch liest es
+  niemand: Verdrahtung in Seam/`factory-poll.yml` + `OPERATING.md` §0.6 → [nothra/dev-factory#103](https://github.com/nothra/dev-factory/issues/103).
+  Spec-AK entsprechend nachgetragen.
+- **Factory-Fund aus F441.3:** Inhaltsprüfung erkennt Token-Formate/unquotierte Werte nicht →
+  [nothra/dev-factory#104](https://github.com/nothra/dev-factory/issues/104) (`bug`, `security`).
+- **AK441.6 (CI, 2026-12-06):** PR #458 auf `1de8503`: `factory-integrity`, `factory-self-test`, `lint`, `test`,
+  `config-validation`, `pr-closes-issue`, `issue-sync`, CodeQL, Vercel grün; `task-checkboxes` läuft erst, wenn der PR nicht mehr Draft ist.
+  Diff gegen `origin/main` (`841377e`) ohne Datei unter `.github/workflows/` → Required-Check-Namen unverändert.
 - **AK441.3 (2026-12-06, Freigabe Ralf im Chat):** Probe-Issue [nothra/dev-factory#102](https://github.com/nothra/dev-factory/issues/102)
   über `create_factory_issue` aus diesem Worktree angelegt (`FACTORY_TASK_ID=441`, lokaler `gh`-Login). Erste Body-Zeile:
   `Herkunft: nothra/tch-gastro-services · Task 441 · https://github.com/nothra/tch-gastro-services/pull/458`, Labels
@@ -72,7 +84,7 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
 - **F441.3 (2026-12-06):** Probe mit protokollierendem gh-Stub (nichts verlässt den Rechner): E-Mail-Adresse → Exit 3,
   Kategorie `email`; `password = "…"` → Exit 3, Kategorie `credential`; je **0** `gh`-Aufrufe. Nebenbefund: ein
   GitHub-Token-Wert ohne Schlüsselwort/Anführungszeichen (`token=ghp_…`) trifft `CONTENT_GUARD_CREDENTIAL_RE` nicht und
-  wäre gesendet worden → Factory-Fund für nothra/dev-factory (Anlage nach Freigabe).
+  wäre gesendet worden → [nothra/dev-factory#104](https://github.com/nothra/dev-factory/issues/104).
 - **F441.2 (2026-12-06):** Fehlerszenario trat nicht ein: `origin/main` steht seit dem Update-PR #459 unverändert auf
   `841377e`, kein anderer PR hat dazwischen eine Datei aus `factory.lock` geändert; `factory-integrity` auf PR #458 grün.
   Der Weg für den Fall ist die Zuordnungsregel (AK441.5) + Required Check `factory-integrity`.
@@ -110,7 +122,7 @@ Branch: `feature/441-factory-split-t2b-fund-ablage`
 Erstellt: 2026-12-04 20:49
 
 Blocker 2026-12-06: Pipeline pausiert – INCOMPLETE_OUTCOME: Merge-Gate task-checkboxes rot: offen AK441.2 (Token-Recht, menschlich), AK441.3/F441.3 (Probe-Anlage braucht Freigabe im Chat), AK441.4 (Fallback-Probelauf wartet auf Ausfuehrungs-Freigabe), AK441.6 (CI-Lauf laeuft noch), F441.2 (ohne Anlass nicht pruefbar). PR #458 bleibt Draft, Task-Datei-Aenderungen uncommittet, kein Merge. (/architecture ausführen, dann Pipeline neu starten)
-→ Aufgelöst 2026-12-06 (Pipeline-Session nach Ralfs Freigabe): AK441.3, AK441.4, F441.2, F441.3 belegt (siehe Technische Notizen); AK441.2 und AK441.6 siehe dort. Kein ADR-Bedarf – der Aktions-Text des Interrupts ist Vorlage.
+→ Aufgelöst 2026-12-06 (Pipeline-Session nach Ralfs Freigabe): AK441.3, AK441.4, F441.2, F441.3 belegt (siehe Technische Notizen); AK441.2 nach Ralfs Entscheidung (eigenes Token) belegt; AK441.6 siehe dort. Kein ADR-Bedarf – der Aktions-Text des Interrupts ist Vorlage.
 
 ## Factory-Funde (nicht übertragen)
 

@@ -57,9 +57,12 @@ menschlichen Schritte (Required Checks `factory-integrity` und `task-checkboxes`
   THEN trägt `factory.lock` diese Version, `factory-integrity` ist grün, und TCH hat keine eigene Änderung an
   einer Datei der Seite `factory` (Beleg: Lock-Diff + grüner Check im PR).
 - [ ] **AK441.2 · Token-Recht** GIVEN Stage 3 oder CI legt einen Factory-Fund an WHEN `create_factory_issue`
-  läuft THEN hat `FACTORY_SYNC_TOKEN` (Environment-Secret `factory-update`) *issues:write* auf
-  `nothra/dev-factory` (menschlicher Schritt; Beleg: Rechte-Abfrage des Tokens bzw. Probelauf aus AK441.3 in
-  CI, Ablaufdatum unverändert in `OPERATING.md` dokumentiert).
+  läuft THEN steht ein Token mit *issues:write* auf `nothra/dev-factory` bereit: **`FACTORY_CREATE_ISSUE_TOKEN`**
+  (Environment-Secret `factory-update`, Fine-grained, nur `nothra/dev-factory`, nur Issues) (menschlicher Schritt;
+  Beleg: Rechte-Ansicht des Tokens). *Nachtrag 2026-12-06 (Entscheidung Entwickler):* nicht `FACTORY_SYNC_TOKEN` –
+  Fine-grained-Rechte gelten für alle gewählten Repos gleich, der Sync-Token bekäme sonst Code-/Workflow-Schreibrecht
+  im Factory-Repo. Die Verdrahtung in Seam und `factory-poll.yml` samt `OPERATING.md`-Doku ist Factory-Arbeit:
+  [nothra/dev-factory#103](https://github.com/nothra/dev-factory/issues/103).
 - [ ] **AK441.3 · Ende-zu-Ende, echt** GIVEN ein Probe-Fund an einer Datei aus `factory.lock` WHEN er aus dem
   TCH-Worktree über `create_factory_issue` abgelegt wird THEN entsteht das Issue in `nothra/dev-factory` mit
   Herkunftsblock (`nothra/tch-gastro-services`, Task-ID 441, PR-Link), die Task-Datei 441 verweist darauf, und
