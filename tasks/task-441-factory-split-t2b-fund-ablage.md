@@ -1,7 +1,7 @@
 # Task 441: factory-split-t2b-fund-ablage
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -19,21 +19,44 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
 
 ## Akzeptanzkriterien
 > Volltext in spec-441. **Nur T2b-3**; die Factory-Kriterien gehören dev-factory #91/#92.
-- [ ] AK441.1 Einbindung: `factory.lock` trägt das T2b-Release, `factory-integrity` grün, keine TCH-Änderung an Factory-Dateien
+- [x] AK441.1 Einbindung: `factory.lock` trägt das T2b-Release, `factory-integrity` grün, keine TCH-Änderung an Factory-Dateien
 - [ ] AK441.2 Token-Recht: `FACTORY_SYNC_TOKEN` (Environment `factory-update`) hat *issues:write* auf `nothra/dev-factory` (menschlich)
 - [ ] AK441.3 Ende-zu-Ende echt: Probe-Fund aus TCH landet mit Herkunftsblock in dev-factory, Task-Datei verweist, Probe-Issue geschlossen (Freigabe im Chat)
 - [ ] AK441.4 Fallback: gescheiterte Anlage → Abschnitt „Factory-Funde (nicht übertragen)", Exit 0, leeres stdout, nichts in Lock-Dateien
-- [ ] AK441.5 Projekttexte verweisen auf die eine Zuordnungsregel; kein TCH-Text nennt Factory-Dateien als Schreibziel für Funde
+- [x] AK441.5 Projekttexte verweisen auf die eine Zuordnungsregel; kein TCH-Text nennt Factory-Dateien als Schreibziel für Funde
 - [ ] AK441.6 Pipeline, ausgelieferte Self-Tests und App-Gates grün; Required-Check-Namen unverändert
-- [ ] F441.1 Ohne eingebundenes T2b-Release kein `/implement`, kein lokaler Nachbau
+- [x] F441.1 Ohne eingebundenes T2b-Release kein `/implement`, kein lokaler Nachbau
 - [ ] F441.2 Factory-Datei-Änderung eines anderen PR vor dem Merge → Issue ins Factory-Repo
 - [ ] F441.3 Probe-Fund mit Credential/E-Mail wird vom Seam abgelehnt
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
+- **ADR-Trigger-Check (2026-12-06):** keiner – reine Einbindung + Projekttexte; Technik steht in Factory-ADR-063 D7/D10
+  und dessen Nachtrag 2026-12-05 (E42–E50).
+- **F441.1 / Q3 (2026-12-06):** T2b-Release = **`v0.10.0`** (dev-factory #91 geschlossen 2026-12-05, #92 2026-12-06);
+  eingebunden über den Update-PR #459 (gemergt 2026-12-06), vor Beginn von `/implement`. Kein lokaler Nachbau.
+- **AK441.1:** `factory.lock` → `"version": "v0.10.0"`, Commit `62afb53`. PR #459 berührt nur Dateien aus `factory.lock`
+  (60 Dateien, alle Seite `factory`); `factory-integrity`, `factory-self-test`, `task-checkboxes`, `lint`, `test` grün.
+- **AK441.5 – grep vorher/nachher** (`grep -nE "docs/factory/kleinfunde|docs/factory/lessons|factory\.lock → Factory"`
+  über `CLAUDE.md`, `docs/factory/PROJECT-CONTEXT.md`, `docs/project/kleinfunde.md`, `docs/project/lessons/INDEX.md`):
+  - vorher: `docs/project/kleinfunde.md:8` nannte `docs/factory/kleinfunde.md` als Ort für Factory-Funde;
+    `PROJECT-CONTEXT.md:190f.` und `docs/project/lessons/INDEX.md:10` leiteten die Ablage selbst her
+    („Datei in `factory.lock` → Factory[-Lesson]") statt auf die Regel zu verweisen.
+  - nachher: alle drei verweisen auf `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt"
+    und nennen für die Factory-Seite das Issue im Factory-Repo (`kleinfund` / `lesson-vorschlag`). Verbleibende
+    Nennungen von `docs/factory/kleinfunde.md`/`docs/factory/lessons/` sind Lese-/Schema-Verweise, kein Schreibziel.
+    `CLAUDE.md` spricht nicht über Fund-Ablage (keine Änderung). Import-Deckel danach: 694/750 Zeilen, 37806/38000 Bytes.
+- **AK441.6 (lokal, 2026-12-06):** `pre-commit.sh` und `pre-push.sh` grün (1769 Tests, Typecheck, Format, Routen-Doku,
+  Ownership 1341 Dateien); ausgelieferte Self-Test-Suite `run-tests.sh`: **3330 grün, 0 rot** inkl. Gruppen
+  `factory-lock-91-tests` und `factory-lock-92-tests`. Keine Workflow-Datei geändert → Required-Check-Namen unverändert.
+  Offen: CI-Lauf auf dem PR.
+- **Offen, menschlich / Freigabe:** AK441.2 (Token-Recht `FACTORY_SYNC_TOKEN` → *issues:write* auf `nothra/dev-factory`),
+  AK441.3 (echte Probe-Anlage erst nach Freigabe im Chat und sobald der PR existiert – sonst steht im Herkunftsblock
+  `unbekannt` statt PR-Link), AK441.4 (Fallback-Probelauf mit `gh`-Stub, Skript `scripts/probe-f8.tmp.sh`, wartet auf
+  Ausführungs-Freigabe).
 
 ## Offene Fragen
-- Release-Nummer des T2b-Release (Release-PR in dev-factory, voraussichtlich `v0.10.0`)
+- ~~Release-Nummer des T2b-Release~~ → `v0.10.0` (siehe Technische Notizen)
 - `v0.9.0` kommt vorher über den regulären Update-PR (nicht Teil dieser Task)
 
 ## Review-Findings

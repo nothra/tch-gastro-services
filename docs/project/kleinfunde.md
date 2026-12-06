@@ -4,10 +4,11 @@
 > Zeilen") an **Projekt-Dateien** (App-Code, Projekt-Skripte, App-Doku – laut
 > [`factory.lock`](../../factory.lock): Datei nicht gelistet, also Seite `project`), deren Nutzen einen eigenen
 > Pipeline-Lauf nicht rechtfertigt. Ein Eintrag wird **mitgenommen, wenn die betroffene Datei aus einem
-> anderen Grund sowieso angefasst wird** – nicht als eigener Task eingeplant. Funde an
-> **Factory-Dateien** stehen in [`docs/factory/kleinfunde.md`](../factory/kleinfunde.md).
+> anderen Grund sowieso angefasst wird** – nicht als eigener Task eingeplant. Welche Seite ein Fund hat und wohin
+> er geht, regelt allein [`docs/factory/guidelines/git-workflow.md`](../factory/guidelines/git-workflow.md) →
+> „Fund-Ablage: Factory oder Projekt"; Funde an **Factory-Dateien** gehen als Issue `kleinfund` ins Factory-Repo.
 >
-> **Schema, Regeln und Sicherheitshinweis** gelten unverändert wie dort (Überschrift ohne laufende
+> **Schema, Regeln und Sicherheitshinweis** gelten unverändert wie in `docs/factory/kleinfunde.md` (Überschrift ohne laufende
 > Nummer; Felder **Wo** mit `Datei:Zeile` + Verifikationsdatum, **Was**, **Fix**, **Herkunft**; erledigte
 > Einträge werden gelöscht; Fund vor dem Anhängen per Suche auf Duplikate prüfen).
 >

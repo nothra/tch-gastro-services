@@ -7,7 +7,8 @@
 >
 > Eine Zeile je Learning (Titel + Herkunfts-Issue). **`/codify` hängt Index-Zeilen eines Projekt-Learnings hier ans Ende
 > der Gruppe ihrer Lesson-Datei an** (Abweichung vom Factory-Skilltext, der `PROJECT-CONTEXT.md` nennt – siehe Task #428).
-> Wohin ein Learning gehört: Datei in `factory.lock` → Factory-Lesson, sonst Projekt-Lesson.
+> Wohin ein Learning gehört, regelt allein `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder
+> Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 
 **[`docs/project/lessons/frontend-react.md`](../project/lessons/frontend-react.md)** – React/UI, Client Components, route-neutrale UI-Bausteine · **Laden bei:** `/implement`, `/review` bei React/UI-Komponenten
 
