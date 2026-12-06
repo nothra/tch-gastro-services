@@ -3,10 +3,8 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – generische Factory-Learnings zu **Testing & Coverage**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei der Factory, d. h. eine von `bash scripts/checks/ownership-check.sh --list factory` gelistete,
-> → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Wohin ein neues Learning gehört (Factory- oder Projekt-Lesson; im Konsumenten Issue `lesson-vorschlag`), regelt
+> allein [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](../guidelines/git-workflow.md) (Factory-ADR-063 E43).
 > Projekt-Anteil dieses Themas: `docs/project/lessons/testing.md`.
 
 ### AC mit Direktive + Begründung: je separierbaren Teil eine eigene Assertion (aus nothra/tch-gastro-services#117, /test-Selbstfund)
@@ -232,7 +230,7 @@ richtige Bedingung", nicht auf „gibt es im File schon eine Funktion mit exakt 
 **Regel (Ergänzung):** Der Smell/die Regel oben („gegen bereits vorhandene Struktur mit
 identischem Prüfausdruck abgleichen, bevor eine neue angelegt wird") gilt unabhängig von der
 Sprachkonstrukt-Ebene – Schleife, Capability-Check **oder einzelne Assert-Zeile**. Vor einem
-`printf … | grep -qF …; assert_true …`-Konstrukt in `run-tests.sh` den Helfer-Block am
+`grep -qF …; assert_true …`-Konstrukt in `run-tests.sh` den Helfer-Block am
 Dateianfang (`assert_contains_286`, `assert_absent`, `flat_286`, `ls_mode_matches` u. Ä.)
 gegenprüfen, ob der exakte Rumpf schon als Funktion existiert.
 
@@ -304,8 +302,9 @@ nur, ob die Phrase im Inhalt vorkommt" keinen Bezug zu „Markdown-Zeilenumbruch
 Lesson wird eher bei *Umformulierungen* erinnert, nicht beim *Hinzufügen eines schlichten neuen
 Inhalts-Checks*. **Fix, diesmal an der Testinfrastruktur statt an der Prosa:** Ein
 `flat_286() { tr '\n' ' ' < "$1"; }`-Helper macht alle Mehrwort-Content-Checks im Block
-zeilenumbruch-tolerant (Datei einmal flach einlesen, dann `printf '%s' "$flat" | grep -qF
-"$phrase"`), statt bei jedem Fund die Zieldatei umzuformulieren. Diese Umkehrung – die
+zeilenumbruch-tolerant (Datei einmal flach einlesen, dann `grep -qF -- "$phrase" <<< "$flat"`), statt bei jedem Fund
+die Zieldatei umzuformulieren. Ursprünglich lief die Suche per `printf | grep -qF`. Das ist ein SIGPIPE-Race, siehe
+Factory-Issue #61 weiter unten. Diese Umkehrung – die
 **Testinfrastruktur** robust gegen Umbrüche machen, statt jede betroffene Prosa-Zeile
 anzupassen – ist bei **mehreren** Content-Checks gegen dieselbe Doku-Familie oft die
 wartungsärmere Lösung.
@@ -694,8 +693,17 @@ und eine 38-KB-`--list project`-Ausgabe schlugen auf dem CI-Runner fehl, der Ent
 behauptet; erst der zweite CI-Lauf zeigte die Rezidiv-Stelle in `own_side_426`.
 
 **Regel:** Gegen eine **Datei** immer direkt `grep -qF -- … <datei>`; gegen eine **Variable** per Here-String
-(`grep -q … <<< "$var"`), nie `printf | grep -q`. Den Helfer nur für kurze Literale (Zeilen/Absätze) nutzen. Nach
-einem Test-Refactor die CI-Läufe abwarten, bevor „identisch grün" behauptet wird.
+(`grep -q … <<< "$var"` bzw. der Helfer `grep_in "$var" -q …`), nie `printf | grep -q` – das gilt für jeden
+Produzenten vor einem `grep -q`, nicht nur für `printf`. Nach einem Test-Refactor die CI-Läufe abwarten, bevor
+„identisch grün" behauptet wird.
+
+**Nachtrag Factory-Issue #61 (schließt #15 ein):** Die Regel hatte das Wiederauftreten nicht verhindert – der Helfer
+selbst verletzte sie, und rund 180 Testzeilen ebenso; bei `assert_absent` war die Folge sogar Falsch-**Grün**.
+`assert_contains_286` und `assert_absent` übergeben den Haystack seither per Here-String (über `grep_in`) und sind für
+Haystacks jeder Größe geeignet, die frühere Einschränkung „nur kurze Literale" entfällt. Der Guard
+`pipe_grep_q_lines` (`scripts/checks/tests/lib/assert-helpers.sh`) macht die Suite rot, sobald eine Nicht-Kommentarzeile
+unter `scripts/checks/tests/` oder `scripts/project/tests/` eine Pipe in ein `grep` mit `-q`/`--quiet`/`--silent`
+enthält, und nennt Datei:Zeile.
 
 ### Rezidiv nothra/tch-gastro-services#348: Gate-Kommando „aus der Config" an einem dritten Konsumenten nur per Grep belegt – Review fand die Lücke (aus nothra/tch-gastro-services#431, Review-Iteration 1)
 
@@ -779,7 +787,15 @@ Der erste „Hostile-Release"-Test für die Kurzform war grün, weil der feindli
 
 **Regel:** Test gegen feindlichen Code braucht (a) einen Zähler/Marker, der sein Laufen belegt, (b) die Gegenprobe im Zustand, in dem er das Geschützte sehen **müsste**; fehlt eines, ist das Grün Zufall. Gleiche Familie wie die Positivkontrolle bei Mutations-Fixtures.
 
-→ `/implement`, `/test`, `/security-review` – bei Tests, die Schadcode aus Fremdquelle simulieren
+**Nachtrag (Rezidiv, aus nothra/tch-gastro-services#427): Abwesenheits-Assertion auf leerer Ausgabe.** Zweimal waren neue Tests
+beim ersten Lauf grün; erst Mutationen deckten die Lücke auf. In einem Fall fehlte die Datei, die das Skript erzeugen sollte – die
+Assertion „Zeile X kommt nicht vor“ lief auf leerer Ausgabe und war deshalb grün. Gleiche Fehlerklasse wie oben: Das Geprüfte ist
+nie entstanden. **Regel:** Eine Abwesenheits-Assertion braucht eine Anwesenheits-Vorbedingung der geprüften Ausgabe (Datei
+existiert, ist nicht leer, enthält einen erwarteten Anker) als eigene Assertion davor; der Mutationsbeleg bricht auch diese
+Vorbedingung.
+
+→ `/implement`, `/test`, `/security-review` – bei Tests, die Schadcode aus Fremdquelle simulieren; `/implement`, `/test`,
+`/review` – bei Abwesenheits-Assertions auf erzeugter Ausgabe
 
 ## Git-nutzendes Gate: Verhaltenstest im echten Hook-Kontext eines Worktrees (aus Factory-Task #51, `/review` Iteration 1)
 
@@ -820,3 +836,169 @@ Die erste Negativkontrolle des E2E-Tests (alter Weg: Trigger nur in `PROJECT-CON
 **Regel:** (a) Eine Negativkontrolle baut ihre Welt aus derselben Quelle wie der echte Ablauf (hier das Manifest aus `--list factory`) und scheitert an der Assertion, nicht am Setup – ein Setup-Abbruch ist kein Beleg. (b) Prüft ein Guard Link-Ziele, muss das Ziel die zur Gruppe gehörende Datei sein, nicht irgendeine existierende; dazu ein Negativtest „Ziel existiert, ist aber fremd“. (c) Eine leere Eingabemenge (leeres Lesson-Verzeichnis, unaufgelöster Glob) ist ein eigener Fehlerfall, kein Grün.
 
 → `/implement`, `/test`, `/review` – bei E2E-/Sync-Negativkontrollen und Guards über Link- oder Pfadlisten
+
+## Fake-Werkzeuge nur mit Builtins; `${var}` vor typografischen Zeichen in Testnamen (aus Factory-Task #66, `/implement`)
+
+Ein Fake-`iptables` mit Hilfsprozessen je Aufruf ließ die Gruppe lokal 302 s statt 86 s laufen; Builtins (`read`, `case`, Dateiumleitung) genügten. Zweiter Fund: `"$name“` in einem Testnamen las bash das typografische Anführungszeichen als Teil des Variablennamens (`unbound variable`).
+
+**Regel:** Fakes für externe CLIs (`docker`, `sudo`, `iptables`) ohne `fork`/`exec` je Aufruf bauen und die Gruppenlaufzeit vor/nach messen. In Testnamen und Meldungen `${var}` schreiben, sobald Nicht-ASCII-Zeichen folgen.
+
+→ `/implement`, `/test`, `/review` – bei Fake-Werkzeugen im `PATH` und Testnamen mit Variablen
+
+## Gate-Skript mit `Producer | grep -q` im `if` ist fail-open; Guard und Test auf Produktivskripte ausweiten (aus Factory-Task #70, `/implement`, `/review`)
+
+`scripts/checks/pre-commit.sh` prüfte Konfliktmarker, Debug-Statements und Credentials per `git diff --cached | grep -qE …` unter `pipefail`. Bei großem Staged-Diff und frühem Treffer starb `git diff` an SIGPIPE, die `if`-Bedingung wurde falsch, der Commit ging durch – Falschgrün genau im Fund-Fall. Die Regel aus Lesson #61 (bash-gotchas §3) stand seit Wochen, der Guard `pipe_grep_q_lines` lief aber nur über die Test-Suiten, nicht über die Produktivskripte. Zwei weitere Fundstellen stehen als Kleinfund (`factory-update.sh`, `start-work.sh`).
+
+**Regel:** (a) Gate-Skripte lesen den Producer-Output einmal mit explizitem Fehlerzweig (`if ! VAR="$(cmd)"; then … exit 1; fi`, eigene Meldung statt stillem `set -e`-Abbruch) und prüfen per Here-String – ein nicht lesbarer Input darf nie „kein Treffer" bedeuten. (b) Wird ein Fehlerklassen-Guard eingeführt oder erweitert, den Geltungsbereich gegen alle Skripte prüfen (`git ls-files '*.sh'`), nicht nur gegen die Tests. (c) Der Regressionstest braucht einen Diff über der Pipe-Puffergröße (≥ 1 MiB) mit Treffer in der **ersten** Zeile, je Check einen Treffer in der letzten Zeile als Gegenprobe, eine eigene Assertion für die Größen-Vorbedingung und einen Fehlerfall, der die **Messung** bricht (git-Stub). (d) Trigger-Strings im Gate-Quelltext so schreiben, dass die Zeile sich als Diff-Zeile nicht selbst trifft (`debugger[;]`), und in Fixtures zur Laufzeit zusammensetzen.
+
+→ `/implement`, `/test`, `/review` – bei Gate-/Hook-Skripten, die Diff- oder Listen-Output per `grep -q`/`awk` prüfen
+
+## Pfadlisten aus git nur NUL-getrennt lesen; Sonderzeichen-Pfade gegen echtes git testen (aus Factory-Task #63, `/implement`, `/review`, `/security-review`)
+
+`ownership-check.sh` las getrackte Pfade per `git -c core.quotepath=false ls-files`. Das behob Umlaute (Task #22), deckt aber nur Bytes > 0x7F ab: Pfade mit `"`, `\` oder Tab quotet git weiter (Falsch-Rot), und der Tabellenmodus zerlegte jede Zeile mit `awk -F'|'` und übersprang Zeilen mit `NF == 1` – ein Pfad mit `|` fiel so still aus der Zählung (fail-open). Ursache war nicht ein weiterer Sonderfall, sondern der Lese-Weg: text- statt byte-genau.
+
+**Regel:** (a) Pfade aus git per `ls-files -z` / `ls-tree -z` lesen, nie das Quoting nachparsen; Zeilenumbruch im Pfad vor dem Umwandeln NUL → `\n` fail-closed melden (Prüfung per `tr` auf einer Temp-Datei, nicht über eine Shell-Variable: die schnitte NUL und abschließende Zeilenumbrüche ab). (b) Eine Zeile ist ein Pfad – kein `-F'|'`/`NF`-Filter über Pfaden; Trenner nur dort setzen, wo eine Tabellenzeile wirklich zerlegt wird. (c) Tests legen die Sonderzeichen-Pfade (`"`, `\`, Tab, `|`, Nicht-ASCII, Zeilenumbruch) in einem Wegwerf-Repo **gegen echtes git** mit explizit gesetztem `core.quotepath true` an und halten die getrackte Menge exakt; Mutationsbeleg gegen die Fassung vor dem Fix, je AK eine rote Assertion. (d) Wer Pfade nicht mehr quotet, prüft die Meldezeilen: Steuerzeichen (ESC, CR) erreichen sonst Terminal und CI-Log – `--list` bleibt roh, `✗`-Zeilen maskieren. (e) Dasselbe Lese-Muster in Nachbar-Skripten suchen (`git ls-tree` im Release-Manifest war gleich betroffen).
+
+→ `/implement`, `/test`, `/review`, `/security-review` – bei Skripten/Gates, die Dateinamen aus `git ls-files`/`ls-tree`/`diff --name-only` lesen und verarbeiten
+
+## Akzeptanzkriterium „Verhalten unverändert“ braucht den Vergleichslauf in `/test`, nicht nur das Argument (aus Factory-Task #63, `/review` Iteration 1)
+
+AK8 (Ausgabe im Repo selbst identisch zu vorher) stand mit schlüssiger Begründung, aber ohne Vergleich im Task – das Review stufte es als „wichtig“ ein. Der Beleg ist ein Kommando (alte Fassung per `git show origin/main:<datei>` in eine Temp-Datei, beide Fassungen in allen Aufrufarten, `cmp`) und war in der Review-Session nicht freigegeben.
+
+**Regel:** Ein AK „keine Verhaltensänderung“ wird per Byte-Vergleich alt gegen neu belegt und das Ergebnis unter dem AK eingetragen; läuft er nicht (Freigabe fehlt), steht das als offener Punkt in der Task-Datei, nicht als abgehakter Beleg.
+
+→ `/test`, `/review` – bei AK „Ausgabe/Verhalten unverändert“ nach einem Fix an einem Skript
+
+## Mutationsbeleg für einen Floor-Bump: Fixture muss zwischen altem und neuem Floor liegen (aus nothra/tch-gastro-services#447, Review-Nitpick)
+
+Ein Floor-Guard (Mindestversion je Major-Linie) wurde von `6.28.1` auf `6.29.1` gehoben; der Mutationsbeleg behielt die Fixture
+`6.28.0`. Sie lag schon unter dem **alten** Floor und wäre auch ohne den Bump gemeldet worden – der Beleg war grün, bewies den
+Bump aber nicht. Erst die Fixture `6.29.0` (vom neuen Floor gemeldet, vom alten nicht) macht ihn kausal sichtbar.
+
+**Regel:** Beim Heben eines Floor-Guards je betroffener Linie die Mutations-Fixture auf die Version direkt unter dem neuen Floor
+(`x.y.(z−1)`) setzen und per Gegenprobe gegen den alten Floor belegen, dass dieser sie nicht gemeldet hätte. Alte Fixtures nicht
+stehen lassen, nur weil sie grün bleiben.
+
+→ `/implement`, `/test`, `/review` – beim Heben eines Versions-Floors oder Schwellwerts in einem Guard
+
+## Fehlerszenario-Test mit `-s <(…)` kann nie rot werden – Datei schreiben, Datei prüfen (aus Factory-Task #72, Review-Runde 1)
+
+Der Guard „#72" sollte belegen, dass eine umbenannte Anhang-Überschrift einen **leeren** Ausschnitt liefert. Die Assertion prüfte
+`[ ! -s <(awk …) ]`. Eine Prozess-Substitution ist eine Pipe, ihre Größe ist unter Linux immer 0 – `-s` ist daher nie wahr, die
+Negation immer wahr, und der Test blieb grün, egal was das `awk`-Muster fand. Erst die statische Gegenprobe der Review (Muster
+lockern → Ausschnitt nicht leer → Assertion müsste rot werden) zeigte die Wirkungslosigkeit.
+
+**Regel:** Dateitests (`-s`, `-f`, `-r`, `-nt`) laufen nie auf `<(…)`, sondern auf einer geschriebenen Datei
+(`cmd > "$TMP/x"; [ ! -s "$TMP/x" ]`) – wie die Anwesenheits-Vorbedingung direkt darüber. Jedes Fehlerszenario braucht eine
+Gegenprobe, die es rot macht (Muster lockern, Fixture ändern); nur grün sehen beweist nichts.
+
+→ `/implement`, `/test`, `/review` – bei Fehlerszenario- und Leer-Ausschnitt-Assertions in `run-tests.sh`
+
+## Warnung nur im Skip-/Erfolgszweig eines Hook-Teils ist unsichtbar – Sichtbarkeit am echten Aufrufer testen (aus Factory-Task #55, Review-Runde 1)
+
+Das Gate warnte „Suite lokal nicht getestet", wenn Docker fehlt – aber nur im Zweig, der die Suite ausführt. Im Zweig der
+Skip-Regel (reiner Spec-/Task-Diff) fehlte die Warnung, und `pre-push.sh` zeigt die Ausgabe von `pre-push.d/*` **nur bei einem
+Fehlschlag**. Ergebnis: Die Projekt-Suite fiel beim Push stumm weg, obwohl jeder Einzeltest des Gates grün war. Die Tests riefen
+das Gate direkt auf und sahen die Warnung dort.
+
+**Regel:** Eine Warnung, die den Menschen erreichen soll, wird am **echten Aufrufer** (hier `pre-push.sh` in einer Fixture) auf
+Sichtbarkeit geprüft – für jeden Zweig, der die Hauptarbeit auslässt, nicht nur für den Hauptzweig. Vorher klären, welche
+Ausgabe der Aufrufer bei Erfolg verwirft; sich nicht auf Direktaufruf-Tests verlassen.
+
+→ `/implement`, `/test`, `/review` – bei Warn-/Skip-Meldungen eines Gates oder Hook-Teils, den ein anderes Skript aufruft
+
+## Fixtures für Terminal und Hänger: FIFO mit Halter, nur Builtins im Stub, Zeitgrenzen benennen (aus Factory-Task #55, Implementierung + Review-Runde 1)
+
+Drei Fallen in einer Suite für ein Skript mit `/dev/tty`-Rückfrage und `docker info`-Zeitgrenze: (1) Das Schreiben eines Prompts
+in einen FIFO blockiert ohne Leser – der Test hing; ein Halter, der den FIFO mit `<>` öffnet, löst das. (2) Ein Stub mit `sleep`
+forkt und überlebt den Test; Hänger und Strg-C warten besser auf FIFOs (nur Builtins, vgl. Lesson zu Fake-Werkzeugen). (3) Eine
+Zeitgrenze von 1 s für `docker info` war unter Last zu knapp (falsch „stopped"); Fristen gehören als benannte Konstanten in den
+Test, Erwartungswerte werden daraus abgeleitet.
+
+**Regel:** Terminal-Ersatz per FIFO mit Halter (`exec 3<>fifo`), Hänger per FIFO-Wartezeit statt `sleep`, jede Zeitgrenze als
+benannte Konstante mit Lastreserve. Ein Test, der unter Last rot wird, gilt als defekt.
+
+→ `/implement`, `/test` – bei Tests mit `/dev/tty`-Ersatz, Hänger-Stubs oder Zeitgrenzen
+
+## Ein Stub, der seine Argumente ignoriert, kann Filter und Wiederholung nicht testen (aus Factory-Task #76, Review-Iteration 3)
+
+`pr-check-wait.sh` filtert die Ausgabe von `gh pr checks` per `-q`-Ausdruck auf einen Check-Namen und wiederholt die Abfrage mit
+`sleep`. Der gh-Stub der Tests gab unabhängig von Argumenten und Aufrufzahl immer dieselbe Zeile aus. Fünf Mutanten überlebten alle
+Warte-Tests (kein Wiederholen, Namensfilter entfernt, kein `sleep`, falscher Name), darunter ein fail-open: ohne Filter machte jeder
+andere grüne Check das Skript grün – genau das Zeitfenster, das das Skript schließen sollte.
+
+**Regel:** Ein Stub für ein CLI, dessen Ausgabe das Skript filtert, wendet den **Filter des Aufrufers** an (hier `-q` aus den
+Argumenten, mit `jq -r` auf eine JSON-Fixture mit mehreren Einträgen, darunter ein fremder mit anderem Ergebnis). Wiederholung
+braucht Fixtures **je Aufruf** (Zähler im Stub), Wartezeit einen protokollierenden `sleep`-Stub (Wert und Anzahl prüfen). Jede
+Zusicherung des Skripts (Filter, Versuche, Intervall, Reihenfolge rot vor grün) bekommt einen Mutanten, der rot wird.
+
+→ `/implement`, `/test`, `/review` – bei Stubs für CLIs (`gh`, `git`, `docker`), deren Ausgabe das Skript filtert, zählt oder wiederholt abfragt
+
+## Vorrang zweier Eingabequellen nur mit widersprechenden Quellen testen (aus Factory-Task #76, `/test`)
+
+`task-checkboxes-check.sh` liest den Branch aus `PR_HEAD_REF`, sonst aus `git`. Alle Tests liefen in einem Verzeichnis ohne Git, die
+zweite Quelle war also stets leer – eine umgedrehte Reihenfolge wäre grün geblieben. In CI ist HEAD detached (`HEAD`, keine
+Task-ID), das Gate wäre dort mit umgedrehter Reihenfolge **immer grün** gewesen.
+
+**Regel:** Liest ein Skript einen Wert aus mehreren Quellen mit Vorrang, gibt es je einen Test, in dem **beide Quellen gesetzt sind
+und sich widersprechen** (Vorrang), und einen, in dem nur die nachrangige gesetzt ist (Rückfall). Der Vorrang-Test wählt die
+Werte so, dass die falsche Quelle zum gefährlichen Ergebnis führte (hier grün).
+
+→ `/implement`, `/test` – bei Skripten mit Env-Variable plus Rückfall (git, Config, Default)
+
+## Temp-Datei-Tests über `TMPDIR` brauchen ein explizites `mktemp`-Template (aus Factory-Task #87, `/implement`)
+
+Die Tests zu #87 prüften „nichts bleibt im `TMPDIR` zurück" über ein eigenes `TMPDIR` je Fall. Unter macOS waren sie gegen die
+fehlerhafte Fassung trotzdem grün: BSD-`mktemp` **ohne Template** übergeht `TMPDIR` und legt im Benutzer-Temp
+(`getconf DARWIN_USER_TEMP_DIR`) an. Die Temp-Datei lag also nie im geprüften Verzeichnis, der Test war leer. Ein Test „Temp-Datei
+nicht anlegbar" über ein nicht existierendes `TMPDIR` lief aus demselben Grund ins Leere (Exit 0 statt 2). Nebenbei sammelten die
+Mutationsläufe 84 Reste im echten Benutzer-Temp an, die erst das Security-Review fand.
+
+**Regel:** Ein Skript, dessen Temp-Dateien ein Test über `TMPDIR` beobachtet, legt sie mit **explizitem Template** an
+(`mktemp "${TMPDIR:-/tmp}/<name>.XXXXXX"`, Verzeichnis mit `-d`) – unter BSD und GNU gleich. Der Mutationsbeleg gehört dann auf
+den Template-Teil: „ohne Template" muss den Test rot machen. Nach Mutationsläufen das echte Temp nach dem Namensmuster prüfen.
+
+→ `/implement`, `/test`, `/review` – bei Tests, die Temp-Dateien, Aufräumen oder `mktemp`-Fehler eines Skripts prüfen
+
+## Signal-Tests treffen das Skript nur bei direktem Start, und warten auf eine Freigabe statt auf `sleep` (aus Factory-Task #87, `/implement` + `/review`)
+
+Der erste SIGTERM-Test startete den Check über eine Hilfsfunktion im Hintergrund (`own_git_63 … &`). `$!` war damit die PID
+der Subshell um die Funktion: `kill -TERM` beendete nur sie, der Check lief ungestört weiter, und der Test prüfte das Temp
+zu früh. Danach hing das Zeitfenster an einem festen `sleep 1` im vorgeschalteten `git` – unter Last ist `ls-files` vor dem
+`kill` fertig, der Test wird falsch rot (alle drei Review-Runden).
+
+**Regel:** (1) Ein Signal-Test startet das Skript **direkt** (`VAR=… bash "$SKRIPT" &`), nie über eine Funktion oder `( … ) &`,
+damit `$!` dessen PID ist. (2) Das vorgeschaltete Kommando meldet über eine Marke „ich laufe" und **wartet auf eine
+Freigabe-Datei**, die der Test erst nach dem `kill` anlegt (Obergrenze als benannte Konstante). (3) Geprüft wird der genaue
+Code (`128 + Signal`, bash-gotchas §22), nicht nur „≠ 0". bash führt eine EXIT-Trap auch bei fatalen Signalen aus (geprüft mit
+bash 3.2.57 und 5.2) – eigene `trap 'exit 1xx' TERM`-Signal-Traps sind dafür nicht nötig und wandeln den Tod am Signal in einen
+gewöhnlichen Exit.
+
+→ `/implement`, `/test`, `/review` – bei Tests, die ein Skript per Signal abbrechen
+
+## Ein Rework, der einen Filter vor eine Prüfung setzt, entleert deren bestehende Negativ-Tests (aus Factory-Task #91, Review-Runde 4)
+
+Der Rework begrenzte die Env-Wert-Prüfung auf Secret-Schlüssel (`_TOKEN`, `_KEY` …). Der Test „Werte < 8 Zeichen lösen keine
+Ablehnung aus" nutzte `KURZ=abc` – kein Secret-Name, also griff jetzt schon der neue Schlüssel-Filter. Die Mindestlänge, die
+der Testname behauptet, prüfte kein Test mehr: `MIN_ENV_VALUE=1` blieb grün. Der Test blieb grün, weil die Fixture vor dem
+Rework an der Länge scheiterte und danach am Filter.
+
+**Regel:** Setzt ein Rework eine **vorgelagerte** Bedingung (Filter, Allowlist, Früh-Return) vor eine bestehende Prüfung, gehen
+alle Negativ-Tests dieser Prüfung durch: Die Fixture muss die neue Bedingung **erfüllen** (`KURZ_TOKEN=abc`), sonst trägt sie
+nur noch den Filter. Beleg ist der Mutationsbeleg auf die ursprüngliche Prüfung (Konstante ändern → genau dieser Test rot),
+nicht der grüne Lauf. Gegenstück: Eine Eigenschaft, die Spec oder Kommentar zusagen (Großschreibung egal), braucht einen Fall,
+der sie ausnutzt (`api_token` klein) – sonst überlebt die Mutation „ohne `tr`".
+
+→ `/implement`, `/test`, `/review` – bei Rework, der eine neue Vorbedingung vor eine bereits getestete Prüfung setzt
+
+### Gate-Ausnahme, die sich auf eine vom Committer änderbare Datei stützt, braucht eine vertrauenswürdige Gegenquelle (aus Task #92, `/security-review`)
+
+`pre-commit.sh` nahm Pfade aus dem Inhalts-Scan aus, wenn Index-Blob, Arbeitsbaum-Blob und Hash im **gestagten**
+`factory.lock` übereinstimmten. Wer Datei und Lock-Eintrag im selben Commit stagt, erfüllt alle drei Bedingungen – auch für
+Projektdateien. Ein Test belegte genau dieses Verhalten als „Gegenprobe" und schrieb den Bypass damit fest. Regel: Jede
+Ausnahme eines Gates (a) gegen eine Quelle prüfen, die der Committer nicht im selben Schritt ändert (`HEAD:`-Stand,
+Schutzbereiche/Anpassungsstellen), (b) sichtbar melden (Anzahl, geändertes Lock), (c) mit einem Negativtest „neuer Pfad
+im selbstattestierten Lock → wird trotzdem gescannt" absichern. Eine Gegenprobe, die ein Umgehen zeigt, ist ein Befund,
+kein Beleg.
+
+→ `/implement`, `/test`, `/review`, `/security-review` – bei einer Gate-Ausnahme, die aus Index-/Lock-/Config-Daten abgeleitet wird

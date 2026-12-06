@@ -72,7 +72,11 @@ Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko, ein funktionaler Defekt mit
 reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen Schritt A;
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
 
-**A – oberhalb der Schwelle:** autonom über den zentralen Seam anlegen:
+**Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
+`docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
+`create_factory_issue` für Factory-Funde im Konsumenten und die Auswertung seines Exit-Codes.
+
+**A – oberhalb der Schwelle:** autonom über den zentralen Seam anlegen (Projekt-Fund bzw. Eigenbetrieb):
 
 ```bash
 . scripts/lib/create-issue.sh
@@ -82,14 +86,12 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Datei:Zeile, warum eig
 **Genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
 (`security`/`tech-debt`/`test`/`factory-pipeline`) – Konvention kanonisch in
 `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
-stdout; im Review-Report referenzieren.
+stdout; im Review-Report referenzieren (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
-**B – unterhalb der Schwelle:** Eintrag in
-[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) (Fund an einer Factory-Datei) **oder**
-`docs/project/kleinfunde.md` (Fund an einer Projekt-Datei) ergänzen –
-welche Datei, entscheidet die betroffene Datei (Seite `factory`, wenn
-`bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project`). Schema,
-Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Dateikopf.
+**B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
+[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:
+Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Kopf der
+Sammeldatei.
 
 Findings **im** Scope bleiben in `tasks/review-<id>.md`.
 
@@ -108,4 +110,13 @@ Wenn dieser Review zum 3. Mal auf denselben Code angewendet wird:
 Input: Task-ID
 Output: `tasks/review-<id>.md`
 Bei NEEDS_REWORK: `run-pipeline.sh` ruft `/implement` erneut auf (max. 2x)
-Bei APPROVED: weiter zu `/test`
+Bei APPROVED: Status-Haken `Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills), dann weiter zu `/test`
+
+- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+  stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
+  offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
+  `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
+  `MISSING_INFO`; die Aktion des Menschen immer mitgeben – ohne sie empfiehlt der Interrupt
+  `/architecture`) und endet ohne den betroffenen Teil; die Pipeline stoppt
+  dann deterministisch (ADR-004). Eine unbeantwortete Rückfrage endet sonst als stiller Exit 0, und die
+  Pipeline läuft am offenen Punkt vorbei (Vorfälle nothra/dev-factory#81, nothra/tch-gastro-services#212).

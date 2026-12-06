@@ -58,6 +58,7 @@ PASSED | NEEDS_FIXES
 ```
 
 Bei kritischen Findings: Merge BLOCKIERT bis behoben.
+Bei PASSED: Status-Haken `Security-Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills).
 
 ## Out-of-Scope-Findings: Schwelle klassifizieren (ADR-018/ADR-043)
 
@@ -68,8 +69,13 @@ ausnutzbares Sicherheitsrisiko ist **immer** Schritt A – **im Zweifel Issue**,
 in einer Textdatei verschwindet. Nur ein reiner Nitpick ohne Sicherheitsrelevanz („unter zehn
 Zeilen", Doku-Drift) folgt Schritt B.
 
+**Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
+`docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
+`create_factory_issue` für Factory-Funde im Konsumenten und die Auswertung seines Exit-Codes. Ein
+Security-Fund beschreibt die Schwachstelle, zitiert aber nie das Secret selbst (die Inhaltsprüfung lehnt sonst ab).
+
 **A – Sicherheitsrisiko / Zweifelsfall:** autonom über den zentralen Seam anlegen, weiterhin
-mit `security`-Aspekt-Label:
+mit `security`-Aspekt-Label (Projekt-Fund bzw. Eigenbetrieb):
 
 ```bash
 . scripts/lib/create-issue.sh
@@ -79,14 +85,13 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Kategorie, Angriffsfl�
 **Genau ein Art-Label** (`bug` bei aktivem Defekt, sonst `enhancement`) + Aspekt-Label
 `security` – dazu `factory-pipeline`, wenn der Fund den Factory-Harness und nicht die App
 trifft (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels").
-Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren.
+Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren (ein Factory-Issue qualifiziert:
+`<upstream.repo>#<nr>`).
 
-**B – reiner Nitpick unterhalb der Schwelle:** Eintrag in
-[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) (Fund an einer Factory-Datei) **oder**
-`docs/project/kleinfunde.md` (Fund an einer Projekt-Datei) ergänzen –
-welche Datei, entscheidet die betroffene Datei (Seite `factory`, wenn
-`bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project`). Schema,
-Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Dateikopf.
+**B – reiner Nitpick unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
+[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:
+Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Kopf der
+Sammeldatei.
 
 **Kritische Findings im Scope** blockieren weiterhin den Merge und werden sofort behoben – sie
 werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
@@ -94,3 +99,14 @@ werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren, und auch dort keine ausführbaren Marker).
 > Der `factory::`-Präfix ist der Pipeline vorbehalten und wird vom Seam verworfen.
+
+## Stage 3 – Interrupt statt Rückfrage
+
+- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+  stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
+  offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
+  `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
+  `MISSING_INFO`; die Aktion des Menschen immer mitgeben – ohne sie empfiehlt der Interrupt
+  `/architecture`) und endet ohne den betroffenen Teil; die Pipeline stoppt
+  dann deterministisch (ADR-004). Eine unbeantwortete Rückfrage endet sonst als stiller Exit 0, und die
+  Pipeline läuft am offenen Punkt vorbei (Vorfälle nothra/dev-factory#81, nothra/tch-gastro-services#212).

@@ -16,7 +16,9 @@
 # Umgebung (nur für Tests): FACTORY_DIR, OWNERSHIP_FILE, OWNERSHIP_FILE_LIST (Dateiliste statt
 # `git ls-files`), FACTORY_LOCK_FILE, CUSTOMIZATION_POINTS_FILE.
 #
-# Fail-closed: nicht lesbare Tabelle, leere Tabelle oder nicht ermittelbare Dateiliste → Exit 2.
+# Fail-closed: nicht lesbare Tabelle, leere Tabelle, nicht ermittelbare Dateiliste, getrackter Pfad mit Zeilenumbruch oder nicht
+# anlegbare Temp-Datei → Exit 2. Temp-Dateien liegen unter ${TMPDIR:-/tmp} und werden in jedem Ausgang entfernt, auch bei Abbruch
+# per Signal (Factory-Issue #87).
 # Fehlende oder doppelte Zuordnung → Exit 1, jede Datei namentlich.
 # Lock-Modus: unlesbarer/ungültiger Lock, fehlendes `jq`, fehlende oder leere Anpassungsstellen-Liste → Exit 2
 # (nie Rückfall in den Tabellenmodus); fehlender, doppelter oder als Anpassungsstelle geführter Lock-Pfad → Exit 1.
@@ -30,7 +32,27 @@ OWNERSHIP_FILE="${OWNERSHIP_FILE:-$FACTORY_DIR/docs/factory/OWNERSHIP.md}"
 LOCK_FILE="${FACTORY_LOCK_FILE:-$FACTORY_DIR/factory.lock}"
 CUSTOMIZATION_POINTS_FILE="${CUSTOMIZATION_POINTS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/customization-points.txt}"
 LIST_SIDE=""
-WORK_DIR=""   # Temp-Verzeichnis des Lock-Modus, gesetzt in lock_open_workspace
+WORK_DIR=""       # Temp-Verzeichnis des Lock-Modus, gesetzt in lock_open_workspace
+TRACKED_RAW=""    # Temp-Datei mit der NUL-getrennten Pfadliste, gesetzt in load_git_tracked_files
+
+# Eine einzige Aufräum-Stelle für alle Temp-Dateien, gesetzt vor dem ersten `mktemp`. bash führt die EXIT-Trap auch aus, wenn ein
+# fatales Signal das Skript beendet, und stirbt danach am Signal (Exit 128+n, bash-gotchas §22) – geprüft für SIGTERM mit
+# bash 3.2.57 und 5.2. Eigene Signal-Traps braucht es dafür nicht. Jedes `rm` ist mit `|| true` abgesichert: unter `set -e`
+# bräche ein scheiterndes `rm` sonst die Trap ab, die zweite Datei bliebe liegen, und der Exit-Code des Skripts wechselte.
+# Bekanntes Restfenster: ein Signal zwischen `mktemp` und der Zuweisung lässt eine leere Temp-Datei zurück.
+cleanup_temp() {
+  [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR" || true
+  [ -z "$TRACKED_RAW" ] || rm -f "$TRACKED_RAW" || true
+}
+trap cleanup_temp EXIT
+
+# make_temp [-d] – Temp-Datei bzw. -Verzeichnis unter ${TMPDIR:-/tmp}. Explizites Template, weil macOS-mktemp ohne Template TMPDIR
+# übergeht. Scheitert das Anlegen, ist das ein Umgebungsfehler, kein Zuordnungsfund → Exit 2. Weil `make_temp` in einer
+# Command Substitution läuft, beendet sein `exit` nur die Subshell: die Aufrufer brechen deshalb selbst mit `|| exit 2` ab.
+make_temp() {
+  mktemp "$@" "${TMPDIR:-/tmp}/ownership-check.XXXXXX" || {
+    echo "ownership-check: Temp-Datei unter ${TMPDIR:-/tmp} nicht anlegbar (fail-closed)" >&2; exit 2; }
+}
 
 case "${1:-}" in
   "") ;;
@@ -44,6 +66,22 @@ case "${1:-}" in
   *) echo "ownership-check: unbekannter Parameter: $1" >&2; exit 2 ;;
 esac
 
+# Liest die getrackten Pfade NUL-getrennt (`ls-files -z`): so kommt jeder Pfad byte-genau an – `core.quotepath=false` allein
+# schaltet nur das Quoten von Bytes > 0x7F ab, `"`, `\` und Steuerzeichen quotet git sonst weiterhin (Factory-Issue #63).
+# Ein Zeilenumbruch im Pfad ist im zeilenbasierten Format (Prüfung, `--list`) nicht darstellbar → Exit 2 statt zerteilter Ausgabe.
+# Die rohe Ausgabe geht in eine Temp-Datei statt direkt in eine Variable: `$(git ls-files -z)` verlöre die NUL-Trenner, an
+# denen die Pfadgrenzen hängen. Die Temp-Datei räumt cleanup_temp ab.
+load_git_tracked_files() {
+  TRACKED_RAW="$(make_temp)" || exit 2
+  git -C "$FACTORY_DIR" ls-files -z > "$TRACKED_RAW" || {
+    echo "ownership-check: git ls-files fehlgeschlagen in $FACTORY_DIR" >&2; exit 2; }
+  if [ "$(LC_ALL=C tr -cd '\n' < "$TRACKED_RAW" | wc -c)" -gt 0 ]; then
+    echo "ownership-check: getrackter Pfad mit Zeilenumbruch – im zeilenbasierten Format nicht darstellbar (fail-closed)" >&2
+    exit 2
+  fi
+  TRACKED_FILES="$(LC_ALL=C tr '\0' '\n' < "$TRACKED_RAW")"
+}
+
 load_tracked_files() {
   if [ -n "${OWNERSHIP_FILE_LIST:-}" ]; then
     if [ ! -r "$OWNERSHIP_FILE_LIST" ]; then
@@ -52,10 +90,7 @@ load_tracked_files() {
     fi
     TRACKED_FILES="$(cat "$OWNERSHIP_FILE_LIST")"
   else
-    TRACKED_FILES="$(git -C "$FACTORY_DIR" -c core.quotepath=false ls-files)" || {
-      echo "ownership-check: git ls-files fehlgeschlagen in $FACTORY_DIR" >&2
-      exit 2
-    }
+    load_git_tracked_files
   fi
 
   if [ -z "$TRACKED_FILES" ]; then
@@ -141,11 +176,10 @@ lock_print_result() {
   esac
 }
 
-# Legt das Temp-Verzeichnis für die Pfadmengen an und räumt es beim Beenden des Skripts auf. WORK_DIR ist global, weil die EXIT-Trap
+# Legt das Temp-Verzeichnis für die Pfadmengen an; aufgeräumt wird es in cleanup_temp. WORK_DIR ist global, weil die EXIT-Trap
 # nach dem Ende von lock_mode läuft; angelegt wird es erst NACH den Voraussetzungen, damit fehlendes jq vor jedem anderen Werkzeug greift.
 lock_open_workspace() {
-  WORK_DIR="$(mktemp -d)"
-  trap 'rm -rf "$WORK_DIR"' EXIT
+  WORK_DIR="$(make_temp -d)" || exit 2
 }
 
 lock_mode() {
@@ -173,7 +207,8 @@ load_tracked_files
 
 # Pass 1 liest die Tabelle (Zeilen `| factory | muster | begründung |`), Pass 2 die Dateiliste.
 # Glob → ERE: `**` = beliebig tief, `*` = innerhalb eines Pfadsegments, alles andere wörtlich.
-printf '%s\n' "$TRACKED_FILES" | awk -F'|' -v list_side="$LIST_SIDE" -v table="$OWNERSHIP_FILE" '
+# Jede Zeile der Dateiliste ist genau ein Pfad: kein Feldtrenner, sonst fiele ein Pfad mit `|` still heraus (Factory-Issue #63).
+printf '%s\n' "$TRACKED_FILES" | awk -v list_side="$LIST_SIDE" -v table="$OWNERSHIP_FILE" '
   function glob_to_ere(glob,    out, i, c, nxt) {
     out = "^"
     for (i = 1; i <= length(glob); i++) {
@@ -188,7 +223,6 @@ printf '%s\n' "$TRACKED_FILES" | awk -F'|' -v list_side="$LIST_SIDE" -v table="$
   }
   function trim(s) { gsub(/^[ \t`]+|[ \t`]+$/, "", s); return s }
   BEGIN {
-    FS = "|"
     while ((getline line < table) > 0) {
       if (line !~ /^\| *(factory|project) *\|/) continue
       n = split(line, cell, "|")
@@ -200,7 +234,7 @@ printf '%s\n' "$TRACKED_FILES" | awk -F'|' -v list_side="$LIST_SIDE" -v table="$
     close(table)
     if (rows == 0) { print "ownership-check: Zuordnungstabelle enthält keine Zeilen (fail-closed)" > "/dev/stderr"; exit 2 }
   }
-  NF == 1 && $0 != "" {
+  $0 != "" {
     file = $0; total++
     delete hit
     for (r = 1; r <= rows; r++)

@@ -537,6 +537,78 @@ ist gefährlicher als gar keins.
 
 ---
 
+## 21. Prozess-Substitution verschluckt den Exit-Code
+
+`while …; done < <(cmd)` liest die Ausgabe von `cmd`, aber nicht seinen Exit-Code: Scheitert `cmd` (kaputter Index, fehlende
+Berechtigung), liest die Schleife einfach nichts und endet still mit Exit 0 – `set -e` und `pipefail` greifen nicht, und bash 3.2
+kann auf eine Prozess-Substitution nicht warten. Eine Prüfung über die Schleife wird so fail-open. In nothra/tch-gastro-services#427
+entstand das als Regression im Rework (`while … done < <(git ls-files -z)`, fail-open bei kaputtem Index) und fiel erst in
+Review-Iteration 3 auf.
+
+```bash
+# FALSCH – scheitert git ls-files, läuft die Schleife leer und meldet Erfolg
+while IFS= read -r -d '' path; do
+  check "$path"
+done < <(git ls-files -z)
+
+# RICHTIG – Ausgabe fail-closed in eine Temp-Datei, dann daraus lesen
+list="$(mktemp)"
+trap 'rm -f "$list"' EXIT
+git ls-files -z >"$list" || die "git ls-files fehlgeschlagen"
+while IFS= read -r -d '' path; do
+  check "$path"
+done <"$list"
+```
+
+**Regel:** Hängt eine Prüfung an der Ausgabe eines Befehls, der scheitern kann, diese Ausgabe nie über `< <(…)` einlesen. Erst mit
+explizitem Fehlerzweig (`|| die`) in eine Temp-Datei schreiben, dann daraus lesen. Der Test bricht den Producer (Stub mit Exit ≠ 0)
+und erwartet ein rotes Ergebnis, nicht nur leere Ausgabe.
+
+---
+
+## 22. INT/TERM-Trap mit `exit 130`: das aufrufende Skript läuft nach Strg-C weiter
+
+Ein Aufräum-Trap, der mit `exit 130` endet, beendet das Skript normal. Bash des **aufrufenden** Skripts hält das für einen
+gewöhnlichen Fehlschlag, nicht für einen Abbruch durch Strg-C: Es bricht nur dann ab, wenn sein Kind **am selben Signal gestorben
+ist** („wait and cooperative exit"). In Factory-Task #55 räumte das Gate den Container sauber weg, `pre-push.sh` startete danach
+trotzdem die nächste Suite im Hook (Review-Runde 2).
+
+```bash
+# FALSCH – Aufrufer sieht nur „Exit 130" und macht weiter
+trap 'cleanup; exit 130' INT
+
+# RICHTIG – aufräumen, Handler zurücksetzen, mit demselben Signal sterben
+_abort() { cleanup; trap - "$1"; kill -s "$1" "$$"; }
+trap '_abort INT' INT
+trap '_abort TERM' TERM
+```
+
+**Regel:** Ein Signal-Trap räumt auf und stirbt dann am selben Signal (`trap - SIG; kill -s SIG $$`), nie per `exit 130`/`143`.
+`$$` ist in `$(…)`/`( … )` die Hauptshell – nicht aus einer Subshell aufrufen. Der Test läuft über den **echten** Aufrufer
+(`pre-push.sh` in einer Fixture), schickt INT an die ganze Prozessgruppe und belegt, dass der Folgeschritt nicht mehr startet
+(Stub-Log), statt nur den Exit-Code des Kindes zu prüfen.
+
+## 23. `shopt -p` liefert Exit 1, wenn die Option aus ist – `restore="$(shopt -p …)"` bricht unter `set -e`
+
+Ein Helfer setzte `nullglob` lokal und sicherte den Zustand mit `restore="$(shopt -p nullglob)"`. `shopt -p` meldet eine
+**ausgeschaltete** Option mit Exit 1; unter `set -euo pipefail` beendet schon die Zuweisung das Skript (Factory-Task #91,
+Review-Runde 2 – Regression aus dem Rework, der Test lief ohne `-e`).
+
+```bash
+# FALSCH – bricht unter set -e, sobald nullglob vorher aus war
+restore="$(shopt -p nullglob)"; shopt -s nullglob; …; eval "$restore"
+
+# RICHTIG – Zustand per Exit-Code lesen, explizit zurückstellen
+if shopt -q nullglob; then was_on=1; else was_on=0; fi
+shopt -s nullglob; …
+[ "$was_on" -eq 1 ] || shopt -u nullglob
+```
+
+**Regel:** Shell-Optionen des Aufrufers nie über `$(shopt -p …)` sichern, sondern mit `shopt -q`. Der Test für einen solchen
+Helfer läuft unter `set -euo pipefail` und deckt beide Ausgangszustände ab (Option an / aus).
+
+---
+
 ## Querregel
 
 `set -euo pipefail` ist Default, aber **`-e` bewusst weglassen, wo Befehls-Fehler explizit

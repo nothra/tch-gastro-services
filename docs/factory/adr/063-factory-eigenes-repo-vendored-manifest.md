@@ -263,7 +263,7 @@ das Repo verlässt.
   `docs/factory/OWNERSHIP.md`, Fragment-Dateien, `scripts/project/`, `docs/project/lessons/`,
   `docs/factory/adr/`, `templates/` (nur dev-factory).
 - **Secret `FACTORY_SYNC_TOKEN`** in jedem Konsumenten-Repo, mit Ablaufdatum → Rotation ist Betriebsaufgabe.
-- **Required Checks** im Ursprungs-Repo: `factory-integrity` kommt hinzu (ADR-029 nachtragen).
+- **Required Checks** im Ursprungs-Repo: `factory-integrity` kommt hinzu (nachgetragen in Factory-ADR-029, 2026-11-24, #62).
 - **Factory-Änderungen aus dem Ursprungs-Repo heraus sind nicht mehr möglich** – auch kleine Fixes gehen über
   `dev-factory` + Release + Update-PR. Das ist gewollt (AK2.5), verlängert aber den Weg; Mitigation:
   PATCH-Releases sind billig.
@@ -538,7 +538,8 @@ Fragment-Hashes; sonst kein Widerspruch zu D1–D4 oder ADR-064.
   - *Verdrahtung:* fester Check in `pre-commit.sh` und `pre-push.sh` (Factory-Datei, nicht über
     `*.d/`); CI-Job `factory-integrity` in `factory-ci.yml` mit `--ci` (`yq` über
     `scripts/install-yq.sh`, weil `upstream.repo` aus der Config kommt). Im Factory-Repo läuft der Job
-    als No-op grün und ist kein Required Check; im Konsumenten trägt ihn T2a-4 ins Ruleset ein.
+    als No-op grün und ist kein Required Check; im Konsumenten trägt ihn T2a-4 ins Ruleset ein (Reihenfolge: Factory-ADR-029, Nachtrag
+    2026-11-24, #62).
 - **E9 · Tests (offline):** Fixture-Upstream = lokales Git-Repo mit zwei Tags, Manifeste als Dateien
   per `file://`; Stubs für `curl`, `git` und das Hash-Werkzeug im `PATH` brechen die Messung (Lesson aus
   nothra/tch-gastro-services#319). Die neue Bibliothek kommt in alle Test-Scaffoldings (Lesson aus
@@ -563,7 +564,7 @@ Widerspruch zu D1–D4, E1–E9 oder ADR-064. Die Verhaltensentscheidungen Q-24.
   ganzen Ablauf; `.github/workflows/factory-update.yml` (übernommen) ist nur Auslöser: `schedule`
   (täglich) + `workflow_dispatch`, `concurrency: { group: factory-update, cancel-in-progress: false }`,
   `permissions: contents: read` für `GITHUB_TOKEN` (alle Schreibzugriffe laufen über den PAT),
-  `actions/checkout@v4` mit `fetch-depth: 0` und `persist-credentials: false`, `yq` über
+  `actions/checkout@v7` (seit #43, vorher `@v4`) mit `fetch-depth: 0` und `persist-credentials: false`, `yq` über
   `scripts/install-yq.sh`, dann `bash scripts/factory-update.sh` mit `FACTORY_SYNC_TOKEN` als Env.
   *Alternativen:* Logik inline im YAML (offline nicht testbar, Kernprinzip „Bash orchestriert");
   Fremd-Action wie `peter-evans/create-pull-request` (zusätzliche Lieferketten-Abhängigkeit mit
@@ -688,7 +689,7 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
      `factory-update.sh fetch <version> <base_sha>`: baut den Neuaufbau (`factory-sync.sh`, ein Commit)
      und legt **nur** `git bundle create update.bundle <base_sha>..HEAD` als Artefakt ab. Hier läuft
      Release-Code; das Token existiert in diesem Job und auf diesem Runner nicht (kein `env -u`, kein
-     gleicher Prozessbaum, kein `/proc`-Zugriff, `sudo` bleibt auf einem Wegwerf-Runner wirkungslos).
+     gleicher Prozessbaum, kein `/proc`-Zugriff, `sudo` bleibt auf einem Wegwerf-Runner wirkungslos). **Berichtigt:** Das gilt für `FACTORY_SYNC_TOKEN`; das Runtime-Token des Laufs liegt auch auf diesem Runner – Abschirmung siehe Nachtrag 2026-11-20, E28–E34 (#41).
   4. `publish` – `environment: factory-update`, nur Code aus `main`, `needs: [preflight, fetch]`: lädt das
      Artefakt, prüft es (E18), pusht und legt den PR an (E11.5/E11.6 mit dem neuen Ablauf). Führt keinen
      Release-Code aus.
@@ -736,8 +737,8 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
   solange der Job `main` auscheckt).
 - **E21 · Concurrency (Q-37.6).** Die Gruppe `factory-update` (kein Abbruch) steht weiter auf
   Workflow-Ebene und deckt alle vier Jobs; der Artefaktname trägt `${{ github.run_id }}`, damit sich Läufe
-  nicht überschreiben. `upload-artifact`/`download-artifact` und `checkout` mit Tag `@v4` wie bisher
-  (E10); ein SHA-Pin der Actions ist eine eigene, übergreifende Entscheidung.
+  nicht überschreiben. `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8` (seit #43, vorher `@v4`,
+  vgl. E10); ein SHA-Pin der Actions ist eine eigene, übergreifende Entscheidung.
 - **E22 · Tests (ergänzt E16).** (a) *Wiring* an der echten `factory-update.yml`, per `yq` je Job: nur
   `preflight` und `publish` tragen `environment: factory-update`; `secrets.FACTORY_SYNC_TOKEN` kommt in
   `preflight`/`publish` und in genau einer Zeile in `guard` (als `FACTORY_SYNC_TOKEN_REPO_SECRET`) vor,
@@ -843,3 +844,448 @@ Elternordner anlegen, nur Einzeldateien) stehen in `docs/specs/spec-47-copy-file
 `scripts/checks/tests/run-tests.sh`, Doku laut Spec (AK17). Keine neue Datei. Ein Projekt, das die
 `.env.local`-Kopie behalten will, setzt `start_work.copy_files: [".env.local"]` (CHANGELOG); ohne den
 Eintrag entfällt die Kopie nach dem Update still.
+
+## Nachtrag 2026-11-20 · Runtime-Token des `fetch`-Jobs abschirmen (Spec #41, Q1–Q5)
+
+Aus `/architecture` zu #41 (Security-Review zu #37); Status: Accepted (2026-11-20, umgesetzt in #41).
+**Präzisiert** E17 (Job `fetch`) und **berichtigt** dort die Aussage „`sudo` bleibt auf einem Wegwerf-Runner
+wirkungslos": Das gilt für `FACTORY_SYNC_TOKEN`, das auf diesem Runner nie existiert, nicht aber für das
+Runtime-Token des Laufs. E18–E22 bleiben, soweit unten nicht verändert. Die Verhaltensentscheidungen stehen in
+`docs/specs/spec-41-fetch-token-abschirmen.md`.
+
+**Bedrohung:** Jeder Job trägt das Runtime-Token des Laufs (`ACTIONS_RUNTIME_TOKEN`). Es pusht nichts, schreibt aber
+Caches im Scope des Standard-Branches `main`, und `pull_request`-Workflows lesen diese Caches. Release-Code in `fetch`
+erreicht es auf zwei Wegen: (1) über `$GITHUB_ENV`/`$GITHUB_PATH` in die Umgebung des Folgeschritts
+`actions/upload-artifact`, der das Token trägt; (2) über das passwortlose `sudo` des Runners direkt aus dem Speicher
+des Prozesses `Runner.Worker` (öffentlich beschriebene Cache-Poisoning-Technik). Weg 2 braucht keinen Folgeschritt.
+Betroffen sind Konsumenten mit Caches (`actions/cache`, `setup-*` mit `cache`), das Factory-Repo nutzt keine.
+Nicht praktisch nachgestellt.
+
+- **E28 · Isolationsgrenze: unprivilegierter Container.** Der gesamte Release-Code des Jobs `fetch` (Abholung mit
+  `factory-sync.sh`, Commit, `git bundle create`) läuft in einem `docker run` auf dem Runner. Der Container hat einen
+  eigenen PID-Namensraum (kein Blick auf `Runner.Worker`), keine Capabilities, kein `sudo`-Pfad zum Host und keine der
+  Runner-Dateien. Das Token existiert weiter auf dem Runner, ist aber außerhalb der Grenze. Beide Wege sind damit
+  geschlossen. Was offen bleibt, steht unten unter „Restrisiko".
+- **E29 · Ort: neuer Modus `fetch-isolated` in `factory-update.sh`.** Aufruf
+  `factory-update.sh fetch-isolated <version> <base_sha> <out_dir>`. Er läuft auf dem Host und führt nur Code aus `main`
+  aus. Er prüft Docker (`docker info`), baut das Image (E30), startet den Container (E31) und prüft danach das
+  Ausgabeverzeichnis (E32). Der Workflow ruft nur diesen Modus auf; die Logik bleibt im Skript (wie E20, Workflow nur
+  Auslöser). Die Argumente für `docker run` stehen in **einem** Array an **einer** Stelle des Skripts, damit Tests sie
+  vollständig prüfen können.
+  Der bisherige Modus `fetch` bleibt der Einstieg **im** Container (und der Kurzform). Neu verweigert er mit
+  `GITHUB_ACTIONS=true`, mit Verweis auf `fetch-isolated`. Docker reicht `GITHUB_ACTIONS` nicht in den Container
+  durch, also läuft er dort; ein Workflow, der `fetch` wieder direkt auf dem Runner aufruft, wird rot.
+- **E30 · Image: lokal gebaut aus gepinnter Basis, ohne Build-Kontext.** `docker build` mit einem Dockerfile aus einem
+  Heredoc im Skript (`docker build -t <tag> -`, kein Kontext, keine neue Datei): `FROM debian:<stable>-slim@sha256:<digest>`
+  und `apt-get install --no-install-recommends git jq curl ca-certificates`. Der Digest steht als Konstante im
+  Skript (Trust-on-First-Use wie `YQ_SHA256`, ein Bump ändert eine Zeile). Der Build läuft **vor** jedem Release-Code
+  und nur aus Code von `main`; in ihn fließt nichts aus dem Arbeitsbaum. `yq` kommt nicht aus dem Image, sondern als
+  bereits verifizierte Host-Binary (`install-yq.sh`, statisch gelinkt) per Read-only-Mount. `sha256sum` liefert
+  coreutils der Basis. Damit präzisiert E30 Spec-AK1.4: gepinnt ist die Basis, das gebaute Image ist ein lokales
+  Wegwerf-Image dieses Laufs.
+- **E31 · Container-Aufruf.** Fest:
+  `docker run --rm --cap-drop ALL --security-opt no-new-privileges --user <uid>:<gid> -e HOME=/tmp`
+  `-v <ROOT>:/src:ro -v <out_dir>:/out -v <yq>:/usr/local/bin/yq:ro <tag> bash -c '<kopieren, fetch>' _ <version> <base_sha>`.
+  Im Container: `cp -a /src/. /tmp/work`, dann `bash /tmp/work/scripts/factory-update.sh fetch "$1" "$2" /out/update.bundle`.
+  Version und Basis gehen als Positionsargumente hinein, nie in den `bash -c`-Text.
+  Verboten (und getestet): `--privileged`, `--pid`/`--ipc`/`--uts`/`--userns=host`, `--network=host`, `--cap-add`,
+  `--device`, `--env-file`, jedes `-e` außer `HOME`, jeder weitere Mount, insbesondere `/var/run/docker.sock`,
+  `$RUNNER_TEMP` als Ganzes und die Runner-Dateien.
+  *Benutzer (Q4):* UID/GID des Runners statt root. Die Kopie gehört damit dem laufenden Benutzer (kein
+  „dubious ownership" bei `git`), die Ausgabe ist auf dem Host lesbar, und auch im Container gibt es kein root.
+  *Netz (Q3):* Standard-Bridge. Die Abholung braucht das Netz (Release-Assets). Eine weitere Einschränkung ist offline
+  nicht testbar und schützt das Token nicht zusätzlich; verworfen. **Ersetzt** durch den Nachtrag 2026-11-21 (#66,
+  E35–E40): eigenes Netz, Host, Link-Local und WireServer gesperrt.
+  *Arbeitsbaum:* Der Checkout ist nur lesend eingebunden. Release-Code kann deshalb weder `.git/config` noch Hooks
+  des Workspace verändern, und der Post-Schritt von `actions/checkout` arbeitet auf dem unveränderten Baum.
+- **E32 · Rückweg: genau eine reguläre Datei.** `fetch-isolated` legt `<out_dir>` selbst neu an (existiert es schon →
+  Exit 1). Nach dem Container muss `<out_dir>` **genau einen** Eintrag `update.bundle` enthalten, und das muss eine
+  reguläre Datei sein, kein Symlink, kein Verzeichnis. Sonst endet der Lauf mit Exit 1, ohne Artefakt (Spec F4). Der
+  Host liest die Datei nicht und ruft kein `git` auf Container-Daten auf; das Bundle prüft weiter `publish` (E18).
+  Harte Links aus `/out` auf Host-Dateien scheitern an der Mount-Grenze (EXDEV), und sichtbar ist dem Container
+  ohnehin nur der Checkout.
+  Workflow: Der Schritt `fetch-isolated … "$RUNNER_TEMP/fetch-out"` steht direkt nach `install-yq`. Danach folgt nur
+  `actions/upload-artifact` mit `path: ${{ runner.temp }}/fetch-out/update.bundle`.
+- **E33 · Fail-closed (Spec F1–F3).** Kein Docker oder `docker info` scheitert → Exit 1 mit Hinweis
+  „`fetch` braucht Docker auf dem Runner (GitHub-gehostet vorhanden)". Build scheitert (Basis nicht ladbar, Digest
+  falsch, `apt` scheitert) → Exit 1. Container-Exit ≠ 0 → Exit 1. Es gibt keinen Rückfall auf eine Ausführung ohne
+  Container, weder per Schalter noch automatisch.
+- **E34 · Tests (ergänzt E22).** (a) *Wiring* an der echten `factory-update.yml`: `fetch` ruft genau
+  `factory-update.sh fetch-isolated "$VERSION" "$BASE_SHA" "$RUNNER_TEMP/fetch-out"` auf. Danach folgt nur der Upload,
+  `path` zeigt auf `fetch-out/update.bundle`, und kein `run`-Schritt ruft `fetch` direkt auf. Der Anker
+  `wf_ok_37` wird entsprechend ersetzt, alle übrigen Anker bleiben.
+  (b) *Argumente* mit einem Fake-`docker` im `PATH`, der seine Argumente protokolliert: Pflicht-Optionen vorhanden,
+  verbotene fehlen, genau drei Mounts (zwei `:ro`), kein `-e` außer `HOME`. Docker selbst wird nicht gebraucht.
+  (c) *Rückweg:* Der Fake legt in `/out` nichts, einen Symlink, ein Verzeichnis, zwei Dateien bzw. eine reguläre
+  Datei an → Exit 1, 1, 1, 1 bzw. 0. Dazu: `<out_dir>` existiert schon → Exit 1. Kein Docker bzw. Fake meldet
+  Fehler bei `info`/`build`/`run` → Exit 1.
+  (d) `fetch` mit `GITHUB_ACTIONS=true` → Exit 1.
+  (e) *Mutationsbelege* je tragender Eigenschaft: Mutant des Skripts bzw. Workflows → derselbe Prüfer rot (Muster
+  `mut_wf_37`/`mutant_37`).
+  (f) *Funktions-Smoke in CI:* ein Job in `factory-ci.yml` (Linux, Docker vorhanden) baut das Image echt und startet
+  es mit den echten Optionen aus E31 mit einem harmlosen Kommando (`git --version`, `jq --version`, `yq --version`,
+  `curl --version`, `sha256sum --version`, Schreiben nach `/out`). Kein Angriffsversuch und kein Release. Er belegt
+  nur, dass Image und Aufruf tragen. Hintergrund: Im Factory-Repo läuft `factory-update.yml` nie (kein Lock), sonst
+  liefe der Container-Pfad erst beim Konsumenten zum ersten Mal.
+
+**Alternativen:**
+- *Nur dokumentieren* (Issue-Vorschlag 1/3): kein Aufwand, aber beide Wege bleiben offen; verworfen (Entscheidung
+  Mensch, 2026-11-20).
+- *Nur den Folgeschritt trennen:* schließt Weg 1, nicht Weg 2. Die Übergabe braucht ohnehin einen Schritt mit Token
+  (Artefakt-Upload) auf demselben Runner. Verworfen.
+- *Benutzerwechsel ohne `sudo`* (eigener Unix-Benutzer, E17 Alt. C ohne den `sudo`-Einwand): keine Image-Abhängigkeit,
+  Host-Werkzeuge direkt nutzbar. Aber: gleiche Sicht auf das Dateisystem des Runners (Lesbarkeit von Runner-Dateien und
+  `/proc` hängt an Rechten, die die Factory nicht kontrolliert und offline nicht belegen kann). Für `$GITHUB_ENV`
+  müsste man sich auf Dateirechte verlassen. Verworfen zugunsten der klareren Grenze.
+- *Fertiges Fremd-Image* (z. B. mit git/jq/curl vorinstalliert): spart den Build, bringt aber einen weiteren
+  Herausgeber in die Lieferkette. Ein `apt`-Install unter `--cap-drop ALL` zur Laufzeit ist unzuverlässig (Rechte-
+  wechsel von `apt`/`dpkg`). Verworfen zugunsten E30.
+- *Eigene `Dockerfile` im Repo:* reviewbar, aber eine weitere ausgelieferte Datei samt `OWNERSHIP.md`-Zeile, und als
+  Build-Kontext käme der Arbeitsbaum ins Spiel. Verworfen zugunsten des Heredocs ohne Kontext.
+- *Abholung außerhalb des Runners* (eigene VM, externer Dienst): neue Infrastruktur je Konsument; außer Scope.
+
+**Restrisiko (ehrlich, Q5):**
+1. *Container-Ausbruch:* Der Container teilt den Kernel des Runners. Ein Kernel- oder Docker-Fehler, der ohne
+   Capabilities einen Ausbruch erlaubt, öffnet Weg 2 wieder. Das ist deutlich schwerer als passwortloses `sudo`, aber
+   keine absolute Grenze.
+2. *Netz:* Der Container hat Netz (Bridge). Er kann Inhalte des Checkouts hinaussenden (Restrisiko 2 aus E17–E22,
+   unverändert) und Dienste erreichen, die vom Runner-Netz aus erreichbar sind. Das Runtime-Token liegt dort nicht.
+   Präzisiert im Nachtrag 2026-11-21 (#66): Host, Link-Local und WireServer sind gesperrt, übrig bleiben Internet,
+   DNS am WireServer und private Netze.
+3. *Lieferkette des Images:* Basis per Digest (TOFU), Pakete aus den signierten Debian-Quellen, nicht einzeln gepinnt.
+4. *Bösartiges Release, das der Mensch übersieht:* unverändert (Restrisiko 1 aus E17–E22).
+
+**Konsequenzen:** geändert `scripts/factory-update.sh` (Modus `fetch-isolated`, Sperre für `fetch` in CI),
+`.github/workflows/factory-update.yml` (Job `fetch`), `.github/workflows/factory-ci.yml` (Smoke-Job E34 f),
+`docs/factory/OPERATING.md` §0.6 („Aufbau des Workflows": Container, Docker-Voraussetzung, Restrisiko für Caches),
+E17 dieses ADR (Verweis bei der `sudo`-Aussage), Tests in `scripts/checks/tests/factory-lock-37a/37b-tests.sh` bzw.
+einer neuen Gruppe `factory-lock-41-tests.sh` (dann mit `OWNERSHIP.md`-Zeile und Eintrag in `run-tests.sh`).
+Konsumenten brauchen nichts einzurichten (GitHub-gehostete Runner haben Docker). Selbst gehostete Runner ohne Docker
+werden in `fetch` rot; das gehört in die Release-Notes.
+
+## Nachtrag 2026-11-21 · Netz des Fetch-Containers abschotten (Spec #66, Q1–Q5)
+
+Aus `/architecture` zu #66 (Hinweis „Netz" im Security-Review zu #41, `tasks/security-41.md`); Status: Accepted (2026-11-21, Entscheidung Mensch; Umsetzung in #66) für E35–E41 (**E41** aus `/implement`
+nach `/review` Runde 1, am 2026-11-21 vom Menschen angenommen).
+**Ersetzt** E31 *Netz (Q3)* („Standard-Bridge, keine weitere Einschränkung") und **präzisiert** Restrisiko 2 des
+Nachtrags zu #41. E28–E34 gelten sonst unverändert. Die Verhaltensentscheidungen stehen in
+`docs/specs/spec-66-fetch-container-netz-abschotten.md`.
+
+**Bedrohung:** Im Standard-Bridge-Netz erreicht feindlicher Release-Code im Container (1) den Host selbst über das
+Bridge-Gateway und jede andere Host-Adresse, also alle Dienste, die auf dem Runner lauschen, (2) die Link-Local-Dienste
+der Cloud (Azure IMDS `169.254.169.254`) und (3) den Azure-WireServer `168.63.129.16`. Die Azure-Regel, die den
+WireServer nur für root freigibt, greift für weitergeleiteten Container-Verkehr vermutlich nicht. Ein Weg zum
+Runtime-Token ist darüber nicht bekannt; die Dienste sind aber unnötige Angriffsfläche. Die Abholung braucht nur DNS
+und HTTPS ins öffentliche Internet.
+
+**Zwei Befunde, die den Mechanismus bestimmen:**
+- *Verkehr zum Host ist kein Forwarding.* Pakete vom Container an das Gateway oder eine andere Host-Adresse laufen durch
+  die Kette `INPUT` des Hosts, nicht durch `FORWARD`. Die von Docker vorgesehene Kette `DOCKER-USER` (in `FORWARD`)
+  fängt sie nicht. Die Sperre des Hosts braucht deshalb eine eigene Regel in `INPUT`.
+- *DNS läuft auf Azure über `168.63.129.16`.* Der Host fragt über `systemd-resolved` den Azure-Resolver; Dockers
+  Resolver im Container leitet Anfragen an diesen Upstream weiter. Eine pauschale Sperre von `168.63.129.16` bräche die
+  Namensauflösung. Freigegeben bleibt deshalb nur Port 53 (UDP und TCP) auf dieser Adresse, alles andere dort ist
+  gesperrt (Q3). Annahme, belegt durch die Smoke-Probe (E40), nicht offline.
+
+- **E35 · Eigenes Netz mit festem Bridge-Namen (Q1, Q2).** Vor dem Container legt `factory-update.sh` ein eigenes
+  Docker-Netz an: `docker network create --driver bridge -o com.docker.network.bridge.name=factory-fetch0
+  factory-fetch` (ohne `--ipv6`, ohne `--internal`). Der Container startet mit `--network factory-fetch`. Die
+  Host-Schnittstelle `factory-fetch0` gehört damit **nur** dem Fetch-Container; alle Regeln aus E36 hängen an ihr
+  (`-i factory-fetch0`) und lassen andere Container und Dienste des Runners unberührt. Name von Netz und Schnittstelle
+  sind Konstanten im Skript (wie `FETCH_IMAGE`).
+- **E36 · Regeln auf dem Host, gesetzt mit Code von `main`.** Per `sudo -n iptables` (nicht-interaktiv: fehlt
+  passwortloses `sudo`, scheitert der Aufruf statt zu warten), in dieser Reihenfolge an den Anfang der Ketten:
+  - `INPUT -i factory-fetch0 -j REJECT` — der Host ist für den Container ganz gesperrt, über das Gateway und über jede
+    andere Host-Adresse, jeder Port, TCP und UDP.
+  - `DOCKER-USER -i factory-fetch0 -d 168.63.129.16/32 -p udp --dport 53 -j RETURN`, dasselbe für `tcp`, danach
+    `DOCKER-USER -i factory-fetch0 -d 168.63.129.16/32 -j REJECT`.
+  - `DOCKER-USER -i factory-fetch0 -d 169.254.0.0/16 -j REJECT`.
+  Die Regeln stehen als **ein** Array an **einer** Stelle des Skripts (wie die Optionen von `docker run`, E29), damit
+  Tests sie vollständig prüfen können. Nach dem Setzen prüft das Skript jede Regel mit `iptables -C`; erst dann startet
+  der Container. Release-Code kann sie nicht aufheben: Sie liegen im Netz-Namensraum des Hosts, und der Container hat
+  weder `CAP_NET_ADMIN` noch einen Weg zu `sudo` (E28, Spec AK1.5).
+- **E37 · IPv6 im Container aus (Q4).** Das Netz aus E35 hat kein IPv6. Zusätzlich startet der Container mit
+  `--sysctl net.ipv6.conf.all.disable_ipv6=1`; damit hat er auch keine Link-Local-Adresse (`fe80::/10`) und kann keine
+  erreichen. Eine `ip6tables`-Regel ist damit nicht nötig. Die Option ist offline prüfbar, die Wirkung belegt die
+  Smoke-Probe (E40).
+- **E38 · Lebenszyklus: idempotent anlegen, sicher abräumen (Q2, Spec F4).** Vor dem Anlegen entfernt das Skript
+  Reste eines früheren Laufs: jede Regel aus E36 per `iptables -D`, solange `-C` sie findet, und das Netz
+  `factory-fetch`, falls vorhanden. Nach dem Container (Erfolg oder Fehler, per `trap` auf `EXIT`) entfernt es Regeln
+  und Netz wieder. Fehler beim Abräumen sind nur eine Warnung; sie ändern das Ergebnis nicht (der Container ist dann
+  schon beendet, `--rm`). Auf Wegwerf-Runnern ist das Abräumen Hygiene, auf langlebigen selbst gehosteten Runnern
+  verhindert es, dass sich Regeln stapeln.
+- **E39 · Fail-closed (Spec AK3, F1, F2).** Scheitert `docker network create`, ein `iptables`-Aufruf oder eine
+  Prüfung mit `-C`, oder fehlt die Kette `DOCKER-USER`, endet `fetch-isolated` bzw. `fetch-smoke` mit Exit 1 und dem
+  Hinweis „fetch braucht passwortloses sudo und iptables auf dem Runner (GitHub-gehostet vorhanden) – kein Container
+  ohne Netz-Sperre". Es gibt keinen Rückfall auf das Standard-Bridge-Netz, weder per Schalter noch automatisch. Die
+  Reihenfolge in beiden Modi ist fest (Hilfsschritte wie Ausgabe-/Arbeitsverzeichnis und der Lauscher der Smoke-Probe
+  ausgenommen): `require_docker` → Lock (E41) → Netz und Regeln (E35, E36) → Image bauen → Container. Der
+  Gateway-Wert wird nicht gebraucht (E36 sperrt die Schnittstelle, nicht eine Adresse); Spec F2 entfällt damit als
+  eigener Fall.
+- **E40 · Tests (ergänzt E34).**
+  (a) *Offline* mit Fake-`docker`, Fake-`sudo` und Fake-`iptables` im `PATH`, die ihre Argumente protokollieren:
+  vollständiger Regelsatz aus E36 inkl. Reihenfolge der DNS-Ausnahme vor der Sperre von `168.63.129.16`; Netz mit
+  festem Bridge-Namen; `docker run` mit `--network factory-fetch` und `--sysctl net.ipv6.conf.all.disable_ipv6=1`;
+  Regeln und Netz **vor** `docker run`, beide Modi; jeder Fehler eines Fakes (`network create`, `iptables -I`,
+  `iptables -C`) → Exit 1 ohne `docker run`; Abräumen nach Erfolg und nach Fehler.
+  Der Verbots-Prüfer aus E34 (b) erlaubt `--network` nur noch mit dem Wert `factory-fetch` (`host`, `bridge`,
+  `container:…`, `none` bleiben verboten bzw. abweichend); der exakte Vergleich des Aufrufs wird entsprechend
+  erweitert, nicht gelockert.
+  (b) *Mutationsbelege* je tragender Eigenschaft: ein Ziel fehlt, DNS-Ausnahme nach der Sperre, `INPUT`-Regel fehlt,
+  Regeln nach dem Container-Start, ein Modus ohne `--network factory-fetch`, `--sysctl` fehlt, Fehler beim Setzen
+  ignoriert, `sudo` ohne `-n`.
+  (c) *Smoke-Probe in CI* (erweitert E34 f, Job `fetch-container-smoke`, Spec AK4.3): Der Host startet vor dem Container
+  einen Lauscher auf dem Gateway von `factory-fetch` (`python3 -m http.server --bind <gateway>`), prüft als
+  Gegenprobe, dass der Host ihn erreicht, und reicht die Gateway-Adresse als Positionsargument in den Container. Im
+  Container scheitern dann: HTTP zum Lauscher, HTTP zu `169.254.169.254` und zu `168.63.129.16:80`. Es gelingen:
+  Namensauflösung und HTTPS zu `github.com` (mit `curl --retry`, gegen kurze Aussetzer, Q5). `/proc/net/if_inet6`
+  enthält keine Adresse außer gegebenenfalls `lo` (E37). Jede Abweichung → Exit 1. Kein Angriffsversuch, kein
+  Release-Code. „Scheitern" heißt *abgewiesen*: `curl` endet mit Exit 7 (die `REJECT`-Regeln antworten mit ICMP
+  port-unreachable); ein Timeout (Exit 28) ist rot, weil er die Regel nicht belegt (Ergänzung aus `/review` Runde 1).
+  Grenze: `curl` meldet jeden gescheiterten `connect()` mit 7, auch eine fehlende Route (ENETUNREACH/EHOSTUNREACH). Die
+  Probe belegt die Regeln deshalb nur auf einem Runner, auf dem die Ziele ohne Regel antworten – auf `ubuntu-latest`
+  (Azure) tun IMDS und WireServer das; dort wäre eine fehlende Regel rot. Eine Prüfung des stderr-Textes („Connection
+  refused") ist verworfen: neuere `curl`-Versionen melden dort teils nur „Couldn't connect to server" (`/review` Runde 2).
+- **E41 · Ein fetch-Lauf je Docker-Host (ergänzt E38, E39; aus `/review` Runde 1, in `/implement` entschieden; Status
+  Accepted, 2026-11-21, Entscheidung Mensch).** Netz, Bridge und Regeln tragen feste Namen; `iptables -C`/`-D` kann
+  nicht unterscheiden, wessen Regel es ist. Zwei Läufe an
+  einem Docker-Daemon (selbst gehostete Runner mit mehreren Instanzen; die `concurrency`-Gruppe greift nur je Repo)
+  entfernten sich sonst gegenseitig die Sperre – stilles Fail-open. Deshalb hält `fetch-isolated` bzw. `fetch-smoke`
+  vor dem Abräumen der Reste einen host-weiten Lock (`flock -w 900` auf `/tmp/factory-fetch.lock`, gehalten bis zum
+  Prozessende, also über Container und Abräumen). Erst mit dem Lock gilt das Netz als „eigenes" und wird im EXIT-Trap
+  abgeräumt. Bekommt der Lauf den Lock nicht (anderer Lauf länger als 900 s, `flock` fehlt, Datei nicht öffenbar),
+  endet er mit Exit 1, ohne Netz oder Regeln anzufassen. Voraussetzung: alle Runner-Instanzen eines Hosts öffnen
+  dieselbe Datei (gleiches `/tmp`, Schreibrecht für jede Instanz, `flock` vorhanden). Wo das nicht gilt, bleibt die
+  Lücke (Restrisiko 6). Auf GitHub-gehosteten Runnern (ein Job je VM) ist der Lock nie belegt.
+
+**Alternativen:**
+- *Keine Sperre* (E31 Q3 bisher): kein Aufwand, aber Host-Dienste, IMDS und WireServer bleiben erreichbar; verworfen
+  (Entscheidung Mensch, 2026-11-21, Spec #66).
+- *Regeln auf `docker0` statt eigenem Netz:* kein `network create`, aber die Regeln träfen jeden Container auf dem
+  Runner, auch fremde auf langlebigen Runnern, und die Schnittstelle gehört nicht der Factory. Verworfen zugunsten E35.
+- *Nur `DOCKER-USER`* (Vorschlag im Security-Review zu #41): einfacher, sperrt aber den Host nicht (Befund oben,
+  `INPUT`). Verworfen.
+- *Container ohne Netz (`--network none`), Abholung auf dem Host mit Code von `main`:* schlösse auch den Datenabfluss
+  (Restrisiko 2). Aber `factory-sync.sh` holt heute selbst ab und startet sich in der neuen Fassung neu (E4); der
+  Umbau ist groß und außerhalb der Spec. Verworfen (Entscheidung Mensch, 2026-11-21); möglicher späterer Schritt.
+- *Proxy mit Allowlist* (`--internal`-Netz, Ausgang nur über einen Proxy für GitHub-Hosts): neue Komponente mit
+  eigenem Image und eigener Lieferkette; die Spec verlangt keine Allowlist. Verworfen.
+- *Regeln im Container:* brauchen `CAP_NET_ADMIN`, und Release-Code könnte sie aufheben. Verworfen.
+- *Pauschale Sperre von `168.63.129.16`:* bräche DNS auf Azure (Befund oben). Verworfen zugunsten der Port-53-Ausnahme.
+- *Namen je Lauf statt Lock (zu E41):* Netz und Bridge je Lauf eindeutig benannt, Regeln mit `-m comment` dem Lauf
+  zugeordnet; parallele Läufe kämen sich nicht in die Quere, auch bei getrenntem `/tmp` (Restrisiko 6). Verworfen: Ein
+  Bridge-Name hat höchstens 15 Zeichen (`factory-fetch0` belegt 14), ein Lauf-Kennzeichen passt kaum hinein; Reste
+  abgebrochener Läufe tragen fremde Namen, ihr Abräumen (E38) müsste fremde Läufe von toten unterscheiden; Regeln mit
+  Kommentar ändern den festen Regelsatz aus E36, und die Offline-Tests (Fakes, Mutanten) wüchsen deutlich. Der Lock deckt
+  den bekannten Fall (mehrere Instanzen auf einem Host) mit einer Zeile ab; möglicher späterer Schritt, falls Restrisiko 6
+  real wird.
+
+**Restrisiko (präzisiert Restrisiko 2 des Nachtrags zu #41):**
+1. *Datenabfluss:* Der Container erreicht das öffentliche Internet und kann Inhalte des Checkouts hinaussenden
+   (unverändert, Restrisiko 2 aus E17–E22).
+2. *DNS am WireServer:* Port 53 auf `168.63.129.16` bleibt offen. Ein Fehler im Azure-Resolver wäre erreichbar; ein Weg
+   zum Token ist darüber nicht bekannt.
+3. *Private Netze:* RFC1918-Ziele außerhalb des Hosts bleiben erreichbar (Spec, bewusst nicht gesperrt). Auf
+   GitHub-gehosteten Runnern liegt dort nach heutigem Stand nichts Relevantes; auf selbst gehosteten Runnern kann das
+   anders sein.
+4. *Annahmen über den Runner:* Backend von `iptables` (nft/legacy) wie von Docker genutzt, Kette `DOCKER-USER`
+   vorhanden, DNS-Upstream `168.63.129.16`. Belegt nur durch die Smoke-Probe im Factory-CI; ändert GitHub das Image,
+   wird zuerst dieser Job rot. Auf selbst gehosteten Runnern sperrt die `INPUT`-Regel auch einen DNS-Upstream auf einer
+   Host-Adresse (z. B. lokaler Resolver) – `fetch` scheitert dann an der Namensauflösung (fail-closed).
+5. *Abbruch und verwaiste Container:* Wird das Skript per Signal beendet, räumt der EXIT-Trap Regeln und Netz ab, während
+   der Container noch laufen kann (`--rm` greift erst an seinem Ende); stirbt es ohne Trap (SIGKILL), bleibt er ebenso
+   verwaist, und die Regeln bleiben zunächst stehen. Beides räumt das Skript selbst ab (Security-Review #66, W1): Beim
+   Abbau und beim Abräumen der Reste entfernt es **zuerst alle Container am Netz** (`docker ps -aq --filter
+   network=factory-fetch`, `docker rm -f`) und erst danach Regeln und Netz – sonst liefe der Container ungesperrt weiter.
+   Gelingt das Entfernen nicht, bleiben die Regeln stehen (fail-safe) und der Lauf endet rot bzw. warnt. Die Sperre
+   gilt für einen noch laufenden Container nur bis zum nächsten `fetch`-Lauf auf diesem Host, der ihn beendet; ohne
+   Folgelauf (Job ohne `timeout-minutes`, Abbruch nach 360 min) wirkt sie bis dahin weiter.
+6. *Gemeinsamer Docker-Daemon, getrenntes `/tmp`:* Der Lock (E41) serialisiert je Dateisystem von `/tmp`, nicht je
+   Docker-Daemon. Laufen Runner-Instanzen in eigenen Containern mit gemountetem Docker-Socket (je eigenes `/tmp`), greift
+   er nicht: Zwei Läufe können sich dann gegenseitig die Sperre entfernen (stilles Fail-open wie vor E41). Das Skript
+   erkennt diesen Aufbau nicht und ist dort nicht fail-closed. Abhilfe beim Betreiber: `/tmp/factory-fetch.lock` aus einem
+   gemeinsamen Verzeichnis in alle Instanzen einbinden oder `fetch` je Daemon nur auf einer Instanz laufen lassen.
+   GitHub-gehostete Runner betrifft es nicht.
+
+**Konsequenzen:** geändert `scripts/factory-update.sh` (Netz, Regeln, Lebenszyklus, Lock, `docker run`-Optionen,
+Smoke-Probe), `.github/workflows/factory-ci.yml` (Kommentar im Smoke-Job), Tests in der neuen Gruppe
+`scripts/checks/tests/factory-lock-66-tests.sh` (per Glob in `run-tests.sh`, von `scripts/checks/tests/**` in
+`OWNERSHIP.md` gedeckt) mit gemeinsamen Fakes in `lib/factory-lock-fixtures.sh`, `docs/factory/OPERATING.md` §0.6
+(Voraussetzungen passwortloses `sudo`, `iptables` und `flock`, Restrisiko), Verweise in E31 und im Restrisiko des
+Nachtrags zu #41, `tasks/security-41.md` (Hinweis „Netz" → #66). Konsumenten auf GitHub-gehosteten Runnern brauchen
+nichts einzurichten. Selbst gehostete Runner ohne passwortloses `sudo`, `iptables` oder `flock` werden in `fetch` rot; das
+gehört in die Release-Notes.
+
+---
+
+## Nachtrag 2026-12-05 · Schnitt von T2b und Fund-Ablage im Factory-Repo (Spec #91, Q1–Q4)
+
+Aus `/requirements` und `/architecture` zu #91; Status: Accepted (2026-12-05, Q1–Q3 und Q5 vom Menschen entschieden,
+E42–E50 mit der Freigabe von Phase 2 angenommen; E46 nach `/review` W1 präzisiert). **Präzisiert** D7; D7 gilt sonst unverändert. Die
+Verhaltensentscheidungen stehen in `docs/specs/spec-91-factory-funde-ins-factory-repo.md`.
+
+**Schnitt von T2b (wie T2a, Entscheidung Mensch 2026-12-04).** Seit der Erst-Einbindung sind alle Dateien, die T2b
+ändert, im Ursprungs-Projekt gesperrt. T2b läuft deshalb als drei Tasks: **T2b-1 Fund-Ablage** (#91, AK2.9–AK2.13b,
+F8), **T2b-2 Neuprojekt** (#92, AK2.7a–d), danach **ein** Release mit beiden, danach **T2b-3 Einbindung** im
+Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-zu-Ende-Nachweis, Projekttexte).
+
+- **E42 · Konsument oder Eigenbetrieb.** Ein Repo ist **Konsument**, wenn im Repo-Wurzelverzeichnis `factory.lock`
+  liegt (dieselbe Quelle wie die Ownership nach ADR-064); sonst **Eigenbetrieb**. Offline entscheidbar, kein
+  Slug-Vergleich über das Netz. Ein Projekt ohne Lock (vor der Einbindung) verhält sich damit wie bisher.
+- **E43 · Ablage-Tabelle, eine Stelle.** Die Zuordnungsregel (AK2.12) und die Ablage je Fall stehen allein in
+  `docs/factory/guidelines/git-workflow.md`, neuer Abschnitt „Fund-Ablage: Factory oder Projekt" direkt nach der
+  Schwelle (ADR-043). Die fünf Skills verweisen auf den Abschnitt und wiederholen keine Ziele:
+
+  | Fund | Konsument, Seite `factory` | Eigenbetrieb, Seite `factory` | Seite `project` |
+  |---|---|---|---|
+  | oberhalb der Schwelle | `create_factory_issue` | `create_issue_idempotent` | `create_issue_idempotent` |
+  | Kleinfund | `create_factory_issue` + `kleinfund` | `docs/factory/kleinfunde.md` | `docs/project/kleinfunde.md` |
+  | Lesson (`/codify`) | `create_factory_issue` + `lesson-vorschlag` | `docs/factory/lessons/` | `docs/project/lessons/` |
+
+  Der Eigenbetrieb behält seine Datei-Wege (Q1); der Bestand von `kleinfunde.md` wird nicht migriert.
+- **E44 · `create_factory_issue` delegiert.** Signatur und Kontrakt wie `create_issue`. Ablauf: (1) Inhaltsprüfung
+  (E46) auf Titel und Body (Herkunftsfelder je Feld, E45), (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
+  (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
+  `factory.defaults.yml`; ungültiger Slug → F8), Herkunftsblock voranstellen, dann `create_issue_idempotent` mit
+  `FACTORY_REPO=<upstream>` nur für diesen Aufruf. Idempotenz (ADR-040), Label-Degradation und `factory::`-Guard
+  kommen damit aus dem vorhandenen Code, nicht aus einer Kopie. Immer idempotent: alle Aufrufer sind autonome Skills.
+- **E45 · Herkunftsblock.** Erste Zeilen des Bodys, danach eine Trennlinie:
+  `Herkunft: <projekt-slug> · Task <id> · <pr-url>`. Quellen in dieser Reihenfolge, jede fail-open auf `unbekannt`:
+  Projekt-Slug aus `REPO`, sonst aus `git remote get-url origin` (GitHub-HTTPS/SSH geparst); Task-ID aus
+  `FACTORY_TASK_ID`, sonst aus dem Branch-Namen `<typ>/<id>-…`; PR-Link aus `gh pr view --json url` für den
+  aktuellen Branch. Kein Wert bricht die Anlage ab – auch nicht die Inhaltsprüfung (E46): sie prüft jedes Feld einzeln,
+  ein abgelehntes Feld steht als `unbekannt` im Block, stderr nennt Feld und Kategorie (aus `/review` Runde 1: der
+  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen).
+- **E46 · Inhaltsprüfung, eine Heuristik-Quelle.** Neue sourcebare Bibliothek `scripts/lib/content-guard.sh`
+  (Seite `factory`): Konstante mit dem Credential-Muster (heute in `pre-commit.sh` Check 4) und Funktion
+  `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein
+  Muster aus dieser Konstante (präfixiert mit `^\+.*` für Diff-Zeilen), damit Seam und Gate nicht auseinanderlaufen.
+  E-Mail: `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`. Env-Wert: Werte ≥ 8 Zeichen aus `KEY=VALUE`-Zeilen von
+  `.env` und `.env.*` (ohne die Platzhalter `.env.example`, `.env.sample`, `.env.template`, `.env.dist`) im
+  Repo-Wurzelverzeichnis, **nur für Schlüssel mit Secret-Namen** (`CONTENT_GUARD_SECRET_KEY_RE`: enthält `TOKEN`,
+  `SECRET`, `PASS`, `KEY`, `AUTH`, `CREDENTIAL`, `PRIVATE`, `DSN` oder endet auf `_URL`, Großschreibung egal; Q5 –
+  ohne Filter blockierten `NODE_ENV=development` oder `DB_HOST=localhost` jeden Fund) – auch `export KEY = VALUE`; Wert
+  in Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende (`#` direkt nach
+  `=` gehört zum Wert) –, Vergleich per
+  `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
+  ausgegeben. Meldungen nennen nur die Kategorie.
+- **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
+  `1` nichts angelegt und nichts gesichert (Konsument: F8b, Fund vollständig auf stderr; Eigenbetrieb: Anlage
+  gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab oder ist nicht
+  ausführbar (Q3, nichts gesendet, nichts geschrieben; Herkunftsfelder siehe E45). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
+- **E48 · Fallback F8 in die Task-Datei.** Task-Datei = `tasks/task-<id>-*.md` im Repo-Wurzelverzeichnis zur Task-ID
+  aus E45 (genau eine Datei, sonst F8b). Abschnitt `## Factory-Funde (nicht übertragen)` am Dateiende anlegen, falls
+  er fehlt; Eintrag `### <titel>` mit Datum, Labels, Ziel-Repo und Body (inkl. Herkunftsblock) als eingerückter
+  Codeblock, damit Fund-Inhalt kein Markdown-Gerüst und keine Checkbox erzeugt (das Checkbox-Gate bliebe sonst rot).
+  Gleicher Titel schon vorhanden → kein zweiter Eintrag. Schreiben per `printf '%s'`, nie `echo -e`/`eval` (FS91.2).
+- **E49 · Labels des Factory-Repos.** `kleinfund` und `lesson-vorschlag` sind **Eingangs-Labels des Factory-Repos**,
+  keine Aspekte der Konsumenten: sie stehen nicht in `labels.aspects`, sondern als feste Literale in der
+  Ablage-Tabelle (E43) und werden als Aspekt-CSV an `create_factory_issue` übergeben; Art-Label wählt der Skill wie
+  bisher. `git-workflow.md` → „GitHub-Labels" beschreibt sie in einem eigenen Absatz. Angelegt einmalig per
+  `gh label create` in Phase 2 (Q2); fehlen sie, greift die Label-Degradation.
+- **E50 · Tests offline.** Neue Fälle in der ausgelieferten Suite mit `gh`-Stub auf `PATH` (protokolliert Argumente,
+  simuliert Erfolg/Fehler) und Temp-Repo mit bzw. ohne `factory.lock`; ein Drift-Fall prüft, dass alle fünf Skills
+  den Abschnitt aus E43 verweisen und die alte Zwei-Dateien-Formulierung nirgends mehr steht; ein Fall prüft, dass
+  `pre-commit.sh` das Muster aus `content-guard.sh` nutzt.
+
+**Alternativen (verworfen):**
+- *Eigenbetrieb über Slug-Vergleich `upstream.repo` = eigenes Repo* – braucht Netz oder Remote-Parsing, scheitert bei
+  Forks und Spiegeln; `factory.lock` ist die vorhandene, offline prüfbare Grenze (E42).
+- *Eigene Kopie von Idempotenz und Label-Degradation in `create_factory_issue`* – zweite Implementierung desselben
+  Kontrakts, Drift-Risiko; Delegation mit gesetztem `FACTORY_REPO` reicht (E44).
+- *Heuristik in `create-issue.sh` duplizieren* – genau der Drift, den AK2.13a ausschließt (E46).
+- *Ablehnung wie F8 behandeln (Exit 0 + Task-Datei)* – schriebe den sensiblen Inhalt in eine committete Datei (Q3).
+- *`kleinfund`/`lesson-vorschlag` in `labels.aspects`* – Konsumenten bekämen Labels zugeschrieben, die nur im
+  Factory-Repo existieren (E49).
+
+**Konsequenzen:** neue Datei `scripts/lib/content-guard.sh` (Zeile in `OWNERSHIP.md`, Seite `factory`); Änderungen
+an `create-issue.sh`, `pre-commit.sh`, `git-workflow.md` (Abschnitt E43, Labels E49, Anlage-Weg), den Skills
+`/review`, `/security-review`, `/codify`, `/test`, `/refactor` und der Suite. Konsumenten brauchen für die echte
+Anlage aus CI/Stage 3 `issues:write` auf das Factory-Repo im Sync-Token (nothra/tch-gastro-services#441, AK441.2);
+ohne das Recht greift F8. Lokal genügt die `gh`-Anmeldung des Entwicklers.
+
+---
+
+## Nachtrag 2026-12-05 · Neuprojekt per `--init` (Spec #92)
+
+Aus `/requirements` und `/architecture` zu #92; Status: Accepted (2026-12-05, Q1–Q4 der Spec vom Menschen entschieden,
+umgesetzt in #92; **E59** aus `/implement`, vom Offline-Nachweis AK2.7b gefunden). **Präzisiert** D10; D10 gilt sonst unverändert. Die
+Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
+
+- **E51 · Aufruf und Ziel.** `bash <kopie>/scripts/factory-sync.sh --init <version>` im Ziel-Repo-Wurzelverzeichnis.
+  Ziel = aktuelles Arbeitsverzeichnis (nicht `FACTORY_DIR`, nicht die Projektwurzel des Skripts); es muss ein
+  Git-Repo-Wurzelverzeichnis sein (`.git` direkt darin) und darf nicht die aufrufende Kopie selbst sein (Vergleich der
+  physischen Pfade, `pwd -P`). `--init` schließt `--adopt`, `--compose` und `--check` aus und verlangt genau eine
+  Version der Form `vX.Y.Z` – geprüft vor jedem Netzzugriff wie im Abhol-Modus.
+- **E52 · „Leer" heißt nur `.git`.** Das Ziel-Repo-Wurzelverzeichnis enthält außer `.git` keinen Eintrag (auch keine
+  Punkt-Datei, kein leeres Verzeichnis, keinen Symlink); geprüft per Verzeichnis-Listing, nicht per `git status` –
+  ignorierte Dateien zählen mit. Ein vorhandenes `factory.lock` wird gesondert benannt („trägt schon eine
+  Factory-Version"). Jede Verletzung → Exit 1 mit Liste der Einträge, nichts geschrieben (Mensch, Q2: kein
+  Überschreiben fremder Arbeit; ein GitHub-Repo mit README/LICENSE ist nicht leer).
+- **E53 · Vorlagen aus der aufrufenden Kopie.** `templates/` bleibt Seite `project` des Factory-Repos und steht nicht
+  im Manifest; `--init` liest die Vorlagen aus `templates/` **der aufrufenden Kopie**, nicht aus dem Tag-Klon (Mensch,
+  Q1). Begründung: Vorlagen sind ein einmaliger Startpunkt, den das Projekt danach selbst besitzt; die aufrufende Kopie
+  ist laut `NEW-PROJECT.md` ein Klon desselben Tags, das Vertrauen ist dasselbe wie in das ausgeführte Skript; und der
+  echte Nachweis (AK2.7c) ist so schon vor dem nächsten Release gegen eine vorhandene Version möglich. Vorlagen-Pfad
+  unter `templates/` = Zielpfad im Ziel-Repo. Prüfung vor dem Schreiben: jeder Zielpfad steht in
+  `customization-points.txt` und nicht im Manifest (sonst Exit 1, FS92.3).
+- **E54 · Quell-Repo aus der aufrufenden Kopie.** Das Ziel-Repo hat noch keine Config; `--init` ermittelt
+  `upstream.repo` deshalb mit `FACTORY_DIR` = aufrufende Kopie (dieselbe Funktion `fl_upstream_repo`, dieselbe
+  Slug-Prüfung). Forks setzen den Wert in ihrer Config und bootstrappen so von sich selbst. Spätere Abholungen im
+  Ziel-Repo lesen die dann vorhandene eigene Config.
+- **E55 · Ablauf = Abhol-Modus + Vorlagen.** `--init` nutzt dieselben Phasen wie `<version>` (Manifest holen und
+  prüfen, Tag klonen und Hashes prüfen, Zusammensetzen im Temp-Baum, Übernahme mit Sicherung und Rückbau per `trap`,
+  zuletzt `factory.lock`). Unterschiede: die Projekt-Fragmente (`.claude/settings.project.json`, `.gitignore.project`)
+  kommen für das Zusammensetzen aus den Vorlagen statt aus dem Ziel-Repo; die Vorlagen werden in Phase 2 vor dem Lock
+  mitgeschrieben. Keine zweite Implementierung der Phasen – `--init` ist eine Variante von `run_pull`, nicht ein
+  eigenes Skript.
+- **E56 · Hooks zuletzt, Fehlschlag sichtbar.** Nach dem Lock ruft `--init` `scripts/install-hooks.sh` **des
+  Ziel-Repos** (gerade übernommen, also die Version) auf. Scheitert er fail-closed, bleiben die Dateien (kein Rückbau –
+  das Repo ist vollständig, nur ohne Hooks), Exit ≠ 0 und das Banner „Bootstrap unvollständig – keine Git-Hooks" mit dem
+  Nachzieh-Befehl (übernommen aus `init-factory.sh`, ADR-042). Nichts wird committet.
+- **E57 · `init-factory.sh` entfällt.** Datei, OWNERSHIP-Zeile und Verweise gehen; die nothra/tch-gastro-services#262-Tests prüfen dasselbe
+  Verhalten an `--init`. Da die Datei in `v0.9.0` im Manifest steht, löscht der nächste Sync sie bei Konsumenten als
+  „entfallen" – gewollt. Interaktive Projektwerte fragt `--init` nicht ab (deterministisch, testbar); Platzhalter
+  `{{NAME}}` in den Vorlagen befüllt danach `/setup-project`.
+- **E58 · Nachweis.** Offline-Self-Test in der **Projekt-Suite** (`scripts/project/tests/run-tests.sh`), weil er
+  `templates/` dieses Repos liest (ADR-064 D6): Fixture-Release (`file://`-Seams), Bare-Remote als `origin`, `gh`-Stub;
+  `start-work.sh`, `pre-commit.sh`, `pre-push.sh`, `factory-integrity-check.sh` grün. Die Fehlerfälle von `--init`, die
+  keine echten Vorlagen brauchen, stehen in der ausgelieferten Suite mit einer Fixture-`templates/`. Der echte Nachweis
+  (AK2.7c) ist ein manueller Schritt in der Session nach Phase 2, gegen `v0.9.0`, mit privatem Wegwerf-Repo nach
+  Freigabe im Chat.
+- **E59 · `pre-commit.sh` scannt unveränderte übernommene Dateien nicht.** Der erste Commit eines neuen Projekts staged
+  die ganze Factory, deren Doku und Tests Debug- und Credential-Muster nennen; die Inhalts-Checks 1–4 blockierten ihn.
+  Sie lassen jetzt – in **jedem** Repo mit `factory.lock` – eine übernommene Datei aus, wenn ihr Index-Blob gleich dem
+  Blob des Arbeitsbaums ist und dessen SHA-256 gleich dem Hash im **gestagten** `factory.lock`. (Check 5a prüft davon
+  unabhängig den Arbeitsbaum gegen dessen Lock; laufen Index- und Arbeitsbaum-Lock auseinander, sichert 5a den Stand der
+  Ausnahme nicht.) Nennt das gestagte Lock einen Pfad in einem Projektbereich oder an einer Anpassungsstelle
+  (`fl_protected_findings`), gibt es keine Ausnahme, sondern Warnung und vollen Scan; die Ausnahme ist nie still (Anzahl
+  der ausgenommenen Dateien, Warnung bei gegenüber `HEAD` neuem oder geändertem Lock) – Security-Review #92, AK92.15. Vergleich über Blob-IDs, nicht über `git diff --name-only` (kein Pfad-Quoting durch
+  `core.quotePath`, kein Verdecken durch `assume-unchanged`). Jeder Fehlschlag (Lock nicht gestagt oder ungültig, Lib
+  fehlt, Hash scheitert) heißt: alles scannen – die Ausnahme lockert nie bei einem Fehler. Im Factory-Repo (kein Lock)
+  unverändert. Bewusst offen (Restrisiko): wer im gestagten Lock eine übernommene Datei **und** ihren Hash gemeinsam
+  ändert **oder einen neuen Pfad außerhalb der Projektbereiche und Anpassungsstellen** (z. B. `src/…`) samt Hash einträgt,
+  nimmt ihn lokal aus dem Scan; die Warnung „gegenüber HEAD neu oder geändert" macht das sichtbar, das Lock-Diff steht im PR,
+  und die CI-Stufe des Integritäts-Gates (Lock == Release-Manifest, E8) wird rot – allerdings erst nach dem Push. Lokal
+  ist das kein neuer Fähigkeits-Bypass (`git commit --no-verify` umgeht das Gate ohnehin). Verworfen: nur Pfade aus
+  `HEAD:factory.lock` ausnehmen – beim ersten Commit gibt es kein HEAD-Lock, und bei jedem lokalen Update änderten sich
+  die Einträge; beides liefe wieder in die Sperre, die E59 löst. Verworfen: Ausnahme nur beim ersten Commit (kein HEAD) – jeder Update-PR staged ebenfalls
+  geänderte Factory-Dateien und liefe in dieselbe Sperre.
+
+**Alternativen (verworfen):**
+- *Vorlagen aus dem Tag-Klon* – strikt an den Manifest-Commit gebunden, aber `v0.9.0` hat keine `templates/`; der echte
+  Nachweis ginge erst nach dem Release, AK2.7c bliebe bis nach dem Merge offen (Q1).
+- *Vorlagen ins Manifest (Seite `factory`)* – das Integritäts-Gate sperrte sie beim Konsumenten; dieselben Pfade sind
+  aber Anpassungsstellen (`fl_protected_findings` lehnte das Manifest ab).
+- *Einzeldatei per `curl … | bash`* – `factory-sync.sh` sourct `lib/factory-lock.sh` und `lib/gate-config.sh`; ein
+  Klon des Tags ist einfacher und prüfbar.
+- *Ziel über `FACTORY_DIR`* – `FACTORY_DIR` bezeichnet im übrigen Skript die Projektwurzel mit Config; für `--init`
+  hieße das zwei Bedeutungen einer Variablen. Das Arbeitsverzeichnis ist eindeutig und entspricht der Anleitung.
+- *„Leer" großzügig (README/LICENSE erlaubt)* – Sonderfälle beim Überschreiben von `README.md` (Anpassungsstelle) und
+  `.gitignore` (zusammengesetzt); verworfen vom Menschen (Q2).
+
+**Konsequenzen:** neue Dateien `docs/factory/NEW-PROJECT.md` (Seite `factory`) und `templates/**` (Seite `project`,
+wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; Änderungen an `factory-sync.sh`,
+`pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
+(Patch-Workflow). Bestehende, nicht leere
+Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue.

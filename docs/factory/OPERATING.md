@@ -184,6 +184,33 @@ ab – nur dort läuft Code des noch ungeprüften Release – und übergibt das 
 (ein Commit auf `main`, keine Symlinks, keine geschützten Stellen im Manifest, nur erwartete Pfade, `factory.lock` = Manifest, Datei-Hashes) und erzeugt den Commit
 neu. Restrisiko: ein bösartiges Release, das der Mensch im Update-PR nicht bemerkt – siehe Factory-ADR-063, Nachtrag 2026-10-31.
 
+`fetch` führt den Release-Code nicht direkt auf dem Runner aus, sondern über `factory-update.sh` im Modus `fetch-isolated` in
+einem unprivilegierten Container (ohne Capabilities, als Runner-Benutzer, ohne Runner-Dateien und ohne Token-Variablen, Checkout
+nur lesend; Basis-Image per Digest gepinnt). Zurück kommt nur die Datei `update.bundle`, und danach folgt nur noch ihr Upload.
+So erreicht der Release-Code das Runtime-Token des Laufs nicht, weder über `$GITHUB_ENV` noch per `sudo` aus dem Runner-Prozess.
+Deshalb braucht der Job `fetch` Docker auf dem Runner. GitHub-gehostete Runner haben es; auf selbst gehosteten ohne Docker endet
+`fetch` rot, ohne Rückfall auf eine Ausführung ohne Container. **Restrisiko für Caches:** Das Runtime-Token darf Caches im
+Scope von `main` schreiben, die `pull_request`-Workflows lesen. Ein Ausbruch aus dem Container (Kernel- oder Docker-Fehler)
+öffnete diesen Weg wieder. Betroffen sind nur Repos mit Caches (`actions/cache`, `setup-*` mit `cache`). Details: Factory-ADR-063,
+Nachtrag 2026-11-20 (E28–E34).
+
+Das Netz des Containers ist vom Host und von den Link-Local-Diensten der Cloud abgeschottet: Er hängt in einem eigenen
+Docker-Netz (`factory-fetch`, ohne IPv6), und Regeln auf dem Runner sperren für ihn den Host selbst (Bridge-Gateway und jede
+andere Host-Adresse), `169.254.0.0/16` (Metadaten-Dienst) und den Azure-WireServer `168.63.129.16` außer DNS. Das öffentliche
+Internet bleibt erreichbar, die Abholung läuft unverändert. Die Regeln setzt `fetch` vor dem Container und räumt sie danach
+wieder ab; dafür braucht der Runner **passwortloses `sudo` und `iptables`** (GitHub-gehostete Runner haben beides). Fehlt das,
+endet `fetch` rot, bevor ein Container startet – ohne Rückfall auf ein Netz ohne Sperre. Den Nachweis im echten Container führt
+der Job `fetch-container-smoke` der Factory-CI. Netz und Regeln tragen feste Namen; deshalb läuft nur ein `fetch` je Docker-Host
+gleichzeitig (Lock `/tmp/factory-fetch.lock` per `flock`, bis 900 s Wartezeit, sonst rot) – auf selbst gehosteten Runnern mit
+mehreren Instanzen müssen alle dasselbe `/tmp` sehen und die Datei schreiben dürfen (laufen sie unter verschiedenen Benutzern,
+die Datei einmal mit passenden Rechten anlegen, sonst endet jede andere Instanz rot). Teilen sich Instanzen in eigenen Containern
+nur den Docker-Daemon, greift der Lock **nicht** und nichts erkennt es (getrenntes `/tmp`): dann die Lock-Datei aus einem
+gemeinsamen Verzeichnis einbinden oder `fetch` je Daemon auf einer Instanz laufen lassen. Hängt nach einem Abbruch noch
+ein Container an `factory-fetch`, entfernt ihn der nächste Lauf (und der Abbau) selbst, **bevor** er die Regeln abräumt; bis dahin bleibt die Sperre bestehen. Gelingt das nicht, bleiben die Regeln stehen und der Lauf endet rot (von Hand: `docker ps -aq --filter network=factory-fetch`, dann `docker rm -f`). Auf selbst gehosteten
+Runnern sperrt die Regel auch einen DNS-Resolver auf dem Host selbst. **Restrisiko im Netz:** Der Container erreicht weiter das Internet (Datenabfluss
+von Inhalten des Checkouts), DNS am WireServer und private Netze (RFC1918) außerhalb des Hosts; auf selbst gehosteten Runnern
+kann dort mehr liegen. Details: Factory-ADR-063, Nachtrag 2026-11-21 (E35–E41, Restrisiken 1–6).
+
 **Warum ein PAT und nicht `GITHUB_TOKEN`:** Pushes und PRs mit dem eingebauten Token lösen keine
 `pull_request`-Workflows aus – die Gates am Update-PR liefen nie. Der eingebaute Token bleibt im
 Workflow auf `contents: read`; das Skript liest ihn nie.
@@ -207,6 +234,41 @@ Version, bleibt der Branch unberührt; bei einer neueren Version wird er von `ma
 Commits entfallen dann. Ein ohne Merge geschlossener PR sperrt seine Version – erst eine neuere wird wieder
 angeboten. Der Update-PR braucht kein Issue (Ausnahme im Gate `pr-closes-issue`, nur für diesen Branch im
 selben Repo).
+
+### 0.7 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
+
+Das Integritäts-Gate (Job `factory-integrity`, §5.5a) schützt erst, wenn das Ruleset `protect-main` den Merge davon abhängig
+macht – lokale Hooks sind per `--no-verify` umgehbar (Factory-ADR-029, Nachtrag „ADR-063 / `factory-integrity`"). Im
+Factory-Repo selbst entfällt der Schritt: dort ist der Job ein No-op und kein Required Check.
+
+**Reihenfolge (menschlicher Schritt, einmalig):**
+
+1. Erst die Erst-Einbindung (mit `factory-ci.yml` und dem Job `factory-integrity`) nach `main` mergen.
+2. **Danach** im Ruleset `protect-main` (*Settings* → *Rules* → *Rulesets*) unter *Require status checks to pass*
+   `factory-integrity` hinzufügen – zusätzlich zu den bestehenden Checks, sonst nichts ändern. Die UI schlägt nur kürzlich
+   gelaufene Checks vor; der Name lässt sich auch eintippen.
+3. Soll-Ist-Abgleich mit dem `gh api`-Befehl aus dem Nachtrag in Factory-ADR-029: `checks` = bisherige Liste plus
+   `factory-integrity`, `enforcement`, `bypass`, `strict` und `merge` unverändert.
+4. Offene PRs, deren Branch `factory-integrity` noch nicht enthält (vor der Einbindung abgezweigt), hängen danach auf
+   „Expected – Waiting for status": gegen `origin/main` rebasen (bei Factory-PRs über `/pr-shepherd`).
+
+Begründung der Reihenfolge, Abhilfe bei zu frühem Eintragen und das **Notfallverfahren** (Factory-Repo, Tag oder
+Release-Manifest nicht erreichbar → Check blockiert fail-closed alle PRs) stehen kanonisch im Nachtrag in Factory-ADR-029.
+
+### 0.8 Required Check `task-checkboxes` eintragen (jedes Repo, nach dem Merge des Workflows)
+
+Das Task-Checkbox-Gate (Workflow `factory-task-checkboxes.yml`, Job `task-checkboxes`) lehnt einen Nicht-Draft-PR ab, solange
+die Task-Datei eine offene Checkbox hat – blockierend aber erst als Required Check in `protect-main` (Factory-ADR-029,
+Nachtrag „Task-Checkbox-Gate"). Gilt für Konsumenten **und** das Factory-Repo.
+
+**Reihenfolge (menschlicher Schritt, einmalig):**
+
+1. Erst den PR, der `factory-task-checkboxes.yml` einbringt (Update-PR bzw. Erst-Einbindung), nach `main` mergen.
+2. **Danach** im Ruleset `protect-main` unter *Require status checks to pass* `task-checkboxes` hinzufügen – zusätzlich zu
+   den bestehenden Checks, sonst nichts ändern.
+3. Soll-Ist-Abgleich mit dem `gh api`-Befehl aus Factory-ADR-029: `checks` = bisherige Liste plus `task-checkboxes`.
+4. Offene PRs, deren Branch den Workflow noch nicht enthält, hängen danach auf „Expected – Waiting for status": gegen
+   `origin/main` rebasen (bei Factory-PRs über `/pr-shepherd`).
 
 ---
 
@@ -292,7 +354,9 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 > **Kosten:** Der Lauf fährt 6+ Claude-Sessions pro Feature hintereinander – deutlich mehr Token als
 > interaktive Nutzung. Die **Task-Datei** wird von der Automatik abgeschlossen; die letzte Checkbox
 > `Fertig / PR erstellt` muss **vor** dem Merge im Branch stehen (Guardrail aus nothra/tch-gastro-services#63) – bei
-> `PR_SHEPHERD=true` erledigt der Lauf das, sonst manuell vor `/pr-shepherd` prüfen ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
+> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
+> Der Required Check `task-checkboxes` (Workflow `factory-task-checkboxes.yml`, Factory-Issue #76) lehnt einen
+> Nicht-Draft-PR ab, solange die Task-Datei eine offene Checkbox hat.
 
 ### 1.3 Vollautomatisch, unbeaufsichtigt in CI
 
@@ -356,9 +420,11 @@ müssen **im Feature-Branch** gesetzt sein, **bevor** der Merge läuft. Nach dem
 Datei auf `main` und ist nur noch über einen **neuen** PR änderbar (Direkt-Commit auf `main` ist
 verboten) – für ein Häkchen unverhältnismäßig.
 
-Konkret vor `/pr-shepherd`:
+Konkret vor `/pr-shepherd` bzw. vor dem eigenen Merge:
 
-- [ ] Alle Status-Checkboxen in `tasks/task-<id>-*.md` abgehakt (inkl. `Fertig / PR erstellt`).
+- [ ] Alle Status-Checkboxen in `tasks/task-<id>-*.md` bis `Codify ausgeführt` abgehakt; `Fertig / PR erstellt`
+      setzt `/pr-shepherd` in Schritt 6 – ohne Shepherd setzt du ihn selbst und pushst, bevor du den Draft auflöst.
+      Das Merge-Gate `task-checkboxes` (Factory-Issue #76) prüft jede offene Checkbox der Datei, auch Akzeptanzkriterien.
 - [ ] Review `APPROVED`, Security `PASSED`, Codify ausgeführt.
 - [ ] Bewusst offen gelassene Nitpicks als Backlog notiert (nicht stillschweigend).
 - [ ] Änderungen committet und gepusht.
@@ -388,13 +454,13 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | Typ | Ausgelöst von | Bedeutung | Was der Mensch tut |
 |-----|---------------|-----------|--------------------|
 | `ADR` | `/implement` (Stage 3) | ADR-Trigger erkannt (Technologiewahl / Architekturmuster / Schnittstellen-Vertrag / irreversible Folge) | `/architecture <id>` fahren, ADR schreiben, Pipeline neu starten |
-| `MISSING_INFO` | `/bug-fix` | Bug nicht reproduzierbar – Angaben fehlen | fehlende Infos liefern, erneut starten |
+| `MISSING_INFO` | `/bug-fix`; jeder Pipeline-Skill unter `FACTORY_STAGE=3` (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify` – Stage-3-Regel „Interrupt statt Rückfrage", #81) | Bug nicht reproduzierbar – Angaben fehlen; bzw. offener Punkt, den der Schritt nicht autonom auflösen kann (fehlende Information, offenes Akzeptanzkriterium, Entscheidung des Menschen) | fehlende Infos liefern bzw. die im Sentinel genannte Aktion ausführen, erneut starten |
 | `REVIEW_CONFLICT` | `/pr-shepherd` | Review-Kommentare widersprüchlich / unklar | Review klären, dann fortsetzen |
 | `MERGE_CONFLICT` | `/pr-shepherd` | Rebase/Merge-Konflikt | Konflikt lokal auflösen, pushen |
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |
 | `APPROVAL_PENDING` | `/pr-shepherd` | Review-Approval fehlt | menschliches Approval einholen |
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
-| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben), dann neu starten |
+| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
 
 Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
@@ -456,18 +522,16 @@ Nie an reine Backlog-/Doku-Issues.
 > „Jeder Bug, den die KI einführt, wird zur Regel, die den nächsten verhindert."
 
 `/codify <id>` extrahiert Learnings → neue Regeln in `CLAUDE.md`, den Guidelines oder als
-ausgelagertes Stolperstein-Learning unter `docs/factory/lessons/` (generisch) bzw.
-`docs/project/lessons/` (projektspezifisch) + Index-Zeile in
-`docs/factory/lessons/INDEX.md` (generisch) bzw. `docs/factory/PROJECT-CONTEXT.md` (projektspezifisch; ADR-037, Nachtrag #44). **Achtung:** die beiden erstgenannten Ziele liegen im
+ausgelagertes Stolperstein-Learning mit Index-Zeile in `docs/factory/lessons/INDEX.md` (generisch) bzw.
+`docs/factory/PROJECT-CONTEXT.md` (projektspezifisch; ADR-037, Nachtrag #44). Wohin ein Learning gehört – Factory- oder
+Projekt-Lesson, im Konsumenten Issue `lesson-vorschlag` im Factory-Repo –, regelt allein
+[`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md) (Factory-ADR-063 E43). **Achtung:** `CLAUDE.md` und die Guidelines liegen im
 `@import`-Dauerkontext und stehen seit
 [ADR-047](adr/047-import-kontext-guidelines-nach-erzwungenheit.md) §4 unter einem harten
 Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln aus der Praxis:
 
-- **Stack-spezifisch** (Framework-, Datenbank-, Test-Stack des Projekts …) → Volltext nach
-  `docs/project/lessons/<thema>.md` (generische Pipeline-/Skript-Learnings: `docs/factory/lessons/`;
-  Zuordnung nach der betroffenen Datei: Seite `factory`, wenn
-  `bash scripts/checks/ownership-check.sh --list factory` sie listet) + Index-Zeile in `docs/factory/lessons/INDEX.md` (generisch) bzw. `PROJECT-CONTEXT.md` (projektspezifisch; ADR-037), **nicht**
-  die stack-agnostischen Guidelines.
+- **Stack-spezifisch** (Framework-, Datenbank-, Test-Stack des Projekts …) → Volltext als Lesson am Ort nach
+  „Fund-Ablage" (s. o.) + Index-Zeile, **nicht** die stack-agnostischen Guidelines.
 - **Kanonische Quelle referenzieren:** taucht eine Regel mehrfach auf (Skill + Persona + Spec),
   jede Kopie auf die Quelle verweisen und beim Update **alle** synchronisieren.
 - **Kein Check-Skript aus Reflex:** ein Gate nur, wenn der Fehler verlässlich grep-bar **und**
@@ -534,10 +598,14 @@ Fehlschlag → `POST_MERGE_FAIL`-Interrupt + roter Job (fail-closed).
   Gate-Ebene gar nicht.
 - **`yq` in CI nur über den verifizierten Seam** (nothra/tch-gastro-services#258): `bash scripts/install-yq.sh` ist die
   kanonische Quelle der yq-Bereitstellung für alle Jobs (`config-validation`,
-  `factory-self-test`, `factory-poll`). Das Skript pinnt Version **und** SHA-256 und bricht
-  fail-closed ab, bevor das Ausführbar-Bit fällt. Ein neuer Job ruft den Seam auf statt einen
-  eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau zwei Zeilen im Skript
-  (`YQ_VERSION` + `YQ_SHA256`), sonst nichts.
+  `factory-self-test`, `factory-poll`). Das Skript pinnt Version **und** je Architektur einen SHA-256
+  (Linux `amd64`, `arm64` – Factory-ADR-067 §5) und bricht fail-closed ab, bevor das Ausführbar-Bit fällt;
+  eine andere Architektur oder ein anderes OS bricht ebenfalls ab. Ein neuer Job ruft den Seam auf statt einen
+  eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau drei Zeilen im Skript
+  (`YQ_VERSION`, `YQ_SHA256_AMD64`, `YQ_SHA256_ARM64`) und die beiden Pin-Literale der ausgelieferten Suite
+  (`YQ_PIN_AMD64_55`, `YQ_PIN_ARM64_55` in `scripts/checks/tests/run-tests.sh`), sonst nichts. Die einzige Ausnahme ist
+  der Hinweis-Job `factory-self-test-macos` des Factory-Repos selbst (kein Required Check, Factory-ADR-067 §6): Er nimmt
+  yq aus Homebrew und schreibt die Version ins Log. Das ist keine allgemeine Erlaubnis für andere Jobs.
 - **Gates lokal vor dem Push:** `scripts/checks/pre-commit.sh` und `pre-push.sh` laufen bei
   installierten Hooks sowieso, aber Lint/Tests/Format vorab spart CI-Runden.
 
@@ -567,6 +635,15 @@ geändert ist (Dateiliste in der Meldung). Die **Erstabholung** ohne Lock bricht
 `--adopt` überschreibt sie und gibt die Liste aus (mit Lock wird `--adopt` abgelehnt). Ein Manifest, das eine Anpassungsstelle
 oder einen Projektbereich (`scripts/project/`, `docs/project/`, `docs/adr/`, `docs/specs/`, `tasks/`) liefern würde, wird abgelehnt.
 
+**Neues Projekt** (Factory-ADR-063, Nachtrag E51–E58): `bash <kopie>/scripts/factory-sync.sh --init <version>` im
+Wurzelverzeichnis eines leeren Repos (nur `.git`) – dieselben Phasen wie das Abholen, dazu die Vorlagen der
+Anpassungsstellen aus `templates/` der aufrufenden Kopie und zuletzt `install-hooks.sh`. Anleitung Schritt für Schritt:
+[`NEW-PROJECT.md`](NEW-PROJECT.md).
+
+**pre-commit und übernommene Dateien** (E59): Die Inhalts-Checks von `pre-commit.sh` lassen übernommene Dateien aus, deren
+Index- und Arbeitsbaum-Stand dem Hash im gestagten `factory.lock` entspricht; jede geänderte übernommene Datei wird
+gescannt, und bei jedem Fehler der Prüfung wird alles gescannt.
+
 **Automatisch abholen:** Der Workflow `factory-update.yml` ruft `factory-sync.sh` täglich für die neueste veröffentlichte Version
 auf und legt das Ergebnis als Update-PR auf `chore/factory-update` vor (`scripts/factory-update.sh`). Einrichtung des Tokens und
 Verhalten im Fehlerfall: [0.6](#06-update-workflow-token-factory_sync_token-je-konsumenten-repo).
@@ -575,7 +652,8 @@ Verhalten im Fehlerfall: [0.6](#06-update-workflow-token-factory_sync_token-je-k
 `pre-push.sh`) prüft Hashes gegen `factory.lock` und `--compose --check`; `--ci` (Job `factory-integrity`) vergleicht zusätzlich
 den Lock mit dem Release-Manifest des Tags und schlägt fail-closed fehl, wenn dieses nicht erreichbar ist. Exit 0 = ok bzw.
 No-op (kein `factory.lock`, z. B. im Factory-Repo), 1 = Abweichung (Datei + Hinweis „Änderung gehört nach `nothra/dev-factory`“),
-2 = Umgebungs-/Netzfehler oder ungültiger Lock.
+2 = Umgebungs-/Netzfehler oder ungültiger Lock. Im Konsumenten ist `factory-integrity` Required Check von `protect-main`;
+Einrichtung und Reihenfolge: [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
 
 ### 5.6 Gate-Kommandos und Projekt-Erweiterungspunkte
 
@@ -593,6 +671,14 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   Scheitert eines, ist das Gate rot und nennt den Skriptnamen; eine nicht ausführbare Datei ist
   ebenfalls rot (`chmod +x`). Fehlt das Verzeichnis oder ist es leer, läuft das Gate normal weiter;
   Punkt-Dateien (`.gitkeep`) zählen nicht.
+- **Preflight-Checks (nur warnend, Factory-ADR-067):** ausführbare Skripte in `scripts/project/checks/preflight.d/`
+  laufen lexikalisch beim Start von `start-work.sh` (vor Issue-Anlage und Worktree) und im Preflight von
+  `run-pipeline.sh` (nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt, auch bei `--dry-run`).
+  Anders als bei `pre-*.d` ist ein Fehlschlag oder ein fehlendes Ausführbar-Bit nur eine Warnung (`⚠`) mit
+  Skriptname; Ablauf und Exit-Code des Aufrufers bleiben unverändert. Die Ausgabe erscheint direkt, stdin der
+  Skripte ist `/dev/null`; eine Rückfrage öffnet `/dev/tty` selbst und nur, wenn es les- und schreibbar ist.
+  Ein Skript begrenzt seine Wartezeiten selbst und verändert weder Branch noch Dateien im Repo.
+  Fehlt das Verzeichnis, ändert sich nichts.
 - **`start-work.sh`** liest den Install-Schritt aus `commands.install`, den Abschluss-Hinweis aus
   `start_work.hint` (in jedem Modus) und die in neue Worktrees zu spiegelnden lokalen Dateien aus
   `start_work.copy_files` (Liste relativer Dateipfade, Default `[]`; Opt-out `FACTORY_WT_SKIP_COPY=1`;
@@ -606,21 +692,17 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
 
 ## Anhang: Branch-Protection richtig einordnen
 
-**Production ist bereits abgesichert** – über den vom `main`-Push **entkoppelten**
-`production`-Branch plus das **E2E-Deploy-Gate** (Issue nothra/tch-gastro-services#38). Prod deployt ausschließlich, wenn
-INT-E2E **und** PRD-Migration grün sind; sonst kein Promote. Ein direkter Weg an dieser Kette
-vorbei nach Production existiert nicht.
+**Das Ruleset `protect-main` ist Voraussetzung für den Factory-Betrieb.** Es ist die einzige serverseitige,
+fail-closed Durchsetzung der Regeln für `main` – auch für Admins, ohne Bypass-Actors. Der pre-push-Hook ist nur lokales
+Feedback und umgehbar (`--no-verify`, zweiter Clone); er ersetzt das Ruleset nicht.
 
-Daraus folgt die Einordnung:
-
-- **Branch-Protection auf `main` ist kein Produktions-Sicherheitsthema.** Selbst ein
-  ungeschütztes `main` kann Prod nicht am Gate vorbei deployen.
-- Sie ist **optionale `main`-Hygiene**: Der `main`-Push triggert das Gate, das jedoch nur die
-  **E2E** fährt – **nicht** `lint`/`unit-test`. Diese laufen im PR-CI (`factory-ci.yml`). Wer auch
-  auf `main` einen erzwungenen grünen Lint/Unit-Status oder Pflicht-Reviews möchte, kann dafür
-  GitHub-Branch-Protection/Required-Checks einschalten.
-- **Priorität: niedrig.** Nice-to-have für Historie-Sauberkeit und PR-Disziplin, nicht als
-  Schließen einer Prod-Lücke – die gibt es hier nicht.
-
-> Kurz: Der pre-push-Hook (kein Direkt-Push auf `main`) und das Deploy-Gate tragen die
-> Sicherheit. Branch-Protection ist Komfort obendrauf, kein fehlender Schutzwall.
+- **Was das Ruleset trägt:** PR-Pflicht mit 0 Approvals (der autonome Auto-Merge bleibt erhalten), Merge nur per Squash,
+  Required Checks, Schutz vor Force-Push und Löschung. Definition, Check-Liste und `gh api`-Befehle stehen kanonisch in
+  [Factory-ADR-029](adr/029-branch-protection-main-ruleset.md) – hier bewusst keine Kopie.
+- **Im Konsumenten-Repo** wirkt das Integritäts-Gate nur mit `factory-integrity` als Required Check in `protect-main`:
+  Einrichtung und Reihenfolge in [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
+- **In jedem Repo** blockiert das Task-Checkbox-Gate erst mit `task-checkboxes` als Required Check: Einrichtung in
+  [0.8](#08-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows).
+  Ohne Ruleset gibt es keinen Required Check.
+- **Ein Deploy-Gate** eines Projekts ist eine zusätzliche, nachgelagerte Sicherung nach dem Merge und ersetzt das Ruleset
+  nicht. Projektspezifische Details dazu stehen in `docs/project/betrieb.md` des Projekts.
