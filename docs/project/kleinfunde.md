@@ -1,8 +1,7 @@
 # Kleinfunde (Projekt) – berechtigt, aber kein eigenes Issue
 
 > **Zweck:** Sammelstelle für technisch korrekte, aber sehr kleine Funde (Größenordnung „unter zehn
-> Zeilen") an **Projekt-Dateien** (App-Code, Projekt-Skripte, App-Doku – laut
-> [`factory.lock`](../../factory.lock): Datei nicht gelistet, also Seite `project`), deren Nutzen einen eigenen
+> Zeilen") an **Projekt-Dateien** (Seite `project`: App-Code, Projekt-Skripte, App-Doku), deren Nutzen einen eigenen
 > Pipeline-Lauf nicht rechtfertigt. Ein Eintrag wird **mitgenommen, wenn die betroffene Datei aus einem
 > anderen Grund sowieso angefasst wird** – nicht als eigener Task eingeplant. Welche Seite ein Fund hat und wohin
 > er geht, regelt allein [`docs/factory/guidelines/git-workflow.md`](../factory/guidelines/git-workflow.md) →

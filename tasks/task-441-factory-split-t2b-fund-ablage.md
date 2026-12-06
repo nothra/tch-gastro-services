@@ -46,6 +46,13 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
     und nennen für die Factory-Seite das Issue im Factory-Repo (`kleinfund` / `lesson-vorschlag`). Verbleibende
     Nennungen von `docs/factory/kleinfunde.md`/`docs/factory/lessons/` sind Lese-/Schema-Verweise, kein Schreibziel.
     `CLAUDE.md` spricht nicht über Fund-Ablage (keine Änderung). Import-Deckel danach: 694/750 Zeilen, 37806/38000 Bytes.
+  - **Nachtrag Review-Runde 1:** die Köpfe der vier Projekt-Lessons
+    `docs/project/lessons/{testing,code-style,build-tooling,factory-workflow}.md:6-8` leiteten die Ablage ebenfalls selbst
+    her („Datei in `factory.lock` → `docs/factory/lessons/`") – jetzt gleicher Verweis-Wortlaut wie `INDEX.md:10f.`;
+    Zeile 5 zeigt auf `INDEX.md` statt auf `PROJECT-CONTEXT.md` (#428). `kleinfunde.md:4f.` bestimmt die Seite nicht mehr
+    selbst. grep `in .factory\.lock. steht|→ .docs/factory/lessons` über `docs/project`, `CLAUDE.md`, `PROJECT-CONTEXT.md`:
+    **0 Treffer**. Nicht angefasst (kein Schreibziel, nur veraltete #428-Formulierung in Zeile 5/7):
+    `db-drizzle.md`, `frontend-react.md`, `next-auth.md`, `repo-werkzeuge.md`.
 - **AK441.6 (lokal, 2026-12-06):** `pre-commit.sh` und `pre-push.sh` grün (1769 Tests, Typecheck, Format, Routen-Doku,
   Ownership 1341 Dateien); ausgelieferte Self-Test-Suite `run-tests.sh`: **3330 grün, 0 rot** inkl. Gruppen
   `factory-lock-91-tests` und `factory-lock-92-tests`. Keine Workflow-Datei geändert → Required-Check-Namen unverändert.
@@ -61,6 +68,10 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- **Runde 1 (2026-12-06): NEEDS_REWORK** – 1 kritisch, 1 wichtig, 2 Nitpicks; Details in [`review-441.md`](review-441.md).
+  Kern: die Köpfe der vier Projekt-Lessons (`docs/project/lessons/{testing,code-style,build-tooling,factory-workflow}.md:6-8`)
+  nennen noch `docs/factory/lessons/` als Schreibziel (AK441.5).
+  - Behoben 2026-12-06: kritisches Finding, wichtiges Finding (AK441.5-Haken nach Fix bestätigt) und beide Nitpicks.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -2,10 +2,9 @@
 
 > Ausgelagerte `/codify`-Learnings (Volltext) – projektspezifische Learnings (TCH Gastro Services) zu **Build & Tooling**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
-> Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei, die in `factory.lock` steht, → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Regel ist der jeweilige Eintrag hier; die Index-Zeile je Learning steht in [`INDEX.md`](INDEX.md) (#428).
+> Wohin ein Learning gehört, regelt allein `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder
+> Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 > Factory-Anteil dieses Themas: [`docs/factory/lessons/build-tooling.md`](../../factory/lessons/build-tooling.md).
 
 ### Lint/Vitest fangen keine Typfehler – Gate-Lücke bis zum manuellen `pnpm build` (aus #137)
