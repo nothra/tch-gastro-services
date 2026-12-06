@@ -1,13 +1,13 @@
 # Kleinfunde (Projekt) – berechtigt, aber kein eigenes Issue
 
 > **Zweck:** Sammelstelle für technisch korrekte, aber sehr kleine Funde (Größenordnung „unter zehn
-> Zeilen") an **Projekt-Dateien** (App-Code, Projekt-Skripte, App-Doku – laut
-> [`factory.lock`](../../factory.lock): Datei nicht gelistet, also Seite `project`), deren Nutzen einen eigenen
+> Zeilen") an **Projekt-Dateien** (Seite `project`: App-Code, Projekt-Skripte, App-Doku), deren Nutzen einen eigenen
 > Pipeline-Lauf nicht rechtfertigt. Ein Eintrag wird **mitgenommen, wenn die betroffene Datei aus einem
-> anderen Grund sowieso angefasst wird** – nicht als eigener Task eingeplant. Funde an
-> **Factory-Dateien** stehen in [`docs/factory/kleinfunde.md`](../factory/kleinfunde.md).
+> anderen Grund sowieso angefasst wird** – nicht als eigener Task eingeplant. Welche Seite ein Fund hat und wohin
+> er geht, regelt allein [`docs/factory/guidelines/git-workflow.md`](../factory/guidelines/git-workflow.md) →
+> „Fund-Ablage: Factory oder Projekt"; Funde an **Factory-Dateien** gehen als Issue `kleinfund` ins Factory-Repo.
 >
-> **Schema, Regeln und Sicherheitshinweis** gelten unverändert wie dort (Überschrift ohne laufende
+> **Schema, Regeln und Sicherheitshinweis** gelten unverändert wie in `docs/factory/kleinfunde.md` (Überschrift ohne laufende
 > Nummer; Felder **Wo** mit `Datei:Zeile` + Verifikationsdatum, **Was**, **Fix**, **Herkunft**; erledigte
 > Einträge werden gelöscht; Fund vor dem Anhängen per Suche auf Duplikate prüfen).
 >
@@ -334,6 +334,17 @@
   Erfolgsmeldungen, Wirkungssatz optional, Zusatzfelder als `children`) und beide Zeilen darauf
   umstellen. Etwa zehn Zeilen netto; mitnehmen, wenn eine der Zeilen ohnehin angefasst wird.
 - **Herkunft:** `/review` zu #405 (Runde 2, Code-Qualität, Out-of-Scope weil `CatalogRow` betroffen).
+
+### Köpfe von vier Projekt-Lessons nennen `PROJECT-CONTEXT.md` als Ort der Index-Zeile
+
+- **Wo:** [`docs/project/lessons/db-drizzle.md:5`](lessons/db-drizzle.md),
+  [`frontend-react.md:5`](lessons/frontend-react.md), [`next-auth.md:5`](lessons/next-auth.md),
+  [`repo-werkzeuge.md:6-7`](lessons/repo-werkzeuge.md) – verifiziert am 2026-12-06.
+- **Was:** Doku-Drift seit #428: „im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile" – die Index-Zeile
+  je Learning steht in `docs/project/lessons/INDEX.md`. Die übrigen vier Lesson-Köpfe sind in #441 schon umgestellt.
+- **Fix:** Halbsatz wie in `testing.md:5` ersetzen („die Index-Zeile je Learning steht in [`INDEX.md`](INDEX.md) (#428)").
+  Je eine Zeile.
+- **Herkunft:** `/review` zu #441 (Runde 2, Out-of-Scope: AK441.5 betrifft nur Schreibziele).
 
 ### Projekt-Kontext nennt `@serwist/next`, das im Projekt nicht (mehr) steckt
 

@@ -187,8 +187,8 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 > Situation); wo eine Datei gemischte Auslöser hat (`factory-workflow.md`), steht der Trigger `→ …` je Zeile.
 > Die **Factory-Lessons** (`docs/factory/lessons/`, generisch) werden mit der Factory ausgeliefert; ihre Einzelliste steht
 > in `docs/factory/lessons/INDEX.md`, die Trigger je Lesson-Datei in `docs/factory/FACTORY.md`. Danach entscheiden,
-> welche Lesson der aktuelle Skill wirklich braucht. Wohin ein neues Learning gehört, regelt `/codify`
-> (Datei in `factory.lock` → Factory, sonst Projekt).
+> welche Lesson der aktuelle Skill wirklich braucht. Wohin ein neues Learning oder ein Fund gehört, regelt allein
+> `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" (TCH ist Konsument: Factory-Seite → Issue ins Factory-Repo).
 
 #### Projekt-Lessons (`docs/project/lessons/`)
 
