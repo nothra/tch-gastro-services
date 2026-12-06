@@ -3,10 +3,8 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – generische Factory-Learnings zu **Build & Tooling**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei der Factory, d. h. eine von `bash scripts/checks/ownership-check.sh --list factory` gelistete,
-> → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Wohin ein neues Learning gehört (Factory- oder Projekt-Lesson; im Konsumenten Issue `lesson-vorschlag`), regelt
+> allein [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](../guidelines/git-workflow.md) (Factory-ADR-063 E43).
 > Projekt-Anteil dieses Themas: `docs/project/lessons/build-tooling.md`.
 
 ### Debug-/Lint-Artefakte nicht durch .gitignore gedeckt (aus nothra/tch-gastro-services#67)
@@ -42,3 +40,17 @@ die AK5.4-Aufnahmen stand im Review als `??` im `git status`; `*.tmp.spec.ts` de
 `git check-ignore -v <pfad>` prüfen, dass ein Muster es deckt, nicht hinterher aufräumen.
 
 **Nachtrag (aus Factory-Task #24): fünftes Vorkommnis – `tasks/telemetry-raw-<id>-*.tmp.txt` (von der Pipeline erzeugt) und `scripts/*.tmp.sh`-Sonden** lagen über sechs Skill-Läufe liegen, weil `rm` nicht freigegeben war; jeder Report vermerkte es, niemand löschte. Gitignoret heißt unkritisch für den Diff, aber stale für verzeichnisweite Scan-Guards (siehe `factory-workflow.md`). Sonden direkt nach Gebrauch über einen erlaubten Weg löschen (z. B. `bash scripts/…`-Wrapper) oder gar nicht erst anlegen.
+
+**Nachtrag (aus nothra/tch-gastro-services#447): achtes Vorkommnis – sechs `scripts/*447.tmp.*`-Wegwerfdateien (Probe,
+Audit-Abfrage, Testlauf-Log) blieben bis `/security-review` liegen.** Gezählt nach der Einzelliste `lessons/INDEX.md`, die als
+sechstes und siebtes Vorkommnis bereits Factory-Task #47 führt. Die Dateien waren gitignoret (kein Commit-Risiko), aber `rm` war
+nicht freigegeben, und das Testlauf-Log machte den verzeichnisweiten Content-Scan-Guard in `run-tests.sh` rot (vgl.
+`lessons/factory-workflow.md` → „Content-scannender Anti-Regressions-Guard in run-tests.sh ist blind für Tracked-Status").
+**Regel (verschärft):** Lässt sich eine Wegwerf-Datei später nicht löschen, gar nicht erst im Repo-Baum anlegen – Ausgabe
+stattdessen per Pipe ins Terminal bzw. in die Task-Notiz –, oder die Datei im selben Bash-Aufruf, der sie erzeugt und nutzt, mit
+explizitem Namen entfernen (`… ; rm -f scripts/probe447.tmp.sh`).
+
+**Nachtrag (aus nothra/tch-gastro-services#444): neuntes Vorkommnis – `scripts/bump444.tmp.sh` blieb durch `/test`, `/refactor`
+und `/security-review` liegen** (`rm` nicht freigegeben, in drei Berichten nur „bitte von Hand löschen“ vermerkt). Die verschärfte
+Regel aus nothra/tch-gastro-services#447 wurde nicht angewandt. Regel unverändert: Wegwerf-Skript im selben Bash-Aufruf entfernen,
+der es nutzt, oder gar nicht erst im Repo-Baum anlegen; ein Bericht-Vermerk „bitte löschen“ ersetzt das Löschen nicht.

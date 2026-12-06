@@ -33,7 +33,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: PR-Body auf Closing-Keyword prüfen
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -51,7 +51,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       FACTORY_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Task ↔ Issue-Sync prüfen
         run: bash scripts/sync-issues.sh --check
 
@@ -64,7 +64,7 @@ jobs:
   config-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       - name: Config-Validation-Gate (fail-closed)
@@ -81,7 +81,7 @@ jobs:
   factory-integrity:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       - name: Integritäts-Gate (CI-Stufe)
@@ -98,7 +98,7 @@ jobs:
   factory-self-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       # Ein frischer CI-Checkout hat wie jeder frische Clone keine installierten Hooks
@@ -110,6 +110,24 @@ jobs:
         run: bash scripts/install-hooks.sh
       - name: Self-Test-Suite
         run: bash scripts/checks/tests/run-tests.sh
+
+  # ─── Fetch-Container-Smoke (Factory-ADR-063 E34 f) ──────────────────────────
+  # Der Job fetch von factory-update.yml führt Release-Code nur in einem unprivilegierten Container aus. Im Factory-Repo
+  # läuft factory-update.yml nie (kein factory.lock) – ohne diesen Job liefe der Container-Pfad erst beim Konsumenten
+  # zum ersten Mal. Baut das Image echt und startet es mit denselben Optionen (eine Stelle im Skript) und einem
+  # harmlosen Kommando; kein Release, kein Angriffsversuch. Dazu die Netz-Probe (Factory-ADR-063 E40 c, #66): mit derselben
+  # Netz-Sperre scheitern im Container Bridge-Gateway (Lauscher auf dem Host), 169.254.169.254 und 168.63.129.16, DNS und
+  # HTTPS zu github.com gelingen; jede Abweichung macht den Job rot.
+  fetch-container-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: yq bereitstellen
+        run: sudo bash scripts/install-yq.sh
+      - name: Image bauen und mit den echten Optionen starten
+        run: bash scripts/factory-update.sh fetch-smoke "$RUNNER_TEMP/fetch-smoke"
 
   # ─── Post-Merge-Verifikation ─────────────────────────────────────────────────
   # Läuft NUR nach echtem Merge (push auf main) – CI-grün ≠ Produktion-grün
@@ -132,6 +150,6 @@ jobs:
       FACTORY_HEALTHCHECK_URL: ${{ vars.FACTORY_HEALTHCHECK_URL }}
       FACTORY_HEALTHCHECK_CMD: ${{ vars.FACTORY_HEALTHCHECK_CMD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Post-Merge-Healthcheck
         run: bash scripts/post-merge-verify.sh
