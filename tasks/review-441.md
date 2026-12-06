@@ -1,26 +1,40 @@
 # Review: Task 441
 
-> Diff `origin/main...HEAD` (6 Dateien, reine Doku: Spec 441, Nachtrag spec-428, Task-Datei,
-> `PROJECT-CONTEXT.md`, `docs/project/kleinfunde.md`, `docs/project/lessons/INDEX.md`). Kein Code, keine Route,
-> keine Workflow-Datei, keine Datei aus `factory.lock` geändert. Die drei Runden (Logik, Code-Qualität,
-> Architektur) wurden wegen des reinen Doku-Diffs in einem Durchgang geprüft.
+> **Runde 2 (2026-12-06).** Diff `origin/main...HEAD` (5 Commits, reine Doku): Spec 441, Nachtrag spec-428,
+> Task-Datei, `PROJECT-CONTEXT.md`, `docs/project/kleinfunde.md`, `docs/project/lessons/INDEX.md` und die Köpfe von
+> `docs/project/lessons/{testing,code-style,build-tooling,factory-workflow}.md`. Kein Code, keine Route
+> (→ `docs/routes.md` unberührt korrekt), keine Workflow-Datei, keine Datei aus `factory.lock`. Die drei Runden
+> (Logik, Code-Qualität, Architektur) wurden wegen des reinen Doku-Diffs in einem Durchgang geprüft.
+>
+> **Runde 1 (NEEDS_REWORK)** – alle vier Findings behoben und nachgeprüft:
+> - K1 Lesson-Köpfe als Schreibziel → alle vier Köpfe verweisen jetzt wortgleich mit `INDEX.md:10f.` auf
+>   `git-workflow.md` → „Fund-Ablage: Factory oder Projekt"; Factory-Lesson → Issue `lesson-vorschlag`.
+> - W1 AK441.5-Haken → nach dem Fix bestätigt, Beleg in der Task-Datei um die vier Dateien ergänzt.
+> - N1 veraltete Zeile 5 (`PROJECT-CONTEXT.md` statt `INDEX.md`) → in den vier angefassten Köpfen korrigiert.
+> - N2 `kleinfunde.md:4` → bestimmt die Seite nicht mehr selbst.
 
 ## Kritische Findings (müssen behoben werden)
-- [x] [docs/project/lessons/testing.md:6-8, docs/project/lessons/code-style.md:6-8, docs/project/lessons/build-tooling.md:6-8, docs/project/lessons/factory-workflow.md:6-8] Die Köpfe der vier Projekt-Lesson-Dateien leiten die Ablage weiter selbst her („betrifft das Learning eine Datei, die in `factory.lock` steht, → `docs/factory/lessons/`, sonst → `docs/project/lessons/`; siehe `/codify` + ADR-037"). Sie nennen damit `docs/factory/lessons/` als **Schreibziel** für Learnings aus TCH – genau das, was AK441.5 abschaffen soll („kein TCH-Text nennt Factory-Dateien als Schreibziel", Task-Datei). Ein `/codify`-Lauf, der diesen Kopf liest, schreibt in eine gesperrte Datei → `factory-integrity` rot. Die Regel ist außerdem inhaltlich überholt: „Fund-Ablage" Schritt 1 entscheidet bei Learnings nach „betrifft die Factory und ist generisch", nicht nach Dateibezug. Fix: in allen vier Köpfen die Klammer durch den Verweis ersetzen, gleicher Wortlaut wie in `docs/project/lessons/INDEX.md:10f.` (Regel allein in `git-workflow.md` → „Fund-Ablage: Factory oder Projekt"; hier nur Projekt-Lessons; Factory-Lesson → Issue `lesson-vorschlag` ins Factory-Repo). Die Zeile 9 „Factory-Anteil dieses Themas: …" bleibt als Lese-Verweis. Danach den grep-Beleg in der Task-Datei (AK441.5) um diese vier Dateien ergänzen – die Spec zählt nur vier Dateien auf, die Task-Datei behauptet „kein TCH-Text".
+_Keine._
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [tasks/task-441-factory-split-t2b-fund-ablage.md:20] AK441.5 ist abgehakt, obwohl das kritische Finding oben die Aussage des Hakens widerlegt. Haken erst nach dem Fix wieder setzen bzw. bestehen lassen, wenn der Fix im selben Zug kommt.
+_Keine._
 
 ## Nitpicks (optional)
-- [x] [docs/project/lessons/testing.md:5 (und die drei anderen Projekt-Lessons, Zeile 5)] „im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile" – seit #428 steht die Index-Zeile in `docs/project/lessons/INDEX.md`, in `PROJECT-CONTEXT.md` nur noch die Übersichtszeile je Datei. Lässt sich beim Fix oben mitnehmen.
-- [x] [docs/project/kleinfunde.md:4] „laut `factory.lock`: Datei nicht gelistet, also Seite `project`" beschreibt die Seitenbestimmung noch einmal selbst. Als Zweckbeschreibung vertretbar und deckungsgleich mit Schritt 1 der Regel; streng nach „regelt allein" könnte der Satz auf „an Projekt-Dateien (Seite `project`)" schrumpfen.
+_Keine im Scope._ Out-of-Scope abgelegt (Schritt B, Seite `project`): die Köpfe von `db-drizzle.md`,
+`frontend-react.md`, `next-auth.md` (Zeile 5) und `repo-werkzeuge.md` (Zeile 6f.) nennen noch `PROJECT-CONTEXT.md` als
+Ort der Index-Zeile (#428-Drift, kein Schreibziel, AK441.5 nicht berührt) → Eintrag in `docs/project/kleinfunde.md`.
 
 ## Positives
-- Schnitt sauber umgesetzt: keine einzige Datei aus `factory.lock` im Diff, keine Workflow-Datei → Required-Check-Namen unverändert (AK441.6, F441.1 eingehalten, kein lokaler Nachbau).
-- Die drei geänderten Projekttexte verweisen einheitlich auf die eine Regel (`git-workflow.md` → „Fund-Ablage: Factory oder Projekt", Anker existiert ab Zeile 206) und nennen das konkrete Ziel im Konsumenten (Issue `kleinfund` / `lesson-vorschlag`) – deckungsgleich mit der Ablage-Tabelle.
-- Import-Deckel geprüft: 694/750 Zeilen, 37806/38000 Bytes – die Änderung an `PROJECT-CONTEXT.md` passt noch (knapp, 194 Bytes Puffer).
-- Task-Datei dokumentiert Belege nachvollziehbar (Lock-Version, PR #459, grep vorher/nachher, Testzahlen) und trennt offene menschliche Schritte (AK441.2–4) klar ab.
-- Spec-428-Nachtrag hält den Schnitt fest, ohne die Volltext-Kriterien zu verändern.
+- AK441.5 jetzt vollständig belegt: `grep -rnE "factory\.lock|docs/factory/lessons|docs/factory/kleinfunde"` über
+  `docs/project`, `CLAUDE.md`, `PROJECT-CONTEXT.md` liefert nur noch Lese-/Schema-Verweise („Factory-Anteil dieses
+  Themas", Schema in `docs/factory/kleinfunde.md`, Besitzer-Kopfzeilen) – kein Schreibziel für Funde aus TCH.
+- Die Verweise stimmen mit der Regel überein: Ablage-Tabelle in `git-workflow.md:221-225` nennt für Konsument/Seite
+  `factory` genau `create_factory_issue` mit `kleinfund` bzw. `lesson-vorschlag` – so wie die Projekttexte.
+- Einheitlicher Wortlaut in fünf Dateien (`INDEX.md` + vier Lesson-Köpfe) – keine zweite, abweichende Formulierung.
+- Import-Deckel nachgemessen: `import-context-limit-check.sh` grün, 694/750 Zeilen, 37806/38000 Bytes.
+- Schnitt eingehalten: keine Factory-Datei geändert (F441.1, AK441.1), keine Workflow-Datei (AK441.6 Required-Checks).
+- Task-Datei trennt sauber zwischen Erledigtem (AK441.1/.5, F441.1) und menschlichen bzw. freigabepflichtigen
+  Schritten (AK441.2–4, F441.2/3) – kein Haken ohne Beleg.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED

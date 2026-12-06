@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -62,6 +62,11 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
   `unbekannt` statt PR-Link), AK441.4 (Fallback-Probelauf mit `gh`-Stub, Skript `scripts/probe-f8.tmp.sh`, wartet auf
   Ausführungs-Freigabe).
 
+- **/test (2026-12-06):** kein Produktionscode geändert (nur Doku/Lock) → keine neuen Tests nötig. `pnpm test:coverage`:
+  1769 grün, 112 übersprungen (DB-Tests ohne dotenv, bekannt), Coverage Stmts 93,4 % / Branches 98,17 % / Lines 93,16 % (≥ 80 %).
+  AK441.5-grep: 0 Treffer; `import-context-limit-check` 694/750 Zeilen; `factory-integrity` grün (139 Dateien, v0.10.0).
+  AK441.2/.3/.4 bleiben menschlich bzw. Freigabe-pflichtig (kein Testthema).
+
 ## Offene Fragen
 - ~~Release-Nummer des T2b-Release~~ → `v0.10.0` (siehe Technische Notizen)
 - `v0.9.0` kommt vorher über den regulären Update-PR (nicht Teil dieser Task)
@@ -72,6 +77,8 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
   Kern: die Köpfe der vier Projekt-Lessons (`docs/project/lessons/{testing,code-style,build-tooling,factory-workflow}.md:6-8`)
   nennen noch `docs/factory/lessons/` als Schreibziel (AK441.5).
   - Behoben 2026-12-06: kritisches Finding, wichtiges Finding (AK441.5-Haken nach Fix bestätigt) und beide Nitpicks.
+- **Runde 2 (2026-12-06): APPROVED** – Runde-1-Fixes nachgeprüft, keine neuen Findings im Scope. Out-of-Scope:
+  #428-Drift in den Köpfen von `db-drizzle`/`frontend-react`/`next-auth`/`repo-werkzeuge` → `docs/project/kleinfunde.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

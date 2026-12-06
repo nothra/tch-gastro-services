@@ -335,6 +335,17 @@
   umstellen. Etwa zehn Zeilen netto; mitnehmen, wenn eine der Zeilen ohnehin angefasst wird.
 - **Herkunft:** `/review` zu #405 (Runde 2, Code-Qualität, Out-of-Scope weil `CatalogRow` betroffen).
 
+### Köpfe von vier Projekt-Lessons nennen `PROJECT-CONTEXT.md` als Ort der Index-Zeile
+
+- **Wo:** [`docs/project/lessons/db-drizzle.md:5`](lessons/db-drizzle.md),
+  [`frontend-react.md:5`](lessons/frontend-react.md), [`next-auth.md:5`](lessons/next-auth.md),
+  [`repo-werkzeuge.md:6-7`](lessons/repo-werkzeuge.md) – verifiziert am 2026-12-06.
+- **Was:** Doku-Drift seit #428: „im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile" – die Index-Zeile
+  je Learning steht in `docs/project/lessons/INDEX.md`. Die übrigen vier Lesson-Köpfe sind in #441 schon umgestellt.
+- **Fix:** Halbsatz wie in `testing.md:5` ersetzen („die Index-Zeile je Learning steht in [`INDEX.md`](INDEX.md) (#428)").
+  Je eine Zeile.
+- **Herkunft:** `/review` zu #441 (Runde 2, Out-of-Scope: AK441.5 betrifft nur Schreibziele).
+
 ### Projekt-Kontext nennt `@serwist/next`, das im Projekt nicht (mehr) steckt
 
 - **Wo:** [`docs/factory/PROJECT-CONTEXT.md:72`](../factory/PROJECT-CONTEXT.md) („PWA (@serwist/next)") – verifiziert
