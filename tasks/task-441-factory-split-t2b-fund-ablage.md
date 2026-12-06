@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -66,6 +66,10 @@ Spec: [spec-441](../docs/specs/spec-441-factory-split-t2b-fund-ablage.md); Krite
   1769 grün, 112 übersprungen (DB-Tests ohne dotenv, bekannt), Coverage Stmts 93,4 % / Branches 98,17 % / Lines 93,16 % (≥ 80 %).
   AK441.5-grep: 0 Treffer; `import-context-limit-check` 694/750 Zeilen; `factory-integrity` grün (139 Dateien, v0.10.0).
   AK441.2/.3/.4 bleiben menschlich bzw. Freigabe-pflichtig (kein Testthema).
+
+- **/refactor (2026-12-06):** Diff ist reine Doku/Lock (kein Code) → kein Refactoring nötig, kein neues Verhalten. Die vier
+  Lesson-Köpfe (`testing`/`code-style`/`build-tooling`/`factory-workflow`) sind wortgleich zu `INDEX.md`; keine Duplikation
+  oder Drift im Diff. Out-of-Scope-Fund (#428-Drift in vier weiteren Köpfen) steht bereits in `docs/project/kleinfunde.md`.
 
 ## Offene Fragen
 - ~~Release-Nummer des T2b-Release~~ → `v0.10.0` (siehe Technische Notizen)
