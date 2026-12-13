@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 7 offene Dependabot-Alerts (cross-spawn, minimatch, unzipper, glob) beheben oder begründet akzeptieren. Spec: `docs/specs/spec-468-dependabot-alerts-beheben.md`.
@@ -42,6 +42,9 @@
 
 ## Review-Findings
 Siehe `tasks/review-468.md` (APPROVED, 2 wichtige Findings: Task-Haken korrigiert; Export-Smoke-Test auf der Preview offen).
+
+## PR-Shepherd
+PR-Shepherd 2026-12-13: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
