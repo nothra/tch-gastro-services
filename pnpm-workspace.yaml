@@ -72,7 +72,7 @@ allowBuilds:
 #            (1.1.17 / 2.1.3 / 5.0.8) ein. Ohne die untere Grenze am 2er-Selektor (`>=2.0.0 <2.1.7`)
 #            griffe er auch auf 1.1.x und höbe sie über die Major-Grenze (#291, empirisch belegt).
 #            <1.1.21 via minimatch@3, >=2.0.0 <2.1.7 via minimatch@5 – beide runtime.
-#            >=4.0.0 <5.0.12 via minimatch@10 (@typescript-eslint/typescript-estree) – dev-only,
+#            >=4.0.0 <5.0.12 via minimatch@10 (bis #455) bzw. minimatch@11 (@typescript-eslint/typescript-estree) – dev-only,
 #            ergänzt in #339 (damals Floor 5.0.9), gefunden in der Security-Review von #337.
 #            Die folgende No-op-Messung stammt aus #339 und bezieht sich auf den Floor 5.0.9;
 #            in #390 hob der Floor auf 5.0.12, was die aufgelöste 5.0.12 bereits erfüllte.
@@ -82,7 +82,7 @@ allowBuilds:
 #            ohne Alt-Lockfile dagegen schon – ein Wegwerf-Projekt mit nur minimatch@10.2.5 löst
 #            auch ohne jeden Override 5.0.12 auf. Der Eintrag bleibt trotzdem nötig, und zwar
 #            anders als bei nanoid: dort erfüllt die deklarierte Untergrenze (^3.3.17) den Floor
-#            selbst, hier liegt die von minimatch@10 deklarierte Untergrenze ^5.0.5 UNTER dem
+#            selbst, hier liegt die von minimatch@10 deklarierte Untergrenze ^5.0.5 (minimatch@11: ^5.0.12, seit #455 ebenfalls gleich dem Floor) UNTER dem
 #            Floor (damals 5.0.9, seit #390 5.0.12). Der Eintrag ist damit die einzige durable
 #            Zusicherung für den jeweils aktuellen Floor.
 #            Untere Schranke `>=4.0.0` statt `>=5.0.0`, weil die Advisories die 4er-Linie
@@ -94,6 +94,15 @@ allowBuilds:
 #            passiert, wacht seit #339 ein Major-3-Fall im Floor-Guard
 #            (scripts/checks/tests/run-tests.sh) darüber – heute grün, rot sobald eine 3.x-Kopie
 #            unter 3.0.9 einzieht.
+# - minimatch (#455): KEIN Override. GHSA-g3hv-75wg-m249 (medium, DoS durch aufgeblähte Glob-Muster,
+#            betroffen >=7.0.0 <11.0.1, Dependabot-Alert #111) traf nur minimatch@10.2.5 via
+#            @typescript-eslint/typescript-estree@8.63.0 (^10.2.2), dev-only. Gelöst per Parent-Update
+#            (typescript-eslint/@typescript-eslint/* 8.75.0, ab 8.73.0 deklariert estree ^11.0.1; innerhalb
+#            von eslint-config-next ^8.56.0), im Lockfile steht 11.0.3, frisch ohne Alt-Lockfile 11.0.12.
+#            3.x (eslint, glob@7) und 5.x (readdir-glob/exceljs) sind nicht betroffen und bleiben.
+#            Die Untergrenze sichern Floor-Guard-Fälle für die Linien 7-11 (Floor 11.0.1) in
+#            scripts/project/tests/dependency-floor-tests.sh. Fällt ein Parent zurück auf ^10, braucht es
+#            den konditionalen Override "minimatch@>=7.0.0 <11.0.1": "^11.0.1" (Caret, kein >=).
 # - undici   >=7.0.0 <7.30.1: GHSA-xjj6-f33q-929c (high, DoS über zu viele
 #            `content-encoding`-Werte, Dependabot-Alert #100) mit Floor 7.30.1 (#447), dazu mit
 #            denselben Floors in allen drei Linien GHSA-4qv8-2p9j-2685 und GHSA-f72v-6w45-q472

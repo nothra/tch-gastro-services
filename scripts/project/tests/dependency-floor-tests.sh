@@ -2,7 +2,7 @@
 # dependency-floor-tests.sh – Abhängigkeits-Floor-Tests zu pnpm-workspace.yaml/package.json/pnpm-lock.yaml (#428, AK2.18b)
 #
 # Wird von run-project-tests.sh gesourct (teilt PASS/FAIL und die Prüf-Helfer), nie direkt ausgeführt.
-# Die Fälle stammen aus #291/#337/#339/#390/#412/#444/#447/#448 und prüfen TCH-Abhängigkeiten, nicht die
+# Die Fälle stammen aus #291/#337/#339/#390/#412/#444/#447/#448/#455 und prüfen TCH-Abhängigkeiten, nicht die
 # Factory – sie lagen bis #428 in der Factory-Suite (run-tests.sh) und sind hier byte-identisch verschoben.
 
 # ─── #291/#337: Dependency-Security-Floors (Dependabot-Alerts) ───────────────
@@ -67,7 +67,7 @@ versions_below_floor_291() {
 # ein Fall damit nur seine eigene Linie sieht. Gemessen wird allein vom Major-5-Fall: er traf
 # im RED-Lauf die real aufgelöste 5.0.7, während der Major-4-Fall prompt grün war. Die Fälle
 # für Major 4 und 3 sind Vorsorge gegen ein künftiges Hereinziehen – heute löst der Baum in
-# beiden Linien keine Kopie auf (minimatch@10 deklariert ^5.0.5 und kann selbst keine 4.x
+# beiden Linien keine Kopie auf (minimatch@10/@11 deklarieren ^5.0.5 bzw. ^5.0.12 und können selbst keine 4.x
 # ziehen). Für Major 3 ist dieser Fall die EINZIGE Deckung: die 3er-Linie hat bewusst keinen
 # Override-Selektor (Begründung in pnpm-workspace.yaml), eine 3.0.x zöge sonst still ein.
 # #390: dieselbe Lage für undici@6.x – der Selektor ist seit #390 auf >=7.0.0 begrenzt, der
@@ -87,7 +87,12 @@ floor_cases_291=(
   "brace-expansion|2|2.1.7|runtime, via minimatch@5, Floor aus #390"
   "brace-expansion|3|3.0.9|Vorsorge, heute keine 3.x-Kopie im Baum, kein Override-Selektor (#339/#390)"
   "brace-expansion|4|5.0.12|Vorsorge, heute keine 4.x-Kopie im Baum, Floor in der 5er-Linie (#339/#390)"
-  "brace-expansion|5|5.0.12|development, via minimatch@10 (typescript-eslint), Floor aus #390"
+  "brace-expansion|5|5.0.12|development, via minimatch@11 (typescript-estree), Floor aus #390"
+  "minimatch|7|11.0.1|Vorsorge, heute keine 7.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|8|11.0.1|Vorsorge, heute keine 8.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|9|11.0.1|Vorsorge, heute keine 9.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|10|11.0.1|development, vormals via typescript-estree@<8.73.0 (^10.2.2), GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|11|11.0.1|development, via typescript-estree@>=8.73.0, GHSA-g3hv-75wg-m249 (#455)"
   "sharp|0|0.35.4|runtime, via next (Bildoptimierung), Floor aus #337"
   "undici|6|6.29.1|Vorsorge, heute keine 6.x-Kopie im Baum, kein Override-Selektor (#390), Floor aus #447"
   "undici|7|7.30.1|development, via jsdom, Floor aus #447"
@@ -146,6 +151,25 @@ mut_vorsorge4_clean_339="$(versions_below_floor_291 brace-expansion 5 5.0.9 "$mu
 assert_true "$([ -z "$mut_vorsorge4_clean_339" ]; echo $?)" \
   "#339 Diskriminierungs-Kontrolle: dieselbe Fixture ist für den Major-5-Filter gegen Floor 5.0.9 sauber (5.0.12 liegt darüber) (ist: '${mut_vorsorge4_clean_339}')"
 rm -f "$mut_vorsorge4_339"
+
+# Mutationsbeleg für die #455-minimatch-Fälle (GHSA-g3hv-75wg-m249): die Linien 7/8/9 sind heute
+# Vorsorge (keine Kopie im Baum), die Linie 10 war bis #455 real aufgelöst. Je Linie MUSS eine
+# Fixture mit einer Kopie unter 11.0.1 anschlagen; die Nachbarlinien 3.x/5.x/11.x dürfen weder
+# mitzählen noch ausgelöst werden (sie bleiben erlaubt, 3.x/5.x via exceljs/eslint).
+mut_mm_455="$(mktemp)"
+printf '  minimatch@3.1.5:\n  minimatch@5.1.9:\n  minimatch@7.4.6:\n  minimatch@8.0.4:\n  minimatch@9.0.5:\n  minimatch@10.2.5:\n  minimatch@11.0.3:\n' > "$mut_mm_455"
+for mm_pair_455 in "7: 7.4.6" "8: 8.0.4" "9: 9.0.5" "10: 10.2.5"; do
+  mm_major_455="${mm_pair_455%%:*}"
+  mm_below_455="$(versions_below_floor_291 minimatch "$mm_major_455" 11.0.1 "$mut_mm_455")"
+  assert_true "$([ "$mm_below_455" = "${mm_pair_455#*:}" ]; echo $?)" \
+    "#455 Mutationsbeleg: minimatch-Major-${mm_major_455}-Fall meldet auf der Fixture genau die ${mm_major_455}.x-Kopie (ist: '${mm_below_455}')"
+done
+mm_ok_455="$(versions_below_floor_291 minimatch 11 11.0.1 "$mut_mm_455")"
+assert_true "$([ -z "$mm_ok_455" ]; echo $?)" \
+  "#455 Diskriminierungs-Kontrolle: 11.0.3 liegt über dem Floor (ist: '${mm_ok_455}')"
+assert_true "$([ -z "$(lock_versions_291 minimatch 1 "$mut_mm_455")" ]; echo $?)" \
+  "#455 Diskriminierungs-Kontrolle: der Major-1-Filter zieht 10.x/11.x nicht mit (Präfix-Falle \"1\" vs. \"10\")"
+rm -f "$mut_mm_455"
 
 # Mutationsbeleg für den #412-Fall source-map-js: eine 1.2.1-Kopie neben 1.2.2 MUSS anschlagen,
 # die 1.2.2-Nachbarzeile darf nicht mitzählen (sonst wäre der Ist-Lauf aus dem falschen Grund grün).
