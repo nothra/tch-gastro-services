@@ -11,6 +11,7 @@
 #   - factory-extract.sh (#427) – in factory-extract-tests.sh, unten gesourct
 #   - Dependency-Security-Floors (#291ff., #428) – in dependency-floor-tests.sh, unten gesourct
 #   - Erst-Einbindung per factory.lock (#428) – in factory-lock-einbindung-tests.sh, unten gesourct
+#   - Factory-Split T3 (#429): adr-prefix-check.sh, Projekt-Labels, Factory-Verweise – in factory-split-t3-tests.sh
 # Die Prüf-Helfer kommen aus der Factory-Lib (scripts/checks/tests/lib/assert-helpers.sh, Q10).
 # Läuft in CI im Required Check `test` des projekteigenen ci.yml (AK-J3).
 
@@ -80,7 +81,7 @@ assert_true "$?" "#66: fail-closed \`::error::\`-Meldungen unverändert vorhande
 grep -q '::warning::INT-Refresh übersprungen' "$DEPLOY_GATE"
 assert_true "$?" "#66: INT-Refresh Skip-\`::warning::\` unverändert vorhanden"
 
-# deploy-gate.yml bleibt valides YAML (nur wo yq vorhanden, ADR-009).
+# deploy-gate.yml bleibt valides YAML (nur wo yq vorhanden, Factory-ADR-009).
 if [ "$HAS_YQ" = 1 ]; then
   yq '.' "$DEPLOY_GATE" >/dev/null 2>&1
   assert_true "$?" "#66: deploy-gate.yml bleibt valides YAML (yq-Parse)"
@@ -428,7 +429,7 @@ assert_true "$?" "#173: inputs.grund wird über env: GRUND bereitgestellt"
 grep -q 'ACTOR: ${{ github.actor }}' "$RELEASE_YML"
 assert_true "$?" "#173: github.actor wird über env: ACTOR bereitgestellt"
 
-# deploy-freeze-release.yml bleibt valides YAML (nur wo yq vorhanden, ADR-009).
+# deploy-freeze-release.yml bleibt valides YAML (nur wo yq vorhanden, Factory-ADR-009).
 if [ "$HAS_YQ" = 1 ]; then
   yq '.' "$RELEASE_YML" >/dev/null 2>&1
   assert_true "$?" "#173: deploy-freeze-release.yml bleibt valides YAML (yq-Parse)"
@@ -512,7 +513,7 @@ assert_contains_286 "$test_job_432" 'run: bash scripts/project/tests/run-project
 assert_absent "$test_job_432" 'run-project-tests.sh ||' "#432 AK-J3: der Aufruf unterdrückt den Exit-Code nicht"
 assert_absent "$test_job_432" 'continue-on-error' "#432 AK-J3: der Job test hat kein continue-on-error"
 
-# ─── #427: factory-extract.sh (Herauslösen der Factory, ADR-063 Nachtrag) ─────
+# ─── #427: factory-extract.sh (Herauslösen der Factory, Factory-ADR-063 Nachtrag) ─────
 source "$PROJECT_TESTS_DIR/factory-extract-tests.sh"
 
 # ─── #291/#337/#339/#390/#412/#444/#447/#448: Dependency-Security-Floors (#428 AK2.18b: aus der Factory-Suite hierher) ───
@@ -520,6 +521,9 @@ source "$PROJECT_TESTS_DIR/dependency-floor-tests.sh"
 
 # ─── #428: Projekt-Anteile der Erst-Einbindung per factory.lock (AK2.17a/b/d–g) ───
 source "$PROJECT_TESTS_DIR/factory-lock-einbindung-tests.sh"
+
+# ─── #429: Factory-Split T3 (ADR-Präfix-Check, Projekt-Labels, Verweise auf nothra/dev-factory) ───
+source "$PROJECT_TESTS_DIR/factory-split-t3-tests.sh"
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

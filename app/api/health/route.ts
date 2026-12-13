@@ -6,7 +6,7 @@ import { healthRateLimiter } from "@/lib/rate-limit";
 // Healthcheck MIT DB-Read (anders als /api/version): prüft, dass die deployte App die DB
 // erreicht UND das Schema stimmt. Der Read auf die roles-Spalte fängt genau die Schema-Drift
 // (z. B. nicht angewandte Migration) ab, die ein reiner Versions-Endpunkt nicht sieht.
-// Genutzt vom Deploy-Gate nach dem Promote und als FACTORY_HEALTHCHECK_URL (ADR-007/017).
+// Genutzt vom Deploy-Gate nach dem Promote und als FACTORY_HEALTHCHECK_URL (Factory-ADR-007, ADR-017).
 export const dynamic = "force-dynamic";
 
 export async function GET() {

@@ -233,8 +233,10 @@ mit dem `app/`-Baum synchron.
 
 ## Entwicklung mit der dm-Factory (Werkzeug)
 
-Dieses Repo nutzt als **Entwicklungs-Harness** die [dm-Factory](https://gitlab.dm-drogeriemarkt.com/ctech_tv/dm-factory-template)
-(agentische Entwicklung mit Claude Code) – auf GitHub portiert. Praktisch heißt das:
+Dieses Repo nutzt als **Entwicklungs-Harness** die Development Factory aus
+[`nothra/dev-factory`](https://github.com/nothra/dev-factory) (agentische Entwicklung mit Claude Code). TCH ist
+**Konsument**: Factory-Arbeit findet in `nothra/dev-factory` statt und kommt per Release + Update-PR (Workflow
+`factory-update.yml`, Stand in `factory.lock`) hierher. Praktisch heißt das:
 
 - **Zwei Phasen:** Der Mensch **schärft die Anforderung** interaktiv (Phase 1: Requirements, ggf.
   Architecture – nicht automatisierbar), die Automatik **setzt sie um** (Phase 2: Implement → … → PR

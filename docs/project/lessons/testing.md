@@ -1,7 +1,7 @@
 # Lessons: Testing & Coverage (Projekt)
 
 > Ausgelagerte `/codify`-Learnings (Volltext) – projektspezifische Learnings (TCH Gastro Services) zu **Testing & Coverage**.
-> **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
+> **Nicht** `@import`-geladen (Factory-ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; die Index-Zeile je Learning steht in [`INDEX.md`](INDEX.md) (#428).
 > Wohin ein Learning gehört, regelt allein `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder
 > Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
@@ -546,4 +546,4 @@ geblieben oder der Test stillschweigend „grün" gerechnet worden. Erst der gle
 **Regel:** Bei rotem Timeout-Test ohne Bezug zum Diff (1) denselben Test auf `main` bei vergleichbarer Last laufen
 lassen, (2) isoliert auf ruhiger Maschine wiederholen (Load prüfen), (3) beide Messungen mit Load-Wert in die
 Task-Notiz; Coverage-Läufe dürfen die Datei per `--exclude` auslassen, wenn das ausdrücklich dasteht. Kein Issue ohne
-Auslöser jenseits „hohe Last" (Schwelle ADR-043).
+Auslöser jenseits „hohe Last" (Schwelle Factory-ADR-043).

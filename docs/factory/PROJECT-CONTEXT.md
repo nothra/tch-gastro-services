@@ -147,17 +147,16 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 
 | Label | Aspekt |
 |-------|--------|
-| `factory-pipeline` | Arbeit am **Factory-Harness** (Pipeline, Skills, Gates, Factory-Doku) statt an der TCH-Applikation |
+| `build-pipeline` | Arbeit an TCHs **eigener Build-/CI-/Deploy-Strecke** statt an der App (aus #429) |
 
-> **`factory-pipeline` trennt Werkzeug von Produkt** (aus #315; Herleitung: `docs/specs/spec-315-factory-pipeline-label-dokumentieren.md`).
-> Das Label beantwortet „welches Subsystem", nicht „welche Dimension zusätzlich", und entscheidet sich an den berührten Pfaden:
+> Subsystem-Label, entschieden an den berührten Pfaden:
 >
-> - **Factory-Harness → Label setzen.** Pfad-Anker: `scripts/`, `.claude/`, `.github/workflows/`, `docs/factory/`.
-> - **TCH-Applikation → Label weglassen.** Pfad-Anker: `app/`, `db/`, `lib/`.
+> - **Label setzen:** TCH-eigene Workflows außerhalb `factory.lock` (`ci.yml`, `deploy-gate.yml`,
+>   `deploy-freeze-release.yml`), Deploy-/Freeze-/INT-DB-Skripte unter `scripts/project/`, `vercel.json` u. ä.
+> - **Weglassen:** App (`app/`, `db/`, `lib/`).
+> - **Factory-Arbeit** (Dateien aus `factory.lock`) gehört nach `nothra/dev-factory`, kein TCH-Label.
 >
-> **Im Zweifel Label setzen** (berührt ein Issue beide Seiten oder liegt außerhalb beider Listen: Repo-Wurzel, `docs/adr/`,
-> `tasks/`, `e2e/`, `docs/specs/` – Ablagekonvention, keine Subsystem-Grenze). Einseitig fail-safe wie „im Zweifel Issue":
-> ein zu viel gesetztes Label kostet einen Filterklick, ein fehlendes macht Factory-Arbeit im Backlog unsichtbar.
+> **Im Zweifel Label setzen** – ein fehlendes macht Auslieferungsarbeit im Backlog unsichtbar.
 
 ---
 

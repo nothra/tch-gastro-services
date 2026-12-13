@@ -3,7 +3,7 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – projektspezifische Learnings (TCH Gastro Services) zu
 > **Werkzeugen, die Historie oder Inhalt des ganzen Repos umschreiben oder scannen** (Herauslösen der
 > Factory per `scripts/project/factory-extract.sh`, Massen-Umschreibung, Secret-/PII-Gates vor einem
-> öffentlichen Push). **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen; im @import-Pfad
+> öffentlichen Push). **Nicht** `@import`-geladen (Factory-ADR-037) – bei Bedarf gezielt lesen; im @import-Pfad
 > (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
 
 ### Gate um einen fremden Scanner: alle Abschalt-Eingänge und alle Datenflächen vorab aufzählen (aus #427, Security-Review + Re-Review)

@@ -84,10 +84,13 @@ Beiträge beziehen sich auf das **TCH-Produkt** oder auf den **Factory-Harness**
 - **🐛 Bugfixes** – Fehlverhalten in der App beheben. Label: `bug`.
 - **📖 Dokumentation** – README, ADRs, Specs, Kommentare verbessern. Label: `documentation`.
 - **🧪 Tests** – Unit-/Integration- (Vitest) oder E2E-Abdeckung (Playwright) ergänzen. Aspekt-Label: `test`.
-- **🏭 Factory / Harness** – Arbeit am Werkzeug statt am Produkt: Pipeline, Skills, Gates,
-  Factory-Doku. Die Abgrenzung zur App entscheidet sich an den Pfad-Ankern beider Seiten –
-  kanonisch in [`git-workflow.md`](docs/factory/guidelines/git-workflow.md) → „GitHub-Labels".
-  Aspekt-Label: `factory-pipeline`.
+- **🚚 Build / Deploy** – Arbeit an TCHs eigener Build-, CI- und Deploy-Strecke (`ci.yml`,
+  `deploy-gate.yml`, Deploy-/Freeze-Skripte unter `scripts/project/`). Aspekt-Label: `build-pipeline`
+  (Zuordnungsregel: [`PROJECT-CONTEXT.md`](docs/factory/PROJECT-CONTEXT.md) → „Projekt-Labels").
+- **🏭 Factory / Harness** – Arbeit am Werkzeug (Pipeline, Skills, Gates, Factory-Doku, alle Dateien aus
+  `factory.lock`) findet **nicht hier** statt, sondern in [`nothra/dev-factory`](https://github.com/nothra/dev-factory).
+  Nach TCH kommt sie per Release + Update-PR (Workflow `factory-update.yml`, Stand in `factory.lock`);
+  direkte Änderungen an übernommenen Dateien meldet das Gate `factory-integrity`.
 
 Die Label-Konvention („genau ein Art-Label + beliebig viele Aspekt-Labels") ist in
 [`docs/factory/guidelines/git-workflow.md`](docs/factory/guidelines/git-workflow.md) beschrieben;
