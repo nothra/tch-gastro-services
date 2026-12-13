@@ -70,8 +70,8 @@ Rest-Begriffe des alten Templates in README/CONTRIBUTING (RED vor dem Doku-Fix b
 `trap` (EXIT/INT/TERM, vorherige Traps danach wiederhergestellt). **Mutationsbelege:** `$`-Anker aus
 `HISTORICAL_PATHS` entfernt → 3b rot; `-` aus der Präfix-Klasse entfernt → 3c (und 1, 5) rot; nicht existierende
 Indexdatei → Existenz-Assertion rot. Alle zurückgesetzt. **Zusatzfund:** `adr-links-check.sh` meldete die
-Fixture-Zeile `docs/adr/014-app.md` als toten Link (schon im Commit `10cefb5`, hätte den Push blockiert) → Pfad zur
-Laufzeit gebaut. Stand: `run-project-tests.sh` 401 grün / 0 rot, `adr-prefix-check` grün, `adr-links-check` grün
+Fixture-Zeile `docs/adr/014-app.md` als toten Link (schon im Commit `10cefb5`; läuft nicht im lokalen pre-push, AK429.8 verlangt ihn
+aber grün) → Pfad zur Laufzeit gebaut. Stand: `run-project-tests.sh` 401 grün / 0 rot, `adr-prefix-check` grün, `adr-links-check` grün
 (358), `import-context-limit` grün (37 564 / 38 000 Bytes). Offen gelassene Nitpicks (5–11): bewusst nicht in diesem
 Rework (Scope/optional), PR-Text-Hinweis zur pre-push-Grenze folgt beim PR.
 
