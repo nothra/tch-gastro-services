@@ -96,27 +96,12 @@ Ob und welche Repository-Secrets ein Deploy-Gate braucht, ist Sache des Projekts
 Die Aktivierungsreihenfolge für die Production-Entkopplung steht in
 `docs/project/betrieb.md` → 0.3.
 
-### 0.4 Async-Trigger scharfschalten (unbeaufsichtigte Pipeline in CI)
+### 0.4 Entfallen: unbeaufsichtigter Start in CI
 
-Voraussetzung für den **vollständig unbeaufsichtigten** Pfad ([1.3](#13-vollautomatisch-unbeaufsichtigt-in-ci)) –
-Issues, die die Factory eigenständig abarbeitet (`factory-poll.yml`, CI-Stage `orchestrate`, ADR-008):
-
-- Repo-Secret `ANTHROPIC_API_KEY` (oder `ANTHROPIC_BASE_URL`).
-- Labels existieren bereits (`factory::run/running/done/failed/interrupted`).
-- Optional Repo-**Variablen**: `FACTORY_MAX_RUNS_PER_DAY` (Default 5), `FACTORY_RUN_TIMEOUT` (Default 3600s).
-- **claude-CLI gepinnt und verifiziert installieren** – Vorbedingung, nicht optional: der Step
-  „Runtime bereitstellen" holt sie heute ungepinnt per `npm install -g` in einen Job mit
-  `contents: write` + `issues: write` (+ `pull-requests: read`/`actions: read` seit nothra/tch-gastro-services#314,
-  ADR-045 §8, für die Prozess-Metriken). Seam analog `install-yq.sh` → Issue
-  [nothra/tch-gastro-services#290](https://github.com/nothra/tch-gastro-services/issues/290).
-- Steuerung erfolgt **ausschließlich** über das Label `factory::run` am Issue (bewusst per Hand).
-- **`schedule`-Trigger in `.github/workflows/factory-poll.yml` wieder eintragen** – er ist seit
-  nothra/tch-gastro-services#284 entfernt (siehe unten); ohne ihn läuft der Poll nur auf manuelles `workflow_dispatch`.
-  Dieser Punkt kommt **zuletzt**: er schaltet die Automatik scharf.
-
-> Default **aus**. Ohne `factory::run`-Label und ohne API-Key passiert nichts – und seit nothra/tch-gastro-services#284
-> zusätzlich ohne `schedule`-Trigger: Der Poll passiert nicht mehr von selbst, bleibt aber per
-> `workflow_dispatch` auf Knopfdruck verfügbar (ADR-008, Update 2026-08-12).
+Den Start der Pipeline in CI über ein Issue-Label gibt es nicht mehr ([ADR-068](adr/068-feature-inventur-pipeline-zusatzfunktionen.md),
+#109). Phase 2 startet lokal mit `run-pipeline.sh` ([1.2](#12-automatik-laufen-lassen--ein-kommando-bis-zum-merge)). Die
+Überschrift bleibt als Platzhalter, damit die Nummern der folgenden Abschnitte 0.5 bis 0.8 stabil bleiben; die
+ebenfalls entfallenen Abschnitte 1.3 und 4.4 hinterlassen nur eine Lücke in der Nummerierung.
 
 ### 0.5 Telemetrie (Token/Kosten) – Default an, nichts einzurichten
 
@@ -235,6 +220,10 @@ Commits entfallen dann. Ein ohne Merge geschlossener PR sperrt seine Version –
 angeboten. Der Update-PR braucht kein Issue (Ausnahme im Gate `pr-closes-issue`, nur für diesen Branch im
 selben Repo).
 
+**Factory-Funde** legt `create_factory_issue` im Factory-Repo (`upstream.repo`) mit dem aktiven `gh`-Login an.
+`FACTORY_SYNC_TOKEN` wird dafür nicht genutzt. Fehlt das Recht (etwa in CI mit dem eingebauten `GITHUB_TOKEN`), landet der
+Fund per F8 in der Task-Datei, Abschnitt „Factory-Funde (nicht übertragen)" (Factory-ADR-068 E-A1, #109).
+
 ### 0.7 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
 
 Das Integritäts-Gate (Job `factory-integrity`, §5.5a) schützt erst, wenn das Ruleset `protect-main` den Merge davon abhängig
@@ -312,7 +301,7 @@ wechseln, dann:
 3. **Beschreibende Labels** ans Issue hängen – zwei Achsen, nicht eine Liste (kanonisch in
    [`git-workflow.md`](guidelines/git-workflow.md) → „GitHub-Labels"): **genau ein Art-Label**
    (`bug` · `enhancement` · `documentation`) plus **null bis mehrere Aspekt-Labels**
-   (`security` · `tech-debt` · `test` · `factory-pipeline`).
+   (generisch `security` · `tech-debt` · `test`, dazu die projekteigenen aus `labels.aspects_extra`).
 
 > Faustregel: Alles, was menschliches Urteil braucht (was gebaut wird, welche Architektur), gehört
 > vor die Automatik. Alles, was Fleißarbeit ist (wie es gebaut/getestet/reviewt wird), übernimmt sie.
@@ -357,23 +346,6 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 > `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
 > Der Required Check `task-checkboxes` (Workflow `factory-task-checkboxes.yml`, Factory-Issue #76) lehnt einen
 > Nicht-Draft-PR ab, solange die Task-Datei eine offene Checkbox hat.
-
-### 1.3 Vollautomatisch, unbeaufsichtigt in CI
-
-Für Issues, die ganz ohne lokale Session laufen sollen: das Issue mit **`factory::run`** labeln.
-`factory-poll` (ADR-008) nimmt das älteste solche Issue und fährt
-`run-pipeline.sh` selbst – **fail-closed hinter dem Budget-Guard** (Label-Eintrittstür +
-Concurrency=1 + Tageskappe). Voraussetzung: Async-Trigger scharfgeschaltet ([0.4](#04-async-trigger-scharfschalten-unbeaufsichtigte-pipeline-in-ci)).
-
-> **Stand heute:** Der Poll läuft **nicht** von selbst – der `schedule`-Trigger ist seit nothra/tch-gastro-services#284
-> entfernt, `workflow_dispatch` ist der einzige Auslöser. Ein gelabeltes Issue wird also erst
-> abgearbeitet, wenn der Workflow von Hand gestartet oder der Schedule per [0.4](#04-async-trigger-scharfschalten-unbeaufsichtigte-pipeline-in-ci)
-> wieder eingetragen wird.
-
-> Auch hier gilt 1.1: Ohne lokale `/requirements`-Sitzung ist der **Issue-Text die Spec**. Der
-> unbeaufsichtigte Pfad ist nur so gut wie die Anforderung im Issue – gut spezifizieren oder vorher
-> interaktiv schärfen. `factory::run` bewusst nur an dafür vorbereitete Issues, nie an rohe
-> Backlog-/Doku-Issues ([4.4](#44-auslöser-des-auto-triggers)).
 
 ### 1.4 Was nach dem Merge automatisch passiert
 
@@ -469,9 +441,6 @@ Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
 bash scripts/raise-interrupt.sh <task-id> <TYP> "<nachricht>" ["<empfohlene aktion>"]
 ```
 
-Im **Async-Trigger** (0.4) unterscheidet `factory-poll.sh` sauber: Interrupt-Sentinel vorhanden →
-Label `factory::interrupted` (menschliche Entscheidung); sonst `factory::failed` (echter Fehler).
-
 ---
 
 ## 4. Menschen-Gates (nicht automatisierbar)
@@ -507,12 +476,6 @@ Automatisch laufen nur **additive/geprüfte** Migrationen. Destruktive Migration
 Produktions-Datenbestand sind ein **Menschen-Gate**: eigene ADR, Datensicherung/Rücklaufplan,
 manuell kontrolliert fahren. Die Regeln des Projekts dazu: `docs/project/betrieb.md` → 4.3.
 
-### 4.4 Auslöser des Auto-Triggers
-
-Das Label `factory::run` an ein Issue zu hängen ist eine **bewusste menschliche Handlung** – es
-gibt das Issue zur unbeaufsichtigten Bearbeitung frei ([1.3](#13-vollautomatisch-unbeaufsichtigt-in-ci)).
-Nie an reine Backlog-/Doku-Issues.
-
 ---
 
 ## 5. Wartung: Codify, Metriken, Post-Merge
@@ -544,9 +507,10 @@ Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln au
 
 **Läuft automatisch (ADR-045, nothra/tch-gastro-services#314):** `scripts/metrics.sh --quiet --publish` ist ein
 Abschluss-Schritt **jedes** `run-pipeline.sh`-Laufs – per EXIT-Trap, fail-open, auch bei
-Abbruch, ohne den Exit-Code der Pipeline je zu verändern. Veröffentlicht wird an
-`$GITHUB_STEP_SUMMARY` (in CI, wenn gesetzt) und als Kommentar an `FACTORY_METRICS_ISSUE`
-(Repository-/Env-Variable mit einer Tracking-Issue-Nummer, wenn gesetzt – ohne Wert kein
+Abbruch, ohne den Exit-Code der Pipeline je zu verändern. Seit dem Wegfall des Starts in CI (Factory-ADR-068, #109)
+entsteht die Messung nur noch aus lokalen Pipeline-Läufen. Veröffentlicht wird an
+`$GITHUB_STEP_SUMMARY` (nur wenn gesetzt, also wenn `metrics.sh` selbst in CI läuft) und als Kommentar an
+`FACTORY_METRICS_ISSUE` (Repository-/Env-Variable mit einer Tracking-Issue-Nummer, wenn gesetzt – ohne Wert kein
 Kommentar, kein Raten).
 
 Manuell identisch erreichbar:
@@ -598,7 +562,7 @@ Fehlschlag → `POST_MERGE_FAIL`-Interrupt + roter Job (fail-closed).
   Gate-Ebene gar nicht.
 - **`yq` in CI nur über den verifizierten Seam** (nothra/tch-gastro-services#258): `bash scripts/install-yq.sh` ist die
   kanonische Quelle der yq-Bereitstellung für alle Jobs (`config-validation`,
-  `factory-self-test`, `factory-poll`). Das Skript pinnt Version **und** je Architektur einen SHA-256
+  `factory-self-test`). Das Skript pinnt Version **und** je Architektur einen SHA-256
   (Linux `amd64`, `arm64` – Factory-ADR-067 §5) und bricht fail-closed ab, bevor das Ausführbar-Bit fällt;
   eine andere Architektur oder ein anderes OS bricht ebenfalls ab. Ein neuer Job ruft den Seam auf statt einen
   eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau drei Zeilen im Skript

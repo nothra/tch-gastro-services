@@ -1,4 +1,4 @@
-# Development Factory · v0.10.0
+# Development Factory · v0.11.0
 
 > **Besitzer: Factory** (`bash scripts/checks/ownership-check.sh --list factory`). Generischer Teil der Agenten-Regeln; die
 > projekteigenen Regeln stehen in `CLAUDE.md`, die diese Datei per `@import` einbindet.
@@ -69,7 +69,6 @@ Telemetrie läuft seit nothra/tch-gastro-services#334 automatisch je Pipeline-La
 personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERATING.md` §0.5, §5.2.
 
 **Nach dem Merge:** `/post-merge-verify` prüft die Umgebung (Factory-ADR-007, `OPERATING.md` §5.3).
-**Async-Start:** `scripts/factory-poll.sh` über das Label `factory::run`, Default aus (Factory-ADR-008, `OPERATING.md` §0.4).
 
 ---
 

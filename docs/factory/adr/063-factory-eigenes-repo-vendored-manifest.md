@@ -3,6 +3,15 @@
 ## Status
 Accepted (2026-10-19, mit T1a-1, nothra/tch-gastro-services#426)
 
+> **Ergänzt durch [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) (#46):**
+> - **§5 zu D3 und D6:** Beim Konsumenten soll künftig nur eine Teilmenge der Suite als Required Check laufen
+>   (Check-Name offen); die volle Suite bleibt im Factory-Repo. Ein Release-Tag soll nur von einem `main`-Stand mit
+>   grünem `factory-self-test` entstehen (verschärft D6). Bis zur Umsetzung (ADR-068 §7, Folge-Task B) gelten die Zeile
+>   `factory-ci.yml` der Mischdatei-Tabelle in D3 und D6 unverändert.
+> - **Nachtrag 2026-12-08 (E67–E72) gegenstandslos seit ADR-068 (#109, E-A1):** Mit factory-poll sind
+>   `FACTORY_CREATE_ISSUE_TOKEN` und das Environment `factory-poll` entfernt; `create_factory_issue` nutzt im Konsumenten
+>   wieder nur das aktive `gh`-Login, Funde aus CI landen per F8 in der Task-Datei.
+
 ## Date
 2026-10-19
 
@@ -1168,7 +1177,8 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   in Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende (`#` direkt nach
   `=` gehört zum Wert) –, Vergleich per
   `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
-  ausgegeben. Meldungen nennen nur die Kategorie.
+  ausgegeben. Meldungen nennen nur die Kategorie. Präzisiert im Nachtrag 2026-12-07 (#104, E60–E66): präzise
+  Token-Formate, Seam-Regel für unquotierte Zuweisungen, Env-Abgleich mit dem Haupt-Worktree.
 - **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
   `1` nichts angelegt und nichts gesichert (Konsument: F8b, Fund vollständig auf stderr; Eigenbetrieb: Anlage
   gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab oder ist nicht
@@ -1289,3 +1299,202 @@ wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; 
 `pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
 (Patch-Workflow). Bestehende, nicht leere
 Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue.
+
+---
+
+## Nachtrag 2026-12-07 · Inhaltsprüfung: präzise Formate, Seam-Regel, Env-Fallback (Spec #104, erledigt #104 und #95)
+
+Aus `/requirements` und `/architecture` zu #104; Status: Accepted (2026-12-07, Geltung der unquotierten Regel, Umfang
+des Env-Fallbacks vom Menschen entschieden; E60–E65 mit der Freigabe von Phase 2 angenommen, E66 aus `/implement` vom
+Menschen am 2026-12-07 entschieden).
+**Präzisiert** E46; E45, E47 und die Kategorien gelten unverändert. Verhalten: `docs/specs/spec-104-content-guard-token-formate.md`.
+
+Anlass: Die Heuristik aus E46 traf nur `<schlüsselwort> = "<wert>"`. Ein unquotierter GitHub-Token-Wert hätte die
+Inhaltsprüfung bestanden und wäre ins öffentliche Factory-Repo gegangen (F441.3, nothra/tch-gastro-services#441); der Env-Abgleich entfiel ohne
+Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2/H3).
+
+- **E60 · Zwei Stufen, zwei Konstanten in einer Datei.** `scripts/lib/content-guard.sh` führt
+  (a) `CONTENT_GUARD_CREDENTIAL_RE` – **gemeinsam** für pre-commit-Check 4 und Seam: die bisherige quotierte
+  Schlüsselwort-Regel **plus** die präzisen Formate (E61); und (b) `CONTENT_GUARD_SEAM_CREDENTIAL_RE` – **nur** in
+  `content_guard_check`: unquotierte und quotierte Zuweisungen mit erweiterten Schlüsselwörtern (E62).
+  `content_guard_check` prüft (a), dann (b), beide mit Kategorie `credential`; `pre-commit.sh` bezieht weiterhin nur
+  (a) – Muster und Bezug bleiben, Check 4 ändert nur die Aufbereitung des Diffs (E66). Damit bleibt E46s Kern („Gate und Seam laufen bei dem, was beide prüfen, nicht auseinander") erhalten: es gibt
+  je Muster genau eine Definition. Die unscharfe Regel gehört an die Grenze zum öffentlichen Repo, wo Fund-Texte Prosa
+  sind und umformuliert werden können; im Gate träfe sie Test- und Fixture-Zeilen (`password=geheim-24`) und
+  blockierte Commits (Entscheidung Mensch 2026-12-07).
+- **E61 · Präzise Formate (POSIX-ERE, portabel).** Je Format eine Alternative, jeweils mit linker Grenze
+  `(^|[^A-Za-z0-9_-])` statt `\b` (BSD- und GNU-`grep` gleich; hinter dem Präfix `^\+.*` von Check 4 nur mit E66):
+  GitHub `gh[pousr]_[A-Za-z0-9]{30,}` und `github_pat_[A-Za-z0-9_]{30,}`; Anthropic `sk-ant-[A-Za-z0-9_-]{20,}`;
+  allgemein `sk-([a-z]+-)?[A-Za-z0-9]{20,}` (das optionale Segment deckt OpenAI `sk-proj-`/`sk-svcacct-`); AWS `AKIA[A-Z0-9]{16}` mit rechter Grenze `([^A-Za-z0-9]|$)`; Slack
+  `xox[abprs]-[A-Za-z0-9-]{10,}`; PEM-Kopfzeile privater Schlüssel (fünf Bindestriche, `BEGIN`, optional
+  `([A-Z0-9]+ )*`, `PRIVATE KEY`, fünf Bindestriche); `bearer[[:space:]]+` + Wert aus ≥ 20 Zeichen aus
+  `[A-Za-z0-9._~+/=-]` **mit mindestens einer Ziffer** (Wert beginnt so nie mit `$` oder `<`; ohne Ziffer träfen Prosa
+  und Doku-Platzhalter, auch in Check 4 jedes Konsumenten). Weil ERE kein Lookahead kennt, erzeugt
+  `_cg_digit_run_re` die Alternativen je Ziffernposition. Die Mindestlängen trennen Werte von Erwähnungen („Präfix `ghp_`"). **Groß-/Kleinschreibung:**
+  das ganze Muster bleibt `grep -iE` (eine Option, ein Aufruf in Check 4, keine zweite Grep-Stufe); das erweitert die
+  Präfix-Formate um Großschreib-Varianten, die real nicht vorkommen – Fehlalarme dadurch sind wegen Mindestlänge und
+  Grenze vernachlässigbar (offene Frage der Spec, hier entschieden). Kein `grep -P`, keine Rückwärtsreferenzen
+  (FS104.3). Die Muster stehen nicht als vollständige Beispielwerte in Kommentaren.
+- **E62 · Seam-Regel (b).** Schlüssel = eines der Wörter `password|passwd|secret|token|auth|api_key|apikey|private_key|access_key|credential`,
+  entweder allein oder als letztes Segment nach `_`, `-` oder `.`: `(^|[^A-Za-z0-9])([A-Za-z0-9_.-]*[_.-])?(<wort>)`,
+  dann `[[:space:]]*[:=][[:space:]]*` und Wert: quotiert `['"][^'"]{8,}['"]` oder unquotiert
+  `[^'"$<[:space:]][^[:space:]]{7,}`. Das Wortende ist durch das direkt folgende `[:=]`/Leerraum erzwungen, daher treffen
+  `author:`, `tokens_used=`, `authority=` und `oauth=` nicht; `$…`/`<…>` sind Verweise bzw. Platzhalter.
+  **Korrektur aus `/implement`:** die linke Grenze ist `(^|[^A-Za-z0-9_.{-])` – mit `[^A-Za-z0-9]` wäre `_` selbst die
+  Grenze, und `${OTEL_TOKEN:-REPLACE_ME}` (AK104.4) träfe über `_TOKEN:` + `-REPLACE_ME}`; die Trenner gehören in die
+  Präfix-Gruppe, `{` schließt den Inhalt von `${…}` als Verweis aus. Lib-Konstanten heißen nie auf ein Schlüsselwort der
+  quotierten Regel (`_CG_FMT_PEM_KEY`, nicht `…PRIVATE_KEY`): ihre Zuweisung `NAME='…'` träfe sonst Check 4.
+  **Präzisierungen aus Review-Runde 1 (Entscheidung Mensch 2026-12-07):** hinter dem Schlüsselwort ist ein
+  Anführungszeichen erlaubt (`_CG_SEAM_KEY_QUOTE`, `['"]?`), damit JSON- und Python-Schlüssel (`"passwd": "…"`) treffen;
+  ein Anführungszeichen vor dem Schlüssel erfüllt die linke Grenze bereits. Dasselbe gilt für AK104.2 (`sk-proj-`) und
+  AK104.4 (Ziffer im Bearer-Wert), siehe E61.
+  **Präzisierung aus Review-Runde 2 (AK104.9):** auch der quotierte Wert beginnt nie mit `$` oder `<`
+  (`_CG_SEAM_QUOTED_VALUE`, `['"][^'"$<][^'"]{7,}['"]`, Mindestlänge unverändert 8), sonst träfen `"token": "$GH_TOKEN"`
+  und `token: "${{ … }}"`. Die quotierte Gate-Regel bleibt unverändert (AK104.7): `password = "$X"` trifft weiter.
+- **E63 · Env-Fallback auf den Haupt-Worktree.** Neue Funktion `_cg_env_roots <wurzel>`: gibt die übergebene Wurzel und
+  – falls verschieden – die des Haupt-Worktrees aus (erste `worktree`-Zeile von
+  `git -C <wurzel> worktree list --porcelain`, beide per `cd -P … && pwd` normalisiert, Duplikat entfällt).
+  Scheitert `git` oder ist die Wurzel kein Worktree, nur die übergebene Wurzel, ohne Fehler (AK104.14).
+  `content_guard_env_files` iteriert über diese Wurzeln (je Wurzel `_cg_root_env_files`); Lesbarkeitsprüfung (fail-closed) und Wertebehandlung (Builtins,
+  Prozess-Substitution, nie in Prozessliste oder Ausgabe) gelten unverändert für beide. Unterverzeichnisse: nein.
+- **E64 · Meldung im Seam, nicht in der Bibliothek.** Die Bibliothek bleibt ohne stderr-Ausgabe (sie wird je Fund
+  mehrfach aufgerufen: Titel+Body und drei Herkunftsfelder). Sie bietet `content_guard_env_files <wurzel>` (öffentlich,
+  je Zeile ein Pfad, Inhalte nie). `create_factory_issue` ruft sie **einmal** je Aufruf vor der Inhaltsprüfung und
+  schreibt bei leerer Liste genau einen Hinweis auf stderr („Env-Abgleich entfällt: keine Env-Datei im Worktree oder
+  Haupt-Worktree"); der Exit-Code ändert sich dadurch nicht.
+- **E65 · Tests.** In der ausgelieferten Suite (Gruppe neben `factory-lock-91-tests.sh`): je Format und Präfix ein
+  Treffer- und ein Erwähnungs-Fall, Seam-only-Fälle zusätzlich gegen Check 4 (dort **kein** Treffer), Env-Fallback mit
+  echtem `git worktree add` in einem Temp-Repo, Mutationsbelege per `sed` auf die Lib-Kopie (Muster `mut_word_91`).
+  Testwerte entstehen zur Laufzeit aus Teilen (z. B. Präfix + `printf 'X0%.0s' {1..20}`); kein vollständiger Wert als
+  Literal in einer getrackten Datei – sonst schlüge Check 4 auf dem eigenen Commit an und Push-Protection auf GitHub.
+  Drift-Guard: `pre-commit.sh` referenziert `CONTENT_GUARD_CREDENTIAL_RE`, aber **nicht** `CONTENT_GUARD_SEAM_CREDENTIAL_RE`.
+- **E66 · Check 4: Token in Spalte 1 (Korrektur zu E60/E61, aus `/implement`, Entscheidung Mensch 2026-12-07).**
+  Beginnt eine hinzugefügte Zeile direkt mit einem Token, verbraucht `^\+` das `+`; danach greift weder das `^` der
+  Grenze noch `[^A-Za-z0-9_-]` – Check 4 übersähe den Wert (AK104.6). POSIX-ERE kennt kein Lookbehind, die Lücke lässt
+  sich in `content-guard.sh` allein nicht schließen. Daher prüft Check 4 in `pre-commit.sh` eine Kopie des gestagten
+  Diffs, in der hinter jedem führenden `+` ein Leerzeichen steht (`+X` → `+ X`); das Leerzeichen erfüllt die linke
+  Grenze. Muster, Bezug aus `content-guard.sh` und Drift-Guard bleiben unverändert; geändert ist in `pre-commit.sh` nur
+  die Aufbereitung (`LC_ALL=C sed`, bytebasiert, damit ungültige UTF-8-Bytes sie nie scheitern lassen) und ein optionaler dritter
+  Parameter von `diff_check` (der zu prüfende Diff). Test: Token in Spalte 1 einer neuen
+  Datei → Check 4 schlägt fehl, mit Mutationsbeleg (Aufbereitung entfernt → Test rot).
+
+**Alternativen (verworfen):**
+- *Ein Muster für beides (E46 strikt)* – Check 4 blockierte Commits an Testzeilen mit Schlüsselwort-Zuweisungen; vom
+  Menschen verworfen (2026-12-07).
+- *Seam-Regel in `create-issue.sh`* – zweite Heuristik-Stelle außerhalb der Bibliothek; genau der Drift, den E46
+  ausschließt.
+- *Modus-Parameter für `content_guard_check` (`--strict`)* – nur ein Aufrufer, der Parameter wäre immer gleich gesetzt;
+  zwei benannte Konstanten machen die Geltung im Code sichtbar.
+- *Präfix-Formate case-sensitiv in eigener Grep-Stufe* – zweiter Aufruf in Check 4 und im Seam für einen vernachlässigbaren
+  Gewinn an Präzision.
+- *Meldung in der Bibliothek* – erschiene je Fund bis zu viermal.
+- *`git rev-parse --git-common-dir`* – liefert bei Worktrees den Pfad des gemeinsamen `.git`, der Haupt-Worktree folgt
+  daraus nur über String-Annahmen (`…/.git`); `worktree list --porcelain` nennt ihn direkt.
+
+**Konsequenzen:** geändert `scripts/lib/content-guard.sh` (Konstanten, `_cg_env_roots`, `content_guard_env_files`,
+Kopfkommentar), `scripts/lib/create-issue.sh` (einmaliger Hinweis), `scripts/checks/pre-commit.sh` (nur die
+Diff-Aufbereitung für Check 4, E66), Tests in der ausgelieferten Suite. Check 4 prüft über (a) die präzisen Formate
+mit – das wirkt in **jedem** Konsumenten nach dem
+nächsten Update (Release-Notes). Bestehende Commits sind nicht betroffen; bereits getrackte Zeilen mit einem präzisen
+Format würden erst bei ihrer nächsten Änderung gemeldet.
+
+## Nachtrag 2026-12-08 · Eigenes Token für die Fund-Anlage im Factory-Repo (Spec #103)
+
+Aus `/requirements` und `/architecture` zu #103. Status: Accepted (2026-12-08). E68 und E69 hat der Mensch entschieden,
+E67 und E70–E72 gelten mit der Freigabe von Phase 2 als angenommen.
+**Ergänzt** E44 (Anlage im Factory-Repo) und E17–E19 (Secret im Environment). E45–E48 und die Inhaltsprüfung (E60–E66)
+gelten unverändert. Verhalten: `docs/specs/spec-103-factory-create-issue-token.md`.
+
+Anlass: Im Konsumenten legt `create_factory_issue` den Fund mit dem aktiven `gh`-Login an. In CI ist das das
+eingebaute `GITHUB_TOKEN` von `factory-poll.yml`, und das hat auf das Factory-Repo kein Recht: Jeder Fund aus CI endet in F8
+(nothra/tch-gastro-services#441, AK441.2). `FACTORY_SYNC_TOKEN` scheidet aus, weil ein Fine-grained Token für alle
+ausgewählten Repos dieselben Rechte hat und er im Factory-Repo dann auch Code, PRs und Workflows schreiben dürfte.
+
+- **E67 · Override nur um die Factory-Repo-Aufrufe.** `_cri_create_upstream` setzt `GH_TOKEN` auf den Wert von
+  `FACTORY_CREATE_ISSUE_TOKEN`, wenn dieser nicht leer ist. Das gilt **nur** für den Aufruf von `create_issue_idempotent`
+  gegen `upstream.repo`, also für Duplikat-Suche und alle Label-Stufen der Anlage, und zwar innerhalb der vorhandenen
+  Befehlssubstitution. Die Aufrufer-Shell sieht deshalb nie einen geänderten `GH_TOKEN`. Der Herkunftsblock
+  (`_cri_pr_url`, `gh pr view` im Konsumenten-Repo) läuft vorher und mit dem ursprünglichen Login. Der Eigenbetrieb
+  (kein `factory.lock`) liest die Variable nie. `create_issue`/`create_issue_idempotent` bleiben unverändert, und kein
+  weiterer Seam kennt das Token. `GH_TOKEN` genügt, weil `gh` es vor `GITHUB_TOKEN` und vor dem gespeicherten Login
+  auswertet. Die Inhaltsprüfung bleibt der erste Schritt (E47), vor jedem `gh`-Aufruf.
+- **E68 · Eigenes Environment `factory-poll` (Entscheidung Mensch 2026-12-08).** Der Job `factory-poll` erhält
+  `environment: factory-poll` und `FACTORY_CREATE_ISSUE_TOKEN: ${{ secrets.FACTORY_CREATE_ISSUE_TOKEN }}` im Job-`env`.
+  `GH_TOKEN` bleibt das eingebaute Token. Das Environment braucht die Branch-Regel `main` (wie in E17–E19 für
+  `factory-update`): Ein `workflow_dispatch` von einem anderen Branch, dessen Workflow-Datei geändert sein kann, erhält
+  das Secret dann nicht. Ein gleichnamiges Repository-Secret ist ausgeschlossen, weil PR-Workflows es sähen.
+  Existiert das Environment noch nicht, legt GitHub es beim ersten Lauf ohne Regel und ohne Secret an. Der Wert ist dann
+  leer und der Seam verhält sich wie vor #103 (FS103.3).
+- **E69 · Kein Rückfall auf den Login (Entscheidung Mensch 2026-12-08).** Scheitert die Anlage mit gesetztem Token,
+  folgt kein zweiter Versuch ohne Token. Der Weg geht direkt über F8/F8b, und die stderr-Meldung nennt
+  `FACTORY_CREATE_ISSUE_TOKEN` als mögliche Ursache (abgelaufen, widerrufen, Rechte zu knapp), nie seinen Wert. So fällt
+  ein abgelaufenes Token am ersten Fund auf, statt lokal hinter einem funktionierenden Login zu verschwinden.
+- **E70 · Restrisiko: Der Agent sieht das Token.** Die Skills rufen den Seam über das Bash-Werkzeug des Agenten auf, das
+  Token muss also in dessen Umgebung stehen. Der Agent könnte damit `gh` am Seam vorbei aufrufen und so die
+  Inhaltsprüfung umgehen. Der Wirkradius beschränkt sich auf *Issues: Read and write* im Factory-Repo (Issues und
+  Kommentare anlegen, ändern, schließen). Code, PRs und Workflows sind nicht betroffen, andere Repos auch nicht.
+  Angenommen. Ein Broker-Prozess, der das Token vor dem Agenten verbirgt, wäre für diesen Wirkradius
+  unverhältnismäßig.
+- **E71 · Kein Guard-Job gegen ein Repository-Secret.** Anders als `factory-update.yml` (Job `guard`) bekommt
+  `factory-poll.yml` keinen eigenen Prüf-Job. Der Wirkradius eines versehentlich als Repository-Secret angelegten Tokens
+  ist E70, nicht Schreibzugriff auf Code. Die Regel steht in `OPERATING.md` §0.6.
+- **E72 · Tests.** Ausgelieferte Suite, neue Gruppe neben `factory-lock-91-tests.sh`: Ein `gh`-Stub protokolliert je
+  Aufruf Unterbefehl, `--repo` und den gesehenen `GH_TOKEN` (gesetzt oder ungesetzt). Daraus folgen die Belege für
+  AK103.1–103.5 und FS103.1–103.4. Der Token-Wert entsteht zur Laufzeit, und FS103.2 sucht ihn in stdout, stderr,
+  Task-Datei und dem an den Stub übergebenen Body. Mutationsbeleg: Ohne Override wird AK103.1 rot, ein Rückfall-Versuch
+  macht FS103.1 rot. Strukturtest für AK103.6 über `poll_yaml_block` (Job-Block: `environment`, Secret-Zuordnung,
+  `GH_TOKEN` unverändert, kein `FACTORY_SYNC_TOKEN`).
+
+**Alternativen (verworfen):**
+- *`FACTORY_SYNC_TOKEN` um das Factory-Repo erweitern* – derselbe Token dürfte dort Code, PRs und Workflows schreiben.
+- *Environment `factory-update` mitbenutzen* (Vorschlag im Issue) – der Agent-Job liefe im Environment des Sync-Tokens,
+  und `factory-update` erhielte Deployments vom Poll-Job. Vom Menschen verworfen (2026-12-08).
+- *Repository-Secret* – sichtbar für jeden PR-Workflow.
+- *Rückfall auf den aktiven Login* – nicht deterministisch, ein abgelaufenes Token bliebe unbemerkt. Vom Menschen
+  verworfen (2026-12-08).
+- *`GH_TOKEN` im ganzen Seam oder im ganzen Job überschreiben* – `gh pr view` und die übrigen Pipeline-Aufrufe im
+  eigenen Repo verlören ihr Recht.
+
+**Konsequenzen:** Geändert werden `scripts/lib/create-issue.sh` (Override und Meldung, Kopfkommentar),
+`.github/workflows/factory-poll.yml` (Environment, Secret, Einrichtungs-Checkliste), `docs/factory/OPERATING.md` §0.6
+(zweites Token) und Tests in der ausgelieferten Suite. In jedem Konsumenten referenziert `factory-poll.yml` nach dem
+nächsten Update das Environment `factory-poll` (Release-Notes). Ohne eingerichtetes Secret bleibt das Verhalten gleich. Mit
+Branch-Regel startet der Poll-Job nur noch von `main`. Konsumenten, die das Secret schon in `factory-update` hinterlegt
+haben, ziehen es nach `factory-poll` um (menschlicher Schritt im jeweiligen Repo).
+
+## Nachtrag 2026-12-13 · Label-Validierung nach T3: harte Ablehnung nur in `start-work.sh` (Spec #124, Q5)
+
+**Kontext:** Q5 (Nachtrag 2026-10-19) hat die harte Ablehnung unbekannter Aspekt-Labels gegen die Vereinigung
+`labels.aspects ∪ labels.aspects_extra` frühestens für T3 vorgesehen; D3 nennt „`start-work.sh` und Seam validieren
+gegen die Vereinigung“ als Zielbild. T3 (nothra/tch-gastro-services#429) ist gemergt: Das Ursprungs-Projekt führt
+`build-pipeline` in `labels.aspects_extra`, `factory-pipeline` ist dort gelöscht. Damit fällt die Bedingung für Q5 weg.
+
+**Entscheidung (Maintainer, 2026-12-13):**
+
+- **E73 · `start-work.sh` lehnt hart ab.** Aspekt-Labels aus `--labels`/`FACTORY_ASPECT_LABELS` werden direkt nach dem
+  Argument-Parsing gegen die Vereinigung geprüft (`factory_cfg_list`). Ein unbekanntes Label bricht ab, bevor Fetch,
+  Issue, Worktree oder Push laufen (Exit ≠ 0, Meldung nennt Label und erlaubte Menge). Ist die Menge nicht lesbar,
+  scheitert die Prüfung ebenfalls (fail-closed). Ohne angegebene Labels wird nicht geprüft. Die Prüfung gilt in beiden
+  Modi (neues und bestehendes Issue).
+- **E74 · Der Seam bleibt fail-open.** `create_issue`, `create_issue_idempotent` und `create_factory_issue` behalten die
+  Label-Degradation aus ADR-018 §3. D3 wird damit für den Seam **nicht** umgesetzt; das Zielbild gilt nur noch für
+  `start-work.sh`.
+
+**Begründung:** `start-work.sh` bekommt Labels von einem Menschen auf der Kommandozeile – ein Tippfehler soll sofort
+auffallen, solange noch nichts angelegt ist. Der Seam dagegen bekommt Labels aus Skills (feste Literale) und über
+`create_factory_issue` die Eingangs-Labels `kleinfund`/`lesson-vorschlag` des Factory-Repos, die bewusst nicht in
+`labels.aspects` stehen; die Menge des Konsumenten ist für das Factory-Repo ohnehin die falsche Referenz. Eine
+Ablehnung dort würde automatisierte Fund-Anlagen scheitern lassen, wo heute nur ein Label wegfällt – ADR-018 §3
+(„die Anlage darf nicht an Label-Kosmetik scheitern“) wiegt schwerer.
+
+**Alternativen (verworfen):**
+- *`start-work.sh` und Seam lehnen ab* – braucht je Ziel-Repo eine eigene Label-Menge (Konsument vs. Factory-Repo) und
+  kehrt ADR-018 §3 um; großer Umbau ohne Vorfall, der ihn verlangt.
+- *Keine harte Ablehnung (Q5 bleibt Zielbild)* – ein falsches Label wie `factory-pipeline` fiele bei der Issue-Anlage
+  weiter still weg.
+
+**Konsequenzen:** Geändert werden `scripts/start-work.sh` (Prüfung, Kopfkommentar), `git-workflow.md` (Absatz zu
+`start-work.sh` und Aspekt-Labels) und die ausgelieferte Suite. Konsumenten, die `--labels` mit einem Label außerhalb
+ihrer Config aufrufen, bekommen nach dem Update einen Abbruch statt eines stillen Wegfalls (Release-Notes v0.11.0).
+Die Skill-Texte `review.md`, `codify.md`, `security-review.md` und `OPERATING.md` bieten `factory-pipeline` nicht mehr
+an (Spec #124).

@@ -438,263 +438,6 @@ rm -rf "$TMP_PMV"
 grep -q "github.event_name == 'push'" "$CI_FILE"
 assert_true "$?" "post-merge-verify-Job ist auf push (nach Merge) eingegrenzt"
 
-# ─── Stufe-2: Async-Trigger / Scheduled-Poll (nothra/tch-gastro-services#10, ADR-008) ──────────────────
-echo ""
-echo "Stufe-2 Async-Trigger (#10):"
-
-POLL_YML="$FACTORY_ROOT/.github/workflows/factory-poll.yml"
-assert_true "$([[ -f "$FACTORY_ROOT/scripts/factory-poll.sh" ]]; echo $?)" "scripts/factory-poll.sh vorhanden"
-assert_true "$([[ -f "$POLL_YML" ]]; echo $?)" ".github/workflows/factory-poll.yml vorhanden"
-
-# ─── nothra/tch-gastro-services#284: der Schedule ist stillgelegt, workflow_dispatch bleibt ────────────
-# Der Auto-Trigger ist nicht scharfgeschaltet (kein ANTHROPIC_API_KEY, nie ein
-# factory::run-Issue) – ein halbstündlicher Lauf installierte nur ungepinnte
-# Software mit Repo-Schreibrechten, um festzustellen, dass nichts zu tun ist.
-# Guards deshalb in der Gegenrichtung zum Vorzustand (früher: "schedule: muss da sein").
-
-# poll_yaml_block <workflow-datei> <top-level-key> – gibt den Block unter dem Top-Level-Key
-# ohne Kommentare aus; Inline-Inhalt der Key-Zeile selbst bleibt erhalten (Flow-Notation
-# wie `on: {schedule: [...]}` ist damit sichtbar).
-# Kommentare fallen IN derselben awk-Passage weg, damit eine Prosa-Erwähnung von
-# `schedule` oder `contents: write` in einem Kommentar keinen Guard beeinflusst
-# (Lesson nothra/tch-gastro-services#114: Anker ist die YAML-Struktur, nie eine Erwähnung). Bewusst ein Prozess
-# statt `sed | awk`: awk beendet am nächsten Top-Level-Key, das SIGPIPE eines Vorgängers
-# würde unter `set -o pipefail` als Fehlschlag durchschlagen. Nicht lesbare Datei → exit 1
-# (fail-closed, Lesson nothra/tch-gastro-services#214), nicht stiller leerer Block.
-poll_yaml_block() {
-  [ -r "$1" ] || return 1
-  awk -v key="^$2:" '
-    { sub(/#.*/, "") }
-    $0 ~ key { f=1; sub(/^[A-Za-z0-9_-]+:/, ""); if ($0 ~ /[^[:space:]]/) print; next }
-    f && /^[A-Za-z0-9_-]+:/ { exit }
-    f' "$1"
-}
-
-# Block-Anker statt dateiweiter Fragment-Greps (Review-Runde-2-Nitpick nothra/tch-gastro-services#284): derselbe
-# Kommentar-Nachzug, der die AK3-Assertion in Runde 1 prosa-erfüllbar gemacht hätte
-# (Lesson nothra/tch-gastro-services#114), könnte sonst auch hier greifen – jetzt, wo poll_yaml_block existiert,
-# kostet das Ankern eine Zeile.
-grep_in "$(poll_yaml_block "$POLL_YML" jobs)" -qxF -- '  factory-poll:'
-assert_true "$?" "factory-poll-Job in factory-poll.yml"
-grep_in "$(poll_yaml_block "$POLL_YML" concurrency)" -qxF -- '  group: factory-runtime'
-assert_true "$?" "factory-poll hat concurrency-group (Concurrency=1, Idempotenz)"
-
-# poll_trigger_guard <workflow-datei> – 0, wenn der on:-Block KEINEN schedule-/cron-
-# Trigger enthält; non-zero bei Fund, leerem on:-Block oder unlesbarer Datei.
-# Gesucht wird das Wort, nicht `schedule:` – so greift der Guard auch bei Flow-Notation
-# (`on: {schedule: [...]}`) und gequotetem Key (`"schedule":`); Prosa kann nicht treffen,
-# weil poll_yaml_block die Kommentare vorher entfernt hat.
-# grep liest per Here-String statt aus einer Pipe: bei einem Treffer beendet `grep -q`
-# sofort, ein schreibender Vorgänger liefe unter `pipefail` in ein SIGPIPE – und die
-# vorangestellte Negation machte daraus ausgerechnet im Fund-Fall ein grünes Ergebnis.
-poll_trigger_guard() {
-  local on_block
-  on_block="$(poll_yaml_block "$1" on)" || return 1
-  [ -n "$on_block" ] || return 1
-  ! grep -qE '(^|[^[:alnum:]_-])(schedule|cron)([^[:alnum:]_-]|$)' <<<"$on_block"
-}
-
-# poll_dispatch_guard <workflow-datei> – 0, wenn der on:-Block workflow_dispatch trägt.
-# Kein expliziter [ -n "$on_block" ]-Guard wie bei poll_trigger_guard nötig: `grep` auf
-# einen leeren Block scheitert ohnehin non-zero, das Verhalten ist identisch.
-poll_dispatch_guard() {
-  local on_block
-  on_block="$(poll_yaml_block "$1" on)" || return 1
-  grep -q 'workflow_dispatch' <<<"$on_block"
-}
-
-# poll_permission_guard <workflow-datei> <permissions-zeile-OHNE-Einrückung> – 0, wenn die
-# Zeile (mit der zweispaltigen Einrückung des Blocks ergänzt) wörtlich im permissions:-Block
-# steht. Dateiweites Suchen wäre hier wertlos: der WHY-Kommentar am Runtime-Step nennt
-# „contents: write + issues: write" als Prosa und erfüllte einen `grep -q` auch dann, wenn
-# der echte Block fehlt oder auf `contents: read` abgeschwächt ist (Lesson nothra/tch-gastro-services#114: Kommando ≠
-# Prosa-Erwähnung). Wert als Daten behandeln (`-qxF --`).
-poll_permission_guard() {
-  local permissions_block
-  permissions_block="$(poll_yaml_block "$1" permissions)" || return 1
-  grep -qxF -- "  $2" <<<"$permissions_block"
-}
-
-poll_trigger_guard "$POLL_YML"
-assert_true "$?" "#284 AK1: on:-Block von factory-poll.yml trägt keinen schedule:/cron-Trigger (Schedule stillgelegt)"
-
-poll_dispatch_guard "$POLL_YML"
-assert_true "$?" "#284 AK2: workflow_dispatch bleibt im on:-Block (manuell auslösbar)"
-
-# AK3: die Bausteine, die beim Scharfschalten unverändert wiederverwendet werden.
-# (factory-poll-Job und concurrency-group prüfen die zwei Assertions oben.)
-poll_permission_guard "$POLL_YML" 'contents: write'
-assert_true "$?" "#284 AK3: permissions-Block trägt contents: write unverändert"
-poll_permission_guard "$POLL_YML" 'issues: write'
-assert_true "$?" "#284 AK3: permissions-Block trägt issues: write unverändert"
-grep -qF 'bash scripts/factory-poll.sh' "$POLL_YML"; assert_true "$?" "#284 AK3: Poll-Step ruft weiterhin scripts/factory-poll.sh auf"
-
-# AK5/AK6 – Mutationsbelege: derselbe Guard-Ausdruck gegen mutierte Kopien, damit
-# belegt ist, dass er zwischen echtem Trigger und Prosa unterscheidet und nicht nur
-# zufällig grün ist (Lesson nothra/tch-gastro-services#286: Beleg muss denselben Assert-Ausdruck ausführen).
-# Mutation per awk-Einfügung IN den bestehenden on:-Block – ein angehängtes zweites
-# `on:` wäre ein Duplicate-Key-Dokument und würde nur zufällig treffen (Lesson nothra/tch-gastro-services#255).
-TMP_POLL_GUARD="$(mktemp -d)"
-
-# Je Mutant unten steht neben dem rot-erwarteten Beleg eine grüne Positivkontrolle auf ein
-# ANDERES Signal derselben Datei (Review-Runde-2-Nitpick nothra/tch-gastro-services#284, Lesson nothra/tch-gastro-services#214): sonst teilen sich
-# alle `! poll_*_guard "<mutant>"`-Belege ihren Fail-Pfad mit AK6 ("Datei nicht lesbar") – bliebe
-# eine Mutanten-Datei aus (mktemp/Redirect schlägt fehl), wäre der Beleg grün, ohne dass die
-# Mutation je geprüft wurde. Die Positivkontrolle belegt: Datei existiert, ist parsbar, und nur
-# das mutierte Feld weicht ab.
-
-awk '/^on:/{print; print "  schedule:"; print "    - cron: \"*/30 * * * *\""; next} 1' \
-  "$POLL_YML" > "$TMP_POLL_GUARD/mit-schedule.yml"
-! poll_trigger_guard "$TMP_POLL_GUARD/mit-schedule.yml"
-assert_true "$?" "#284 AK5: wiedereingetragener schedule:+cron-Trigger macht den Guard rot (Mutationsbeleg)"
-poll_dispatch_guard "$TMP_POLL_GUARD/mit-schedule.yml"
-assert_true "$?" "#284 AK5: Positivkontrolle mit-schedule.yml – workflow_dispatch bleibt unberührt"
-
-awk '/^on:/{print; print "  # schedule: erst wieder eintragen, wenn cron: gewollt ist"; next} 1' \
-  "$POLL_YML" > "$TMP_POLL_GUARD/nur-kommentar.yml"
-poll_trigger_guard "$TMP_POLL_GUARD/nur-kommentar.yml"
-assert_true "$?" "#284 AK5: Kommentarzeile mit schedule/cron lässt den Guard grün (Struktur-, kein Prosa-Anker)"
-
-# Wiedereintrag in Flow-Notation: dokumentiert ist Block-Notation, treffen muss der Guard
-# trotzdem – sonst bewacht er nur die Schreibweise, die er erwartet.
-awk '/^on:/{print "on: {schedule: [{cron: \"*/30 * * * *\"}]}"; next} /^  workflow_dispatch/{next} 1' \
-  "$POLL_YML" > "$TMP_POLL_GUARD/flow-notation.yml"
-! poll_trigger_guard "$TMP_POLL_GUARD/flow-notation.yml"
-assert_true "$?" "#284 AK5: schedule-Wiedereintrag in Flow-Notation macht den Guard rot (Mutationsbeleg)"
-poll_permission_guard "$TMP_POLL_GUARD/flow-notation.yml" 'contents: write'
-assert_true "$?" "#284 AK5: Positivkontrolle flow-notation.yml – permissions-Block bleibt unberührt"
-
-! poll_trigger_guard "$TMP_POLL_GUARD/gibt-es-nicht.yml"
-assert_true "$?" "#284 AK6: nicht lesbare factory-poll.yml lässt den Guard fehlschlagen (fail-closed)"
-
-# F2: der on:-Block darf beim Stilllegen nicht leer werden – ohne workflow_dispatch
-# wäre der Workflow gar nicht mehr auslösbar.
-awk '!/^  workflow_dispatch/' "$POLL_YML" > "$TMP_POLL_GUARD/ohne-dispatch.yml"
-! poll_dispatch_guard "$TMP_POLL_GUARD/ohne-dispatch.yml"
-assert_true "$?" "#284 F2: entferntes workflow_dispatch macht den Dispatch-Guard rot (Mutationsbeleg)"
-poll_permission_guard "$TMP_POLL_GUARD/ohne-dispatch.yml" 'contents: write'
-assert_true "$?" "#284 F2: Positivkontrolle ohne-dispatch.yml – permissions-Block bleibt unberührt"
-
-# AK3-Mutanten: der WHY-Kommentar am Runtime-Step bleibt in beiden Kopien stehen und nennt
-# „contents: write + issues: write" – ein dateiweiter grep wäre hier grün geblieben.
-awk '!/^  (contents|issues): write$/' "$POLL_YML" > "$TMP_POLL_GUARD/ohne-permissions.yml"
-! poll_permission_guard "$TMP_POLL_GUARD/ohne-permissions.yml" 'contents: write'
-assert_true "$?" "#284 AK3: gelöschter permissions-Block macht den Guard rot (Mutationsbeleg)"
-! poll_permission_guard "$TMP_POLL_GUARD/ohne-permissions.yml" 'issues: write'
-assert_true "$?" "#284 AK3: gelöschtes issues: write macht den Guard rot (Mutationsbeleg)"
-poll_dispatch_guard "$TMP_POLL_GUARD/ohne-permissions.yml"
-assert_true "$?" "#284 AK3: Positivkontrolle ohne-permissions.yml – workflow_dispatch bleibt unberührt"
-
-awk '{ sub(/^  contents: write$/, "  contents: read"); print }' \
-  "$POLL_YML" > "$TMP_POLL_GUARD/contents-read.yml"
-! poll_permission_guard "$TMP_POLL_GUARD/contents-read.yml" 'contents: write'
-assert_true "$?" "#284 AK3: auf contents: read abgeschwächte permission macht den Guard rot (Mutationsbeleg)"
-poll_permission_guard "$TMP_POLL_GUARD/contents-read.yml" 'issues: write'
-assert_true "$?" "#284 AK3: Positivkontrolle contents-read.yml – issues: write bleibt unberührt"
-
-! poll_permission_guard "$TMP_POLL_GUARD/gibt-es-nicht.yml" 'contents: write'
-assert_true "$?" "#284 AK6: nicht lesbare Datei lässt auch den permissions-Guard fehlschlagen (fail-closed)"
-
-rm -rf "$TMP_POLL_GUARD"
-
-# Verhalten: Guard-Pfade gegen gemocktes gh (kein echtes GitHub nötig).
-# Output erst in Variable fangen (grep -q + pipefail → sonst SIGPIPE-Falschrot).
-# Mock-Disambiguierung: 'factory::run"' (mit schließendem Quote) trifft NUR die
-# run-queue-Suche, nicht 'factory::running"'. Die updated:<-Suche ist der Stale-Reaper.
-TMP_POLL="$(mktemp -d)"; mkdir -p "$TMP_POLL/scripts" "$TMP_POLL/bin"
-cp "$SCRIPTS_DIR/factory-poll.sh" "$TMP_POLL/scripts/"
-cat > "$TMP_POLL/bin/gh" <<'GHEOF'
-#!/bin/sh
-case "$*" in
-  *"updated:<"*) echo "${FAKE_STALE:-[]}" ;;
-  *"factory::done"*) echo "${FAKE_DONE:-[]}" ;;
-  *"factory::interrupted"*) echo "${FAKE_INTR:-[]}" ;;
-  *"factory::running"*) echo "${FAKE_RUNNING:-[]}" ;;
-  *"factory::run"*) echo "${FAKE_RUNQ:-[]}" ;;
-  *) echo "[]" ;;
-esac
-GHEOF
-chmod +x "$TMP_POLL/bin/gh"
-poll() { PATH="$TMP_POLL/bin:$PATH" FACTORY_DIR="$TMP_POLL" FACTORY_REPO=test/repo \
-  FACTORY_MAX_RUNS_PER_DAY="${MAXR:-5}" bash "$TMP_POLL/scripts/factory-poll.sh" --dry-run 2>&1; }
-
-out=$(FAKE_RUNNING='[{"number":7}]' poll); grep_in "$out" -q 'Concurrency=1'
-assert_true "$?" "Guard: laufender Lauf blockiert (Concurrency=1)"
-# K-1: interrupted zählt gegen die Tageskappe (done=1 + interrupted=1 = Kappe 2)
-out=$(MAXR=2 FAKE_DONE='[1]' FAKE_INTR='[9]' poll); grep_in "$out" -q 'Tageskappe erreicht (2/2'
-assert_true "$?" "K-1: interrupted zählt gegen die Tageskappe"
-out=$(poll); grep_in "$out" -q 'nichts zu tun'
-assert_true "$?" "Guard: keine factory::run-Issues → nichts zu tun"
-out=$(FAKE_RUNQ='[{"number":42}]' poll); grep_in "$out" -q 'Issue #42'
-assert_true "$?" "wählt ältestes factory::run-Issue (#42)"
-# W-3: nicht ermittelbarer Zustand (API-Fehler) → LAUT (exit 3), nicht stiller Leerlauf
-out=$(FAKE_RUNNING='APIERROR' poll); rc=$?
-assert_exit 3 "$rc" "W-3: API-Fehler → exit 3 (laut, roter Job)"
-grep_in "$out" -q 'BLOCKED (fail-closed)'
-assert_true "$?" "W-3: API-Fehler meldet BLOCKED statt still durchzuwinken"
-# W-1: verwaister running-Lauf wird vom Stale-Reaper zurückgesetzt
-out=$(FAKE_STALE='[{"number":5}]' poll); grep_in "$out" -q 'verwaisten running-Lauf #5'
-assert_true "$?" "W-1: Stale-Reaper setzt verwaisten running-Lauf zurück"
-rm -rf "$TMP_POLL"
-
-# W-2: Fehlerpfad unterscheidet Interrupt (Sentinel da) von echtem Fehler (kein Sentinel).
-# Non-dry-run mit gefälschtem run-pipeline (exit 1) + gh, das Mutationen mitloggt.
-TMP_W2="$(mktemp -d)"; mkdir -p "$TMP_W2/scripts" "$TMP_W2/tasks" "$TMP_W2/bin"
-cp "$SCRIPTS_DIR/factory-poll.sh" "$TMP_W2/scripts/"
-printf '#!/bin/sh\nexit 1\n' > "$TMP_W2/scripts/run-pipeline.sh"; chmod +x "$TMP_W2/scripts/run-pipeline.sh"
-# Task-Datei existiert → ensure_task_file ist hier no-op (W-2 testet die Fehler-Etikettierung).
-printf '# Task 50: demo\n' > "$TMP_W2/tasks/task-50-demo.md"
-cat > "$TMP_W2/bin/gh" <<'GHEOF'
-#!/bin/sh
-case "$*" in
-  *"issue edit"*) echo "$*" >> "$GH_LOG"; echo '{}' ;;                 # Mutation → mitloggen
-  *"issue view"*) echo '{"labels":[{"name":"factory::running"}]}' ;;   # Flip-Verify-GET
-  *'factory::run"'*) echo '[{"number":50}]' ;;                          # run-queue (nur run", nicht running")
-  *) echo "[]" ;;
-esac
-GHEOF
-chmod +x "$TMP_W2/bin/gh"
-w2() { PATH="$TMP_W2/bin:$PATH" FACTORY_DIR="$TMP_W2" FACTORY_REPO=test/repo GH_LOG="$TMP_W2/mut.log" \
-  bash "$TMP_W2/scripts/factory-poll.sh" >/dev/null 2>&1; }
-
-# Kein Sentinel → echter Fehler → factory::failed
-: > "$TMP_W2/mut.log"; w2
-grep -q -- '--add-label factory::failed' "$TMP_W2/mut.log"
-assert_true "$?" "W-2: Pipeline-Fehler ohne Sentinel → factory::failed"
-# Sentinel da → Interrupt → factory::interrupted (nicht failed)
-: > "$TMP_W2/mut.log"; echo "# INTERRUPT" > "$TMP_W2/tasks/INTERRUPT-50.md"; w2
-grep -q -- '--add-label factory::interrupted' "$TMP_W2/mut.log"
-assert_true "$?" "W-2: Pipeline-Stopp mit Sentinel → factory::interrupted"
-grep -q -- '--add-label factory::failed' "$TMP_W2/mut.log"
-assert_true "$([ $? -ne 0 ]; echo $?)" "W-2: Interrupt wird NICHT als failed fehletikettiert"
-rm -rf "$TMP_W2"
-
-# A (ADR-013, umgekehrte Richtung): factory-poll materialisiert die Task-Datei aus dem
-# Issue, wenn sie fehlt – sonst bräche run-pipeline im Async-Pfad ab.
-TMP_MAT="$(mktemp -d)"; mkdir -p "$TMP_MAT/scripts" "$TMP_MAT/tasks" "$TMP_MAT/bin"
-cp "$SCRIPTS_DIR/factory-poll.sh" "$TMP_MAT/scripts/"
-printf '#!/bin/sh\nexit 0\n' > "$TMP_MAT/scripts/run-pipeline.sh"; chmod +x "$TMP_MAT/scripts/run-pipeline.sh"
-git -C "$TMP_MAT" init -q
-git -C "$TMP_MAT" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
-cat > "$TMP_MAT/bin/gh" <<'GHEOF'
-#!/bin/sh
-case "$*" in
-  *"issue edit"*) echo '{}' ;;
-  *"issue view"*"title,body"*) echo '{"title":"Neues Feature","body":"Body-Text"}' ;;
-  *"issue view"*) echo '{"labels":[{"name":"factory::running"}]}' ;;
-  *'factory::run"'*) echo '[{"number":60}]' ;;
-  *) echo "[]" ;;
-esac
-GHEOF
-chmod +x "$TMP_MAT/bin/gh"
-PATH="$TMP_MAT/bin:$PATH" FACTORY_DIR="$TMP_MAT" FACTORY_REPO=test/repo \
-  bash "$TMP_MAT/scripts/factory-poll.sh" >/dev/null 2>&1
-matfile=$(find "$TMP_MAT/tasks" -name 'task-60-*.md' | head -1)
-assert_true "$([[ -n "$matfile" ]]; echo $?)" "A: factory-poll materialisiert Task-Datei aus Issue #60 (Issue→Task)"
-grep -q 'Neues Feature' "$matfile" 2>/dev/null
-assert_true "$?" "A: materialisierte Task-Datei übernimmt den Issue-Titel"
-rm -rf "$TMP_MAT"
-
 # ─── Issue-Sync: jeder Task hat ein GitHub-Issue-Pendant (nothra/tch-gastro-services#4, ADR-013) ───────
 echo ""
 echo "Issue-Sync (#4, ADR-013):"
@@ -904,15 +647,19 @@ assert_true "$?" "Seam: Body mit Leerzeichen/Quotes bleibt EIN --body-Argument"
 assert_true "$(! grep -qxF -- '[Titel]' "$BRLOG"; echo $?)" \
   "Seam: kein wortgesplittetes Titel-Fragment ([Titel] allein) im Arg-Log"
 
-# 13. Security-Guard (Review nothra/tch-gastro-services#82 H-1): reservierter 'factory::'-Präfix wird als Art- UND
-# Aspekt-Label verworfen (nur die Pipeline setzt diese; verhindert Selbst-Trigger).
+# 13. Kein reservierter Label-Präfix mehr (Factory-ADR-068 E-A2, Issue #109 AK109.3): ein Label mit dem früheren
+# Steuer-Präfix der Async-Pipeline ist ein Label wie jedes andere – Art und Aspekt gehen unverändert an gh, keine
+# „reserviert“-Meldung. Der Präfix entsteht zur Laufzeit, damit die Grep-Regel aus AK109.1 hier nicht trifft.
+ctl_label_109="factory"; ctl_label_109+="::run"
 LOG="$TMP_SEAM/c13.log"; : > "$LOG"; ERR="$TMP_SEAM/c13.err"
-out=$(FACTORY_REPO="test/repo" GH_LOG="$LOG" seam "T" "B" "factory::run" "security,factory::running" 2>"$ERR"); rc=$?
-assert_exit 0 "$rc" "Seam: factory::-Labels → Issue trotzdem angelegt (exit 0)"
-assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam: factory::-Guard → stdout bleibt reine Nummer"
-assert_true "$(! grep -q -- 'factory::' "$LOG"; echo $?)" "Seam: KEIN factory::-Label wird an gh übergeben (Art + Aspekt verworfen)"
-grep -q -- '--label security' "$LOG"; assert_true "$?" "Seam: legitimes Aspekt-Label (security) bleibt trotz factory::-Nachbar erhalten"
-grep -q 'reserviert' "$ERR"; assert_true "$?" "Seam: factory::-Guard warnt auf stderr (reserviert)"
+out=$(FACTORY_REPO="test/repo" GH_LOG="$LOG" seam "T" "B" "$ctl_label_109" "security,${ctl_label_109}ning" 2>"$ERR"); rc=$?
+assert_exit 0 "$rc" "Seam #109 AK109.3: früheres Steuer-Label → Issue angelegt (exit 0)"
+assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam #109 AK109.3: stdout bleibt reine Nummer"
+grep -qF -- "--label $ctl_label_109 " "$LOG"
+assert_true "$?" "Seam #109 AK109.3: früheres Steuer-Präfix als Art-Label geht an gh (kein Verwerfen)"
+grep -qF -- "--label ${ctl_label_109}ning" "$LOG"
+assert_true "$?" "Seam #109 AK109.3: früheres Steuer-Präfix als Aspekt-Label geht an gh (kein Verwerfen)"
+assert_true "$(! grep -q 'reserviert' "$ERR"; echo $?)" "Seam #109 AK109.3: keine „reserviert“-Meldung auf stderr"
 
 rm -rf "$TMP_SEAM"
 
@@ -1854,14 +1601,15 @@ echo "start-work.sh (Worktree-Isolation, #74):"
 SW="$CHECKS_DIR/../start-work.sh"   # scripts/start-work.sh
 TMP_SW="$(mktemp -d)"
 
-# gh-Stub auf PATH: ID-Modus-Issue-Check bestätigen, ohne Netzwerk/echtes Repo
-# (etabliertes Muster aus den factory-poll-Tests). Determinismus in jeder Umgebung.
+# gh-Stub auf PATH: ID-Modus-Issue-Check bestätigen, ohne Netzwerk/echtes Repo.
+# Determinismus in jeder Umgebung.
 mkdir -p "$TMP_SW/bin"
 cat > "$TMP_SW/bin/gh" << 'GHSTUB'
 #!/usr/bin/env bash
 # issue create: Argumente (v. a. --label) protokollieren + Fake-URL liefern, damit
 # die Task-ID extrahierbar ist. ID-Modus ruft "issue create" nie auf → bestehende
-# Worktree-Isolationstests bleiben unberührt.
+# Worktree-Isolationstests bleiben unberührt. GH_ALL_LOG protokolliert jeden Aufruf (Factory-Issue #124: „kein gh-Aufruf").
+[ -n "${GH_ALL_LOG:-}" ] && printf '%s\n' "$*" >> "$GH_ALL_LOG"
 case "$1 $2" in
   "issue create")
     [ -n "${GH_LOG:-}" ] && printf '%s\n' "$*" >> "$GH_LOG"
@@ -1983,6 +1731,84 @@ asp_err=$( cd "$REPO_SW" && PATH="$TMP_SW/bin:$PATH" FACTORY_DIR="$REPO_SW" FACT
 assert_exit 1 "$asp_rc" "#82: start-work --labels ohne Wert → exit 1 (kein wortloser set-e-Abbruch)"
 grep_in "$asp_err" -q -- '--labels erwartet einen Wert'
 assert_true "$?" "#82: start-work --labels ohne Wert nennt die usage()-Ursache"
+
+# ─── Factory-Issue #124: start-work.sh lehnt Aspekt-Labels außerhalb labels.aspects ∪ labels.aspects_extra ab ─────────
+# Factory-ADR-063 Nachtrag 2026-12-13 (E73). Eigene Config der Fixture (uncommittet, am Blockende zurückgesetzt):
+# aspects aus den Defaults (security, tech-debt, test) plus ein projekteigenes Label.
+echo ""
+echo "Factory-Issue #124: start-work.sh prüft Aspekt-Labels gegen die Config:"
+printf 'labels:\n  aspects_extra: [build-pipeline]\n' > "$REPO_SW/factory.config.yml"
+
+# sw_labels_124 <skript> <wt-basis> <extra-env (VAR=val oder "")> <arg…> – start-work gegen REPO_SW;
+# gh-Aufrufe landen in $TMP_SW/gh-all-124.log (vorher geleert), Ausgabe auf stdout, rc als Rückgabe.
+sw_labels_124() {
+  local script="$1" base="$2" extra="$3"; shift 3
+  : > "$TMP_SW/gh-all-124.log"
+  ( cd "$REPO_SW" && env $extra GH_ALL_LOG="$TMP_SW/gh-all-124.log" PATH="$TMP_SW/bin:$PATH" \
+      FACTORY_DIR="$REPO_SW" FACTORY_REPO="acme/demo" \
+      FACTORY_WORKTREE_BASE="$base" FACTORY_WT_SKIP_INSTALL=1 \
+      bash "$script" "$@" ) 2>&1
+}
+
+# AK124.4: erlaubte Labels (generisch + aspects_extra) passieren, die Labels gehen unverändert an den Seam.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-ok" "" ggg feature --labels security,build-pipeline)"; rc_124=$?
+assert_exit 0 "$rc_124" "Factory-Issue #124 AK124.4: --labels security,build-pipeline (aspects + aspects_extra) → exit 0"
+{ grep -qF -- '--label security' "$TMP_SW/gh-all-124.log" && grep -qF -- '--label build-pipeline' "$TMP_SW/gh-all-124.log"; }
+assert_true "$?" "Factory-Issue #124 AK124.4: die erlaubten Labels gehen unverändert an den Seam"
+
+# FS124.1: leere CSV-Felder (doppeltes, führendes, abschließendes Komma) sind kein unbekanntes Label.
+sw_labels_124 "$SW" "$TMP_SW/wt-124-csv" "" hhh feature --labels ,security,,test, >/dev/null
+assert_exit 0 "$?" "Factory-Issue #124 FS124.1: leere CSV-Felder werden übersprungen (exit 0)"
+
+# AK124.5: unbekanntes Label in drei Spielarten → Abbruch vor jeder Aktion (kein gh, kein Branch, kein Worktree).
+# assert_rejected_124 <bezeichnung> <desc> <extra-env> <arg…> – prüft Exit, Meldung und Unberührtheit
+# (<desc> = Kurzbeschreibung des Laufs; Branch und Worktree-Basis tragen sie).
+assert_rejected_124() {
+  local what="$1" desc="$2" extra="$3" base="$TMP_SW/wt-124-rej-$2" out rc; shift 3
+  out="$(sw_labels_124 "$SW" "$base" "$extra" "$@")"; rc=$?
+  assert_true "$([ "$rc" -ne 0 ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): Exit ≠ 0"
+  assert_contains_286 "$out" "factory-pipeline" "Factory-Issue #124 AK124.5 ($what): Meldung nennt das unbekannte Label"
+  assert_contains_286 "$out" "build-pipeline" "Factory-Issue #124 AK124.5 ($what): Meldung nennt die erlaubte Menge (aspects_extra)"
+  assert_contains_286 "$out" "tech-debt" "Factory-Issue #124 AK124.5 ($what): Meldung nennt die erlaubte Menge (aspects)"
+  assert_true "$([ ! -s "$TMP_SW/gh-all-124.log" ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): kein gh-Aufruf"
+  assert_true "$([ ! -e "$base" ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): kein Worktree angelegt"
+  assert_true "$([ -z "$(git -C "$REPO_SW" branch --list "*-$desc")" ]; echo $?)" \
+    "Factory-Issue #124 AK124.5 ($what): kein Branch angelegt"
+}
+assert_rejected_124 "--labels" "iii" "" iii feature --labels factory-pipeline
+assert_rejected_124 "FACTORY_ASPECT_LABELS" "jjj" "FACTORY_ASPECT_LABELS=factory-pipeline" jjj feature
+assert_rejected_124 "--labels=" "kkk" "" kkk feature --labels=security,factory-pipeline
+# FS124.3: auch im ID-Modus (bestehendes Issue), wo das Label gar nicht gesetzt würde.
+assert_rejected_124 "ID-Modus" "lll" "" 124 lll --labels factory-pipeline
+
+# FS124.4: keine Case-Normalisierung – 'Security' ist unbekannt.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-case" "" mmm feature --labels Security)"; rc_124=$?
+assert_true "$([ "$rc_124" -ne 0 ]; echo $?)" "Factory-Issue #124 FS124.4: 'Security' (Großschreibung) wird abgelehnt"
+assert_contains_286 "$out_124" "Security" "Factory-Issue #124 FS124.4: Meldung nennt das abgelehnte Label wörtlich"
+
+# AK124.5 Mutationsbeleg (Lesson Factory-Task #23): Mutante ohne den Prüfaufruf lässt das Label durch.
+SW_CHECK_LINE_124='[ -z "$ASPECT_LABELS" ] || validate_aspect_labels "$ASPECT_LABELS"'
+mkdir -p "$TMP_SW/mut124/scripts/lib"
+cp "$CHECKS_DIR/../lib/"*.sh "$TMP_SW/mut124/scripts/lib/"
+SW_MUT_124="$TMP_SW/mut124/scripts/start-work.sh"
+awk -v g="$SW_CHECK_LINE_124" '$0 == g { print ":"; next } { print }' "$SW" > "$SW_MUT_124"
+assert_true "$([ "$(grep -cxF -- "$SW_CHECK_LINE_124" "$SW")" -eq 1 ] && ! grep -qxF -- "$SW_CHECK_LINE_124" "$SW_MUT_124"; echo $?)" \
+  "Factory-Issue #124 AK124.5 (Mutation): der Prüfaufruf steht genau einmal im Skript und fehlt in der Mutante"
+sw_labels_124 "$SW_MUT_124" "$TMP_SW/wt-124-mut" "" nnn feature --labels factory-pipeline >/dev/null
+assert_exit 0 "$?" "Factory-Issue #124 AK124.5 (Mutation): die Mutante lässt factory-pipeline durch (der Test oben wäre rot)"
+
+# FS124.2: Label-Menge nicht lesbar (kaputte Config) → fail-closed mit klarer Meldung.
+printf 'labels: [kaputt\n' > "$REPO_SW/factory.config.yml"
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-broken" "" ooo feature --labels security)"; rc_124=$?
+assert_true "$([ "$rc_124" -ne 0 ]; echo $?)" "Factory-Issue #124 FS124.2: Config unlesbar + Label angegeben → Exit ≠ 0 (fail-closed)"
+assert_contains_286 "$out_124" "nicht lesbar" "Factory-Issue #124 FS124.2: Meldung sagt, dass die Label-Menge nicht lesbar ist"
+assert_true "$([ ! -s "$TMP_SW/gh-all-124.log" ]; echo $?)" "Factory-Issue #124 FS124.2: kein gh-Aufruf"
+# AK124.6 / FS124.2: ohne Aspekt-Labels greift die Prüfung nicht ein – auch nicht bei unlesbarer Config.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-none" "" ppp feature)"; rc_124=$?
+assert_exit 0 "$rc_124" "Factory-Issue #124 AK124.6: ohne Aspekt-Labels läuft start-work wie bisher (exit 0)"
+assert_true "$(! grep_in "$out_124" -q 'Aspekt-Label'; echo $?)" \
+  "Factory-Issue #124 AK124.6: ohne Aspekt-Labels keine Meldung der Label-Prüfung"
+git -C "$REPO_SW" checkout -q -- factory.config.yml
 
 # ─── Worktree-Dateispiegelung über start_work.copy_files (#47, Ursprung nothra/tch-gastro-services#236) ─────────
 # Gitignorete lokale Dateien wandern beim 'worktree add' nicht mit; start-work.sh spiegelt die in
@@ -4283,10 +4109,8 @@ fi
 # strukturell heraus, weil die Referenz dort nicht in Kommando-Position steht – das ist
 # robuster als ein gepflegter Ausschluss-Katalog, der beim nächsten `sed`-Aufruf veraltet.
 #
-# Reichweite: nur DIREKTE Aufrufe aus dieser Datei. Der transitive Weg (`factory-poll.sh`
-# startet `run-pipeline.sh`) ist derzeit kein Leck – die realen `factory-poll.sh`-Aufrufe der
-# Suite laufen gegen einen `run-pipeline.sh`-Stub, und `factory-poll.sh` liest `PR_SHEPHERD`/
-# `FACTORY_STAGE` selbst nicht. Ändert sich eines von beidem, braucht es einen zweiten Guard.
+# Reichweite: nur DIREKTE Aufrufe aus dieser Datei. Startet künftig ein anderes Skript der Suite
+# `run-pipeline.sh` transitiv, braucht es einen zweiten Guard.
 echo ""
 echo "#264 Drift-Guard: reale run-pipeline.sh-Aufrufe in run-tests.sh sind env-isoliert:"
 
@@ -5013,18 +4837,18 @@ INSTALL_YQ="$FACTORY_ROOT/scripts/install-yq.sh"
 [ -r "$INSTALL_YQ" ]
 assert_true "$?" "#258: scripts/install-yq.sh vorhanden (Vorbedingung der folgenden Checks)"
 
-# Lesbarkeit der Workflow-Dateien als eigene Vorbedingung: der AK1-Guard unten ist ein
-# negierter grep über drei Dateien – fehlt eine (Umbenennung), liefert grep Exit 2 und das
+# Lesbarkeit der Workflow-Datei als eigene Vorbedingung: der AK1-Guard unten ist ein
+# negierter grep über zwei Dateien – fehlt eine (Umbenennung), liefert grep Exit 2 und das
 # '!' macht daraus ein stilles PASS. Fail-closed heißt hier: Lesbarkeit vorher zusichern
 # (Lesson nothra/tch-gastro-services#214 "Fail-closed bei unlesbarer Quelle").
-[ -r "$CI_FILE" ] && [ -r "$POLL_YML" ]
-assert_true "$?" "#258: factory-ci.yml und factory-poll.yml sind lesbar (Vorbedingung des AK1-Guards)"
+[ -r "$CI_FILE" ]
+assert_true "$?" "#258: factory-ci.yml ist lesbar (Vorbedingung des AK1-Guards)"
 
-# AK1: kein `releases/latest/download/...`-URL mehr – weder in den Workflows noch im Seam.
+# AK1: kein `releases/latest/download/...`-URL mehr – weder im Workflow noch im Seam.
 # Angeankert an der URL-Form, nicht an jeder Erwähnung von "releases/latest": der
 # Skript-Header erklärt genau diese alte Form als WHY-Kommentar (Lesson nothra/tch-gastro-services#114).
-! grep -q 'releases/latest/download' "$CI_FILE" "$POLL_YML" "$INSTALL_YQ"
-assert_true "$?" "#258 AK1: keine releases/latest/download-URL mehr in factory-ci.yml / factory-poll.yml / install-yq.sh"
+! grep -q 'releases/latest/download' "$CI_FILE" "$INSTALL_YQ"
+assert_true "$?" "#258 AK1: keine releases/latest/download-URL mehr in factory-ci.yml / install-yq.sh"
 
 grep -qE '^YQ_VERSION="v[0-9]+\.[0-9]+\.[0-9]+"$' "$INSTALL_YQ"
 assert_true "$?" "#258 AK1: install-yq.sh pinnt eine konkrete yq-Version (YQ_VERSION=\"vX.Y.Z\")"
@@ -5061,7 +4885,7 @@ assert_true "$?" "#258 AK7: der Produktionsaufruf von verify_sha256 übergibt \$
 grep -qF 'releases/download/$YQ_VERSION' "$INSTALL_YQ"
 assert_true "$?" "#258 AK1: die Download-URL wird aus \$YQ_VERSION gebildet (kein zweites, hartkodiertes Tag)"
 
-# AK4: alle drei betroffenen Jobs rufen denselben Seam auf – und keiner hat noch einen
+# AK4: alle betroffenen Jobs rufen denselben Seam auf – und keiner hat noch einen
 # eigenen wget+chmod-Block. Job-Block isoliert extrahieren (ci_job_block, Lesson nothra/tch-gastro-services#255).
 #
 # Der Negativ-Anker prüft auf 'wget|curl' im Block, NICHT auf die alte Zwei-Zeilen-Form
@@ -5072,7 +4896,7 @@ assert_true "$?" "#258 AK1: die Download-URL wird aus \$YQ_VERSION gebildet (kei
 # aufruft, enthält weder 'wget' noch 'curl' im eigenen Block – ein wiedereingefügter
 # Download+chmod-Block, gleich welcher chmod-Schreibweise, enthält mindestens eines von
 # beiden (Review-Runde-3-Finding, Mutationsbeleg in der Task-Datei).
-for yq_job_spec in "config-validation|$CI_FILE" "factory-self-test|$CI_FILE" "factory-poll|$POLL_YML"; do
+for yq_job_spec in "config-validation|$CI_FILE" "factory-self-test|$CI_FILE"; do
   IFS='|' read -r yq_job yq_job_file <<< "$yq_job_spec"
   yq_job_block="$(ci_job_block "$yq_job" "$yq_job_file")"
   assert_true "$([[ -n "$yq_job_block" ]]; echo $?)" "#258 AK4: Job-Block '$yq_job' ist extrahierbar"
@@ -5084,20 +4908,20 @@ for yq_job_spec in "config-validation|$CI_FILE" "factory-self-test|$CI_FILE" "fa
   assert_true "$?" "#258 AK4: Job '$yq_job' hat keinen eigenen wget/curl-Download-Block mehr"
 done
 
-# Repo-weiter Präsenz-Guard zusätzlich zur Job-Schleife oben: die Schleife kennt nur die drei
-# heute betroffenen Jobs – ein künftiger vierter Job mit einem wiedereingefügten
+# Repo-weiter Präsenz-Guard zusätzlich zur Job-Schleife oben: die Schleife kennt nur die
+# heute betroffenen Jobs – ein künftiger weiterer Job mit einem wiedereingefügten
 # Download+chmod-Block (auch mit gepinnter URL, CLAUDE.md §Guardrails) fiele ihr nicht auf.
 # Repo-weit trägt genau EINE Stelle die Download-URL: scripts/install-yq.sh selbst (verifiziert
 # per grep). Taucht dieselbe URL-Form in .github/ auf, hat ein Workflow-Job sie inline kopiert.
 ! grep -rq 'mikefarah/yq/releases' "$FACTORY_ROOT/.github/"
 assert_true "$?" "#258 AK4: keine .github/-Workflow-Datei enthält die yq-Download-URL inline (Seam-Aufruf statt Kopie)"
 
-# Beide umgebauten Workflow-Dateien müssen valides YAML bleiben (nur wo yq da ist, ADR-009).
+# Die umgebaute Workflow-Datei muss valides YAML bleiben (nur wo yq da ist, ADR-009).
 if [ "$HAS_YQ" = 1 ]; then
-  yq '.' "$CI_FILE" >/dev/null 2>&1 && yq '.' "$POLL_YML" >/dev/null 2>&1
-  assert_true "$?" "#258: factory-ci.yml und factory-poll.yml bleiben valides YAML (yq-Parse)"
+  yq '.' "$CI_FILE" >/dev/null 2>&1
+  assert_true "$?" "#258: factory-ci.yml bleibt valides YAML (yq-Parse)"
 else
-  skip_yq "#258: factory-ci.yml / factory-poll.yml bleiben valides YAML"
+  skip_yq "#258: factory-ci.yml bleibt valides YAML"
 fi
 
 # AK3 (Reihenfolge im Download-Pfad): das Ausführbar-Bit darf erst NACH der Verifikation
@@ -6857,12 +6681,6 @@ STUB_314C
   assert_contains_286 "$dryrun_out_314" "[DRY-RUN] Prozess-Metriken übersprungen" "#314 AK11: --dry-run weist die übersprungene Messung aus"
   assert_absent "$dryrun_out_314" "Prozess-Metriken erhoben" "#314 AK11: --dry-run misst/veröffentlicht nicht wirklich"
   rm -rf "$TMP_314D"
-
-  # ── AK15: factory-poll.yml gewährt die zwei zusätzlichen Read-Scopes für die API-Kennzahlen.
-  poll_permission_guard "$POLL_YML" 'pull-requests: read'
-  assert_true "$?" "#314 AK15: factory-poll.yml gewährt pull-requests: read (Lead-Time)"
-  poll_permission_guard "$POLL_YML" 'actions: read'
-  assert_true "$?" "#314 AK15: factory-poll.yml gewährt actions: read (CI-Quote)"
 else
   skip_yq "#314 E2E: Prozess-Metriken-Trap in run-pipeline.sh"
 fi
@@ -6887,12 +6705,27 @@ assert_contains_286 "$daily_metrics_flat_314" 'metrics.sh --publish' \
 operating_flat_314=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_314" 'Läuft automatisch (ADR-045' \
   "#314 AK12: OPERATING.md §5.2 beschreibt die Messung als automatischen Pipeline-Bestandteil"
-assert_contains_286 "$operating_flat_314" 'pull-requests: read' \
-  "#314 AK12: OPERATING.md nennt den erweiterten factory-poll.yml-Scope (AK15)"
+assert_contains_286 "$operating_flat_314" 'nur noch aus lokalen Pipeline-Läufen' \
+  "Factory-Issue #109 AK109.6: OPERATING.md §5.2 sagt, dass die Messung nur noch aus lokalen Pipeline-Läufen entsteht"
 
-# ─── nothra/tch-gastro-services#315: Aspekt-Label factory-pipeline ─────────────────────────────────────
-# Entfällt im Factory-Repo: das Label trennt in adoptierenden Projekten „Werkzeug vs. Produkt"; im
-# Factory-Repo ist alles Factory-Arbeit (labels.aspects_extra ist leer, siehe PROJECT-CONTEXT.md).
+# ─── Factory-Issue #124: kein ausgelieferter Anweisungstext bietet factory-pipeline als Aspekt-Label an ────────────────
+# factory-pipeline war ein Projekt-Label des Ursprungs-Repos (nothra/tch-gastro-services#315, dort seit T3 durch
+# build-pipeline in labels.aspects_extra ersetzt). Generisch sind nur labels.aspects; projekteigene Aspekte stehen
+# in labels.aspects_extra, Factory-Funde gehen über create_factory_issue (Fund-Ablage), nicht über ein Label.
+echo ""
+echo "Factory-Issue #124: Skill-Texte ohne factory-pipeline:"
+fp_hits_124="$(cd "$FACTORY_ROOT" && grep -l 'factory-pipeline' .claude/commands/*.md docs/factory/OPERATING.md \
+  docs/factory/guidelines/*.md docs/factory/agents/*.md 2>/dev/null)"
+assert_true "$([ -z "$fp_hits_124" ]; echo $?)" \
+  "Factory-Issue #124 AK124.1: kein ausgelieferter Anweisungstext nennt factory-pipeline${fp_hits_124:+ (Treffer: $(echo $fp_hits_124))}"
+for f_124 in .claude/commands/review.md .claude/commands/codify.md docs/factory/OPERATING.md; do
+  flat_124="$(flat_286 "$FACTORY_ROOT/$f_124")"
+  assert_contains_286 "$flat_124" '`security`' "Factory-Issue #124 AK124.2: $f_124 nennt den generischen Aspekt security"
+  assert_contains_286 "$flat_124" '`labels.aspects_extra`' "Factory-Issue #124 AK124.2: $f_124 verweist auf labels.aspects_extra"
+done
+sr_flat_124="$(flat_286 "$FACTORY_ROOT/.claude/commands/security-review.md")"
+assert_contains_286 "$sr_flat_124" 'Factory-Harness trifft, geht über `create_factory_issue`' \
+  "Factory-Issue #124 AK124.3: security-review.md leitet Harness-Funde über create_factory_issue (Fund-Ablage) statt über ein Label"
 
 # ─── nothra/tch-gastro-services#319: Deckel für den @import-Dauerkontext (ADR-047 §4) ──────────────────
 echo ""
@@ -8652,7 +8485,7 @@ assert_exit 0 "$adr_links_rc_426" "#426 AK-B3: im ganzen Repo zeigt kein ADR-Lin
 [ "$adr_links_rc_426" -eq 0 ] || echo "$out_426" | grep '^✗' | head -20 | sed 's/^/      /'
 
 # AK-B1/B2: Zuordnung der ADR-Dateien (Anhang 1 der Spec, final in ADR-063 Nachtrag Q3)
-FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067"
+FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067 068"
 adr_nums_426() { # $1 = Verzeichnis → Nummern der ADR-Dateien, eindeutig sortiert
   local f; for f in "$1"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && basename "$f" | cut -c1-3; done | sort -u
 }
@@ -9096,7 +8929,7 @@ for chk_431 in issue-sync factory-self-test pr-closes-issue config-validation; d
 done
 
 miss_431=""
-for wfp_431 in "$FCI_431" "$FACTORY_ROOT/.github/workflows/factory-poll.yml" "$FACTORY_ROOT/.github/workflows/factory-update.yml"; do
+for wfp_431 in "$FCI_431" "$FACTORY_ROOT/.github/workflows/factory-update.yml"; do
   for sp_431 in $(grep -oE 'scripts/[A-Za-z0-9_./-]+\.sh' "$wfp_431" | sort -u); do
     [[ -f "$FACTORY_ROOT/$sp_431" ]] || miss_431="$miss_431 $(basename "$wfp_431"):$sp_431"
   done
@@ -9537,10 +9370,11 @@ assert_true "$([ -z "$(project_reads_28 "$(indirect_28 'FACTORY_DIR="$TMP_FX" ba
 assert_contains_286 "$(project_reads_28 "$TMP_28/gibt-es-nicht.sh")" "UNLESBAR:$TMP_28/gibt-es-nicht.sh" "#28 AK6 (fail-closed): unlesbare Quelle → Guard rot statt still grün"
 rm -rf "$TMP_28"
 
-# AK-I3: Verhalten unverändert (Q5) – weder start-work.sh noch der Seam lesen die Label-Listen oder lehnen ab;
-# die fail-open-Verhaltenstests ('Seam: fehlendes Aspekt-Label → Issue trotzdem angelegt') laufen oben unverändert.
-grep -qE 'factory_cfg[[:space:]]+labels|labels\.(kinds|aspects)' "$SW" "$SCRIPTS_DIR/lib/create-issue.sh"
-assert_exit 1 "$?" "#431 AK-I3: start-work.sh und Issue-Seam validieren nicht gegen labels.* (nur die Datenquelle wandert)"
+# AK-I3: Verhalten unverändert (Q5) – der Seam liest die Label-Listen nicht und lehnt nicht ab; die fail-open-
+# Verhaltenstests ('Seam: fehlendes Aspekt-Label → Issue trotzdem angelegt') laufen oben unverändert. start-work.sh
+# prüft seit Factory-Issue #124 hart (Factory-ADR-063 Nachtrag 2026-12-13, E73/E74) – Tests im #124-Block oben.
+grep -qE 'factory_cfg[[:space:]]+labels|labels\.(kinds|aspects)' "$SCRIPTS_DIR/lib/create-issue.sh"
+assert_exit 1 "$?" "#431 AK-I3: der Issue-Seam validiert nicht gegen labels.* (fail-open, ADR-018 §3; start-work.sh prüft seit #124)"
 
 
 # ─── nothra/tch-gastro-services#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt ───
@@ -10320,7 +10154,7 @@ NOLIB_76="$TMP_76/nolib/scripts/checks"; mkdir -p "$NOLIB_76"; cp "$FINAL_76" "$
 out_76="$(final_76 "$NOLIB_76/final-state-check.sh" '' 2>/dev/null)"; rc_76=$?
 assert_exit 2 "$rc_76" "#76: final-state-check.sh ohne Lib → Exit 2 (fail-closed)"
 assert_contains_286 "$out_76" 'nicht ladbar' "#76: final-state-check.sh nennt den Lib-Fehler auf stdout"
-# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Eigener gh-Stub, der den -q-Ausdruck des
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Fixtures = statusCheckRollup. Eigener gh-Stub, der den -q-Ausdruck des
 # Skripts mit jq auf eine JSON-Fixture je Aufruf anwendet (Namensfilter wirkt echt), und ein sleep-Stub, der protokolliert.
 WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
 WSTUB_76="$TMP_76/wait-stub"; mkdir -p "$WSTUB_76"
@@ -10343,26 +10177,30 @@ wait_76() {
   PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=3 FACTORY_CHECK_WAIT_INTERVAL=7 \
     bash "$WAIT_76" task-checkboxes >/dev/null 2>&1
 }
-wait_76 '[{"name":"lint","bucket":"skipping"},{"name":"task-checkboxes","bucket":"pass"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SKIPPED"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
 assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
-wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – fremder Check bestanden, task-checkboxes nur übersprungen → rot (Namensfilter)"
-wait_76 '[{"name":"task-checkboxes","bucket":"skipping"}]' '[{"name":"task-checkboxes","bucket":"pass"}]'
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}' '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
 assert_exit 0 "$?" "#76: pr-check-wait.sh – erst übersprungen (Zeitfenster nach gh pr ready), dann bestanden → grün"
 assert_true "$([ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null)" = 7 ]; echo $?)" "#76: pr-check-wait.sh wartet zwischen zwei Versuchen genau einmal FACTORY_CHECK_WAIT_INTERVAL"
-wait_76 '[]'
+wait_76 '{"statusCheckRollup":[]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
 assert_true "$([ "$(cat "$FAKE_CHECKS_76/calls")" = 3 ] && [ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null | wc -l)" -eq 2 ]; echo $?)" "#76: pr-check-wait.sh fragt FACTORY_CHECK_WAIT_TRIES-mal, ohne Warten nach dem letzten Versuch"
-wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fail"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"FAILURE"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
-wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"CANCELLED"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
 FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
-printf '%s\n' '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]' > "$FAKE_CHECKS_76/last.json"
+printf '%s\n' '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}' > "$FAKE_CHECKS_76/last.json"
 PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=1 bash "$WAIT_76" lint >/dev/null 2>&1
 assert_exit 0 "$?" "#76: pr-check-wait.sh filtert nach dem übergebenen Check-Namen (kein fest verdrahteter Name)"
 PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
 FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
+assert_exit 0 "$?" "#103: pr-check-wait.sh – gleichnamig übersprungen (Draft-Lauf) und bestanden → grün (Rollup statt gh pr checks)"
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"IN_PROGRESS","conclusion":null}]}'
+assert_exit 1 "$?" "#103: pr-check-wait.sh – Lauf noch nicht abgeschlossen → rot nach allen Versuchen"
 rm -rf "$TMP_76"
 
 # ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────

@@ -7,7 +7,7 @@ Spawne einen spezialisierten Security-Agenten mit der Persona aus
 
 - `docs/factory/PROJECT-CONTEXT.md`
 - Git diff: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
-- `tasks/task-$ARGUMENTS.md`
+- `tasks/task-$ARGUMENTS-*.md`
 
 ## Prüfkatalog (OWASP Top 10 + Basics)
 
@@ -83,8 +83,9 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Kategorie, Angriffsfl�
 ```
 
 **Genau ein Art-Label** (`bug` bei aktivem Defekt, sonst `enhancement`) + Aspekt-Label
-`security` – dazu `factory-pipeline`, wenn der Fund den Factory-Harness und nicht die App
-trifft (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels").
+`security` (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"). Ein Fund, der den
+Factory-Harness trifft, geht über `create_factory_issue` ins Factory-Repo, nicht über ein Aspekt-Label
+(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt").
 Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren (ein Factory-Issue qualifiziert:
 `<upstream.repo>#<nr>`).
 
@@ -98,7 +99,6 @@ werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren, und auch dort keine ausführbaren Marker).
-> Der `factory::`-Präfix ist der Pipeline vorbehalten und wird vom Seam verworfen.
 
 ## Stage 3 – Interrupt statt Rückfrage
 
