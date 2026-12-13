@@ -64,26 +64,31 @@ Freigabe des Entwicklers im Chat.
 
 | TCH-Issue | Thema | Entscheidung | Begründung | Ziel (nach Schritt A) |
 |---|---|---|---|---|
-| #131 | `start-work.sh --help` | übertragen | Factory-Skript | dev-factory #… |
-| #177 | generisches Actions-Injection-Gate | übertragen | generisches Gate = Factory-Funktion (E1) | dev-factory #… |
-| #198 | Umsetzungs-Empfehlung am Ende von Phase 1 | übertragen | Pipeline-Prozess | dev-factory #… |
-| #275 | `run_skill()`-Retry `/refactor` | übertragen | Factory-ADR-068 §6 | dev-factory #… |
-| #316 | `pipeline.md` an `run-pipeline.sh` angleichen | übertragen | Factory-Skill | dev-factory #… |
-| #323 | Statusausgabe zwischen Pipeline-Schritten | übertragen | Factory-ADR-068 §6 | dev-factory #… |
-| #328 | @import-Deckel als eigener CI-Check | übertragen | Factory-Gate | dev-factory #… |
-| #336 | Telemetrie-Werte-Whitelist | übertragen | Factory-ADR-068 §6 | dev-factory #… |
-| #342 | Circuit-Breaker vs. Stale-Verdict-Guard | übertragen | Factory-ADR-068 §6 | dev-factory #… |
-| #359 | `tasks/INTERRUPT-*.md` gitignoren | übertragen | Factory-ADR-068 §6 | dev-factory #… |
+| #131 | `start-work.sh --help` | übertragen | Factory-Skript | nothra/dev-factory#113 |
+| #177 | generisches Actions-Injection-Gate | übertragen | generisches Gate = Factory-Funktion (E1) | nothra/dev-factory#114 |
+| #198 | Umsetzungs-Empfehlung am Ende von Phase 1 | übertragen | Pipeline-Prozess | nothra/dev-factory#115 |
+| #275 | `run_skill()`-Retry `/refactor` | übertragen | Factory-ADR-068 §6 | nothra/dev-factory#116 |
+| #316 | `pipeline.md` an `run-pipeline.sh` angleichen | übertragen | Factory-Skill | nothra/dev-factory#117 |
+| #323 | Statusausgabe zwischen Pipeline-Schritten | übertragen | Factory-ADR-068 §6 | nothra/dev-factory#118 |
+| #328 | @import-Deckel als eigener CI-Check | übertragen | Factory-Gate | nothra/dev-factory#119 |
+| #336 | Telemetrie-Werte-Whitelist | übertragen | Factory-ADR-068 §6 | nothra/dev-factory#120 |
+| #342 | Circuit-Breaker vs. Stale-Verdict-Guard | übertragen | Factory-ADR-068 §6 | nothra/dev-factory#121 |
+| #359 | `tasks/INTERRUPT-*.md` gitignoren | übertragen | Factory-ADR-068 §6 | nothra/dev-factory#122 |
 | #288 | factory-poll hinter der Phasengrenze | schließen | factory-poll entfällt (Factory-ADR-068 §2) | – |
 | #290 | claude-CLI im Poll-Workflow pinnen | schließen | factory-poll entfällt (Factory-ADR-068 §2) | – |
-| #321 | doppelte ADR-Nummern | in TCH belassen | App-ADRs 027/032; Factory-ADR 040 → neues dev-factory-Issue (E2) | dev-factory #… (neu) |
+| #321 | doppelte ADR-Nummern | in TCH belassen | App-ADRs 027/032; Factory-ADR 040 → neues dev-factory-Issue (E2) | nothra/dev-factory#123 (neu) |
 | #454 | Actions in TCH-Workflows auf Node 24 | in TCH, `build-pipeline` | TCH-eigene Workflows | – |
 | #357 | DB-Integrationstests in CI | in TCH, `build-pipeline` | TCH-Testdatenbank, Fix im TCH-eigenen `ci.yml` | – |
 | #178 | `refs/factory/*`-Push live verifizieren | in TCH, `build-pipeline` | TCH-Deploy-Gate/Deploy-Freeze (ADR-032) | – |
 | #396 | braces-Override | in TCH, ohne Aspekt-Label | App-Abhängigkeit (Lint), keine Pipeline | – |
 | #424 | Epic Factory-Split | in TCH | Epic dieses Umzugs | – |
 | #429 | T3 (diese Task) | in TCH | Task dieses Umzugs | – |
-| (neu) | `factory-pipeline` aus Skill-/OPERATING-Texten entfernen | dev-factory | E4 | dev-factory #… (neu) |
+| (neu) | `factory-pipeline` aus Skill-/OPERATING-Texten entfernen | dev-factory | E4 | nothra/dev-factory#124 (neu) |
+
+**Schritt A erledigt (2026-12-13, Freigabe des Entwicklers im Chat):** Label `factory-pipeline` in dev-factory
+angelegt (vor den Transfers), Label `build-pipeline` in TCH angelegt. Die zehn Transfers haben alle Labels behalten,
+inklusive `factory-pipeline`, und tragen einen Herkunfts-Kommentar. #288 und #290 sind als „not planned“ mit Kommentar
+geschlossen. #454, #357 und #178 tragen `build-pipeline`. #321 verweist auf nothra/dev-factory#123.
 
 ## Scope
 
