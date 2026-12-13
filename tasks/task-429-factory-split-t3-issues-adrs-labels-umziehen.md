@@ -70,10 +70,19 @@ Rest-Begriffe des alten Templates in README/CONTRIBUTING (RED vor dem Doku-Fix b
 `trap` (EXIT/INT/TERM, vorherige Traps danach wiederhergestellt). **Mutationsbelege:** `$`-Anker aus
 `HISTORICAL_PATHS` entfernt → 3b rot; `-` aus der Präfix-Klasse entfernt → 3c (und 1, 5) rot; nicht existierende
 Indexdatei → Existenz-Assertion rot. Alle zurückgesetzt. **Zusatzfund:** `adr-links-check.sh` meldete die
-Fixture-Zeile `docs/adr/014-app.md` als toten Link (schon im Commit `10cefb5`; läuft nicht im lokalen pre-push, AK429.8 verlangt ihn
+App-ADR-Fixture-Zeile des Präfix-Check-Tests (Nummer 014 unter dem App-ADR-Verzeichnis) als toten Link (schon im Commit `10cefb5`; läuft nicht im lokalen pre-push, AK429.8 verlangt ihn
 aber grün) → Pfad zur Laufzeit gebaut. Stand: `run-project-tests.sh` 401 grün / 0 rot, `adr-prefix-check` grün, `adr-links-check` grün
 (358), `import-context-limit` grün (37 564 / 38 000 Bytes). Offen gelassene Nitpicks (5–11): bewusst nicht in diesem
 Rework (Scope/optional), PR-Text-Hinweis zur pre-push-Grenze folgt beim PR.
+
+**Iteration 2 (2026-12-13): NEEDS_REWORK** – 1 kritisch, 0 wichtig, 7 neue Nitpicks; Iteration-1-Findings alle als
+behoben bestätigt. Kritisch: die Rework-Notiz oben nennt den Fixture-Pfad wörtlich und macht `adr-links-check` selbst
+rot (1 toter Link von 359, AK429.8). Out of Scope angelegt: #461 (`Factory-ADR-NNN` gegen `docs/factory/adr/` prüfen,
+Factory-ADR-063 D8).
+
+**Rework Iteration 2 (/implement, 2026-12-13):** Rework-Notiz umformuliert, sie nennt den Fixture-Pfad nicht mehr als
+Markdown-Code mit ADR-Pfad. `adr-links-check` danach grün (358 geprüft, kein toter Link). Kein neuer Test: der Check selbst
+ist der Wächter (AK429.8); die 7 Nitpicks aus Iteration 2 bleiben bewusst offen (optional, siehe `review-429.md`).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
