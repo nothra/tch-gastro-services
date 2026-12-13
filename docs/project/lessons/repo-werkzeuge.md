@@ -45,3 +45,24 @@ Wegwerf-Vergleich prüfen: alte und neue Regel auf alle betroffenen Dateien bzw.
 anwenden und **jede abweichende Zeile** ansehen (Anzahl + Liste) – erst dann die Fixtures um die
 gefundenen Formen ergänzen. Für Commit-Messages zusätzlich festhalten, ob das Ergebnis byte-identisch
 zum letzten Probelauf ist (sonst ändern sich Commit-Hashes und daran hängende Fingerprints).
+
+### Link-/Pfad-Gate über lebende Dateien: Fixtures zur Laufzeit bauen, Notizen ohne Fixture-Pfad, Eingabedatei auf Existenz prüfen (aus #429, Review-Iteration 2 + Rework)
+
+Drei Formen desselben Musters beim neuen `adr-prefix-check` samt Test (#429):
+
+- **Das Gate bewacht seine eigene Dokumentation.** Die Rework-Notiz der Task-Datei nannte den Fixture-Pfad
+  (App-ADR-Verzeichnis + Nummer 014) als Markdown-Code; `adr-links-check.sh` las ihn als toten ADR-Link und wurde
+  rot (1 toter Link von 359, AK429.8). Dasselbe galt für die Fixture-Zeile des Tests selbst.
+- **Verschobene Indexdatei:** `docs/project/lessons/INDEX.md` (Auslagerung #428) hatte 8 tote Links, weil die
+  Pfade noch relativ zum alten Ort standen. Kein Gate sah es, bis der Test die relativen Links der Indizes
+  auflöste (RED vor dem Fix belegt).
+- **Grün bei fehlender Eingabe:** `dead_md_links_429` meldete „kein toter Link", wenn die zu prüfende Datei gar
+  nicht existierte.
+
+**Regel:** (1) Eine Fixture, die wie ein Link-/ADR-Pfad aussieht, wird **zur Laufzeit zusammengesetzt**, nie als
+Literal ins Repo; Task-/Rework-Notizen beschreiben sie in Worten statt als Code-Pfad. Nach einer Notiz über ein
+Link-Gate dieses Gate einmal selbst laufen lassen. (2) Wer eine Datei in ein anderes Verzeichnis verschiebt,
+prüft ihre relativen Links im selben Schritt. (3) Jeder Test, der eine Datei liest und bei „nichts gefunden"
+grün wird, bekommt zuerst eine Existenz-Assertion; Mutationsbeleg: Pfad auf eine nicht vorhandene Datei umbiegen
+muss rot werden. (4) Temp-Verzeichnisse in Test-Blöcken per `trap` (EXIT/INT/TERM) aufräumen und vorherige Traps
+danach wiederherstellen.

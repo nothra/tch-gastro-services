@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 T3 des Epics #424: Die offenen `factory-pipeline`-Issues werden nach `nothra/dev-factory` übertragen, geschlossen oder in TCH belassen (Entscheidungsliste in der Spec). TCH bekommt das projekteigene Label `build-pipeline`. Unpräfixierte Factory-ADR-Verweise in lebenden projekteigenen Dateien werden zu `Factory-ADR-NNN` und von einem Check bewacht. Die Doku verweist für Factory-Arbeit auf dev-factory.
@@ -105,6 +105,12 @@ lokal relevant). Kein Out-of-Scope-Fund. Details in [`security-429.md`](security
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+
+**/codify (2026-12-13):** Eine neue Projekt-Lesson (`docs/project/lessons/repo-werkzeuge.md`, Link-/Pfad-Gate über
+lebende Dateien) samt Index-Zeile und erweitertem Trigger; keine Factory-Lesson, kein neues Issue. Report:
+[`codify-429.md`](codify-429.md).
+
+**PR-Shepherd (2026-12-13):** Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/429-factory-split-t3-issues-adrs-labels-umziehen`

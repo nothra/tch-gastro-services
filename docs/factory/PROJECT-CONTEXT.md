@@ -199,7 +199,7 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 | `next-auth.md` | `/implement`, `/review` bei Auth/`proxy.ts`/Routen |
 | `db-drizzle.md` | `/implement`, `/review`, `/test` bei Data-Layer (Drizzle) |
 | `testing.md` | `/implement`, `/test`, `/review` beim Testschreiben/Coverage der App |
-| `repo-werkzeuge.md` | `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*` oder einem neuen Gate um einen externen Scanner |
+| `repo-werkzeuge.md` | `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem Gate um einen externen Scanner |
 | `build-tooling.md` | bei Build/CI/Dependencies/Vercel-Bundling |
 | `code-style.md` | `/refactor`, `/review` (Clean-Code) |
 | `factory-workflow.md` | `/implement`, `/review` bei Routen/UI/E2E im Worktree |

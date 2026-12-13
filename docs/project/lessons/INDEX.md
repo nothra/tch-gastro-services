@@ -93,10 +93,11 @@
 - Test rot unter Volllast (z. B. `eslint.config.test.ts`-`beforeAll`-Timeout) nach einem Dependency-Bump: erst denselben Test auf `main` bei vergleichbarer Last laufen lassen und isoliert auf ruhiger Maschine wiederholen, bevor er dem Bump zugeschrieben oder als „grün" abgehakt wird – beide Läufe in die Task-Notiz (aus #453, /test-Selbstfund) · **Laden bei:** `/test` – bei rotem Timeout-Test ohne Bezug zum Diff
 - Factory-Sync löscht/ersetzt eine Datei, die Projekt-Tests lesen (`OWNERSHIP.md`, `FACTORY.md`): Suite nach dem letzten Eingriff laufen lassen, Pfade in `scripts/project/tests/` greppen, auf `factory.lock` umstellen, veraltete Migrationstests entfernen (aus #428, Review-Iteration 1)
 
-**[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*` oder einem neuen Gate um einen externen Scanner
+**[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 
 - Gate um einen fremden Scanner: alle Abschalt-Eingänge (Ziel-/Arbeitsverzeichnis-Dateien, Umgebung, Inline-Marker, globale Fingerprints) und alle Datenflächen (Messages, alle Refs) vorab aufzählen, je Eintrag Test + Gegenbeweis mit echtem Scanner (aus #427, Security-Review + Re-Review)
 - Umschreibregel über Repo-Inhalt: alte gegen neue Regel auf dem echten Bestand vergleichen, jede abweichende Zeile ansehen (aus #427, Review-Iteration 1)
+- Link-/Pfad-Gate: Fixtures zur Laufzeit bauen, Notizen ohne Fixture-Pfad, verschobene Index-Links nachprüfen, Existenz-Assertion gegen „grün bei fehlender Eingabedatei", `trap` für Temp-Verzeichnisse (aus #429, Review-Iteration 2 + Rework)
 
 **[`docs/project/lessons/build-tooling.md`](build-tooling.md)** – pnpm, Turbopack/Vercel-Bundling, Typecheck-Gate, Abhängigkeiten/Audit · **Laden bei:** bei Build/CI/Dependencies/Vercel-Bundling
 
