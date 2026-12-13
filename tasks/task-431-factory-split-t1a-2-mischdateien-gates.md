@@ -56,11 +56,16 @@ vorher, aber `CLAUDE.md`, `.claude/settings.json`, `.gitignore`, `factory-ci.yml
 ### Epic-weit (für diesen PR)
 - [x] AK-X1 `run-tests.sh`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check` vorher (`main` @ `bcba043`) und nachher grün; Ergebnisse hier eingetragen
 - [x] AK-X2 Alle Required Checks grün, Namen unverändert
-- [ ] AK-X3 Stage-2-Probelauf nach dem Merge (`start-work.sh` ID-Modus, `pre-push.sh` auf Probe-Branch) verhält sich wie vorher
-- [ ] `OWNERSHIP.md` führt alle neuen Dateien (u. a. `FACTORY.md`, Fragmente, `factory-sync.sh`, `ci.yml`, `scripts/project/**`), AK-A2-Test grün
+- [x] AK-X3 Stage-2-Probelauf nach dem Merge (`start-work.sh` ID-Modus, `pre-push.sh` auf Probe-Branch) verhält sich wie vorher
+  *Nachweis (2026-12-13):* `start-work.sh` im ID-Modus lief für #424 (PR #464) und #431 (dieser PR) mit vorhandener
+  Task-Datei durch, `pre-push.sh` war auf beiden Branches grün; dazwischen liefen die Pipelines für #441, #429 und #461.
+- [x] `OWNERSHIP.md` führt alle neuen Dateien (u. a. `FACTORY.md`, Fragmente, `factory-sync.sh`, `ci.yml`, `scripts/project/**`), AK-A2-Test grün
+  *Nachweis (2026-12-13):* `docs/factory/OWNERSHIP.md` @ Merge-Commit `1f36544` (PR #433) führt alle genannten Einträge;
+  `OWNERSHIP.md` wurde mit T2 durch `factory.lock` ersetzt (#428, AK2.15d), `ownership-check.sh` im Lock-Modus heute grün.
 
 ## Fehlerszenarien
-- [ ] F-4 Committete `.claude/settings.json`/`.gitignore` weicht von der Zusammensetzung ab → Test rot
+- [x] F-4 Committete `.claude/settings.json`/`.gitignore` weicht von der Zusammensetzung ab → Test rot
+  *Nachweis:* `run-tests.sh`, Gruppe „#431 AK-E" – Assertion „#431 F-4: abweichende .gitignore → --check rot" (Mutation je Seite).
 - [x] F-5 Projekt-Check in `pre-push.d/` scheitert oder ist nicht ausführbar → Push blockiert, Skriptname in der Meldung
 - [x] F-6 Pflicht-Gate-Kommando nicht konfiguriert → Gate bricht mit Schlüsselnamen ab
 - [x] F-7 Required Check verschwindet durch die Workflow-Teilung → erst fertig, wenn alle gemeldet und grün
