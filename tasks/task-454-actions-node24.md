@@ -56,3 +56,5 @@ Kein neues Learning: Vorgehen (Node-Fähigkeit per `action.yml` am Tag belegen, 
 ---
 Branch: `chore/454-actions-node24`
 Erstellt: 2026-12-13 21:48
+
+PR-Shepherd 2026-12-13: Gates grün – Draft aufgelöst und der Merge angefordert.
