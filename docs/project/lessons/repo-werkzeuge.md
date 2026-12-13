@@ -66,3 +66,14 @@ prüft ihre relativen Links im selben Schritt. (3) Jeder Test, der eine Datei li
 grün wird, bekommt zuerst eine Existenz-Assertion; Mutationsbeleg: Pfad auf eine nicht vorhandene Datei umbiegen
 muss rot werden. (4) Temp-Verzeichnisse in Test-Blöcken per `trap` (EXIT/INT/TERM) aufräumen und vorherige Traps
 danach wiederherstellen.
+
+## Gate mit mehreren Befund-Arten: Arten als Konstanten, Muster-Überhang per Fixture festschreiben (aus #461, Review-Nitpicks)
+
+**Symptom:** `adr-prefix-check.sh` trennt Fehler und Warnungen über Art-Literale (`fehler`/`warnung`), die an vier
+Stellen (Erzeuger + Filter) standen; ein Tippfehler hätte einen Fehler still verschluckt → Exit 0 (fail-open). Außerdem
+griff das Treffer-Muster bewusst weiter als der AK-Wortlaut (auch ein ohne Bindestrich angeklebtes Präfix), ohne dass
+ein Test den Überhang festschrieb – ein auf den Wortlaut zurückgestutztes Muster bliebe grün.
+
+**Regel:** (1) Befund-Arten eines Bash-Gates einmal als Konstanten (`ERROR_KIND`/`WARNING_KIND`) führen; Erzeuger und
+Filter nutzen nur diese. (2) Greift ein Muster bewusst weiter als der AK, kommt eine Fixture-Zeile für den Überhang in
+den Test; Mutationsbeleg: Muster auf den AK-Wortlaut zurückstutzen muss rot werden.

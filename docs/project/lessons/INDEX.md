@@ -98,6 +98,7 @@
 - Gate um einen fremden Scanner: alle Abschalt-Eingänge (Ziel-/Arbeitsverzeichnis-Dateien, Umgebung, Inline-Marker, globale Fingerprints) und alle Datenflächen (Messages, alle Refs) vorab aufzählen, je Eintrag Test + Gegenbeweis mit echtem Scanner (aus #427, Security-Review + Re-Review)
 - Umschreibregel über Repo-Inhalt: alte gegen neue Regel auf dem echten Bestand vergleichen, jede abweichende Zeile ansehen (aus #427, Review-Iteration 1)
 - Link-/Pfad-Gate: Fixtures zur Laufzeit bauen, Notizen ohne Fixture-Pfad, verschobene Index-Links nachprüfen, Existenz-Assertion gegen „grün bei fehlender Eingabedatei", `trap` für Temp-Verzeichnisse (aus #429, Review-Iteration 2 + Rework)
+- Gate mit mehreren Befund-Arten: Arten als Konstanten (Tippfehler zwischen Erzeuger/Filter = stilles Exit 0), Muster-Überhang über den AK-Wortlaut per Fixture + Mutationsbeleg festschreiben (aus #461, Review-Nitpicks)
 
 **[`docs/project/lessons/build-tooling.md`](build-tooling.md)** – pnpm, Turbopack/Vercel-Bundling, Typecheck-Gate, Abhängigkeiten/Audit · **Laden bei:** bei Build/CI/Dependencies/Vercel-Bundling
 
