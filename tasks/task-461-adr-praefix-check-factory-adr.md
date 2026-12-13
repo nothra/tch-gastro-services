@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -51,6 +51,11 @@ Kein ADR-Trigger: Präzisierung eines bestehenden Projekt-Checks innerhalb Facto
 neuer Assert „ohne Bindestrich angeklebtes Präfix (X…ADR-NNN) gemeldet". Mutation M4 (Muster auf `([A-Za-z0-9]+-)?ADR-`
 zurückgestutzt) → 2 rot (Foo-Bar- und X…ADR-NNN), danach zurückgesetzt. Ergebnis: Projekt-Suite 424 grün / 0 rot.
 Kein Produktionscode geändert; Coverage-Schwelle betrifft die TS-App, nicht dieses Bash-Skript.
+
+**/refactor (2026-12-13):** Zwei Review-Nitpicks umgesetzt, kein neues Verhalten: Befund-Arten `fehler`/`warnung` als
+Konstanten `ERROR_KIND`/`WARNING_KIND` in `adr-prefix-check.sh` (Erzeuger und Filter teilen sie, kein stilles Verschlucken
+durch Tippfehler); Test-Variablen `ERRORS_PART_461`/`WARNINGS_PART_461` groß geschrieben (Suite-Konvention).
+Projekt-Suite vorher und nachher 424 grün / 0 rot; `adr-prefix-check.sh` auf dem echten Repo grün ohne Warnung.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

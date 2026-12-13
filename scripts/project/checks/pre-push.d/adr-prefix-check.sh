@@ -31,6 +31,10 @@ ADR_REF='(^|[^A-Za-z0-9-])[A-Za-z0-9-]*ADR-[0-9]{3,}'
 # Trennzeichen. Gruppen: 1 Datei, 2 Zeile, 3 Präfix (leer, `App-`, `Factory-` oder unzulässig), 4 Nummer.
 HIT_PARTS='^(.*):([0-9]+):[^A-Za-z0-9-]?([A-Za-z0-9-]*)ADR-([0-9]+)$'
 
+# Befund-Arten zwischen Erzeuger (classify_adr_refs) und Filter (findings_of): ein Tippfehler würde einen Fehler verschlucken.
+ERROR_KIND=fehler
+WARNING_KIND=warnung
+
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
@@ -85,12 +89,12 @@ classify_adr_refs() {
     case "$prefix" in
       '' | App-)
         adr_file_exists docs/adr "$number" ||
-          printf 'fehler|%s: %s (keine App-ADR unter docs/adr/)\n' "$location" "$ref" ;;
+          printf '%s|%s: %s (keine App-ADR unter docs/adr/)\n' "$ERROR_KIND" "$location" "$ref" ;;
       Factory-)
         adr_file_exists docs/factory/adr "$number" ||
-          printf 'warnung|%s: %s\n' "$location" "$ref" ;;
+          printf '%s|%s: %s\n' "$WARNING_KIND" "$location" "$ref" ;;
       *)
-        printf 'fehler|%s: %s (unzulässiges Präfix – nur Factory- oder App-)\n' "$location" "$ref" ;;
+        printf '%s|%s: %s (unzulässiges Präfix – nur Factory- oder App-)\n' "$ERROR_KIND" "$location" "$ref" ;;
     esac
   done
 }
@@ -103,8 +107,8 @@ findings_of() {
 FILES="$(living_project_files)" || exit 1
 HITS="$(adr_ref_hits "$FILES")"
 FINDINGS="$(classify_adr_refs <<< "$HITS")"
-ERRORS="$(findings_of fehler "$FINDINGS")"
-WARNINGS="$(findings_of warnung "$FINDINGS")"
+ERRORS="$(findings_of "$ERROR_KIND" "$FINDINGS")"
+WARNINGS="$(findings_of "$WARNING_KIND" "$FINDINGS")"
 
 if [ -z "$ERRORS" ] && [ -z "$WARNINGS" ]; then
   echo -e "${GREEN}✓${NC} ADR-Verweise in projekteigenen Dateien: App-ADRs unter docs/adr/, Factory-ADRs unter docs/factory/adr/"

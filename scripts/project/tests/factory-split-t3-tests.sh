@@ -130,12 +130,12 @@ assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factroy-$APP_REF_429" "#461 AK
 assert_contains_286 "$ADR_OUT_429" "praefix.md:7: X$APP_REF_429" "#461 AK461.4: ohne Bindestrich angeklebtes Präfix (X…ADR-NNN) gemeldet"
 # 3g. Fehler und Warnung zugleich (#461 AK461.6): Zeile 6 trägt zusätzlich die Factory-Lücke → exit 1, getrennt erkennbar.
 assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Factory-Lücke der gemischten Zeile erscheint neben den Fehlern"
-errors_part_461="$(sed -n '/Fehler/,/Warnung/p' <<< "$ADR_OUT_429")"
-warnings_part_461="$(sed -n '/Warnung/,$p' <<< "$ADR_OUT_429")"
-assert_contains_286 "$errors_part_461" "praefix.md:2: Factroy-$MISSING_REF_429" "#461 AK461.6: Fehler stehen im Fehler-Block"
-assert_absent "$errors_part_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht nicht im Fehler-Block"
-assert_contains_286 "$warnings_part_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht im Warnungs-Block"
-assert_absent "$warnings_part_461" "praefix.md:2: Factroy-" "#461 AK461.6: ein Fehler steht nicht im Warnungs-Block"
+ERRORS_PART_461="$(sed -n '/Fehler/,/Warnung/p' <<< "$ADR_OUT_429")"
+WARNINGS_PART_461="$(sed -n '/Warnung/,$p' <<< "$ADR_OUT_429")"
+assert_contains_286 "$ERRORS_PART_461" "praefix.md:2: Factroy-$MISSING_REF_429" "#461 AK461.6: Fehler stehen im Fehler-Block"
+assert_absent "$ERRORS_PART_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht nicht im Fehler-Block"
+assert_contains_286 "$WARNINGS_PART_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht im Warnungs-Block"
+assert_absent "$WARNINGS_PART_461" "praefix.md:2: Factroy-" "#461 AK461.6: ein Fehler steht nicht im Warnungs-Block"
 git -C "$TMP_429" rm -q --cached praefix.md; rm -f "$TMP_429/praefix.md"
 
 # 4. Fail-closed: lässt sich die Projekt-Dateimenge nicht bestimmen (ungültiger Lock), ist das rot, nicht still grün.
