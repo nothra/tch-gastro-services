@@ -2,12 +2,12 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Die TCH-eigenen Workflows (`ci.yml`, `deploy-gate.yml`, `deploy-freeze-release.yml`) nutzen
@@ -47,10 +47,11 @@ Nachtest nach dem Merge (bewusst ohne Checkbox): `/post-merge-verify` prüft den
 - pnpm/action-setup v5–v6: Version kommt aus `packageManager: pnpm@11.10.0` (kein `version:`-Input gesetzt) → nicht betroffen.
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Review: APPROVED, keine Findings (reine Versionsanhebung auf Tag-Majors, Diff 11 Zeilen). Security: Major-Tags statt SHA-Pins entsprechen dem bisherigen Projektstandard; `permissions` unverändert; checkout v7 blockiert nur `pull_request_target`/`workflow_run`-Fork-Checkout, nicht genutzt → PASSED.
+AK5-Beleg: PR-CI (lint/test/…) grün, Check-Run-Annotations ohne Node-20-Deprecation-Warnung.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Kein neues Learning: Vorgehen (Node-Fähigkeit per `action.yml` am Tag belegen, Release-Notes je übersprungenem Major) ist in der Task dokumentiert; keine Regel-Änderung nötig.
 
 ---
 Branch: `chore/454-actions-node24`
