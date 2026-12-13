@@ -10,17 +10,29 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Die TCH-eigenen Workflows (`ci.yml`, `deploy-gate.yml`, `deploy-freeze-release.yml`) nutzen
+Actions, die noch auf Node 20 laufen. Ziel: `actions/checkout`, `actions/setup-node`,
+`actions/upload-artifact` auf `@v7` und `pnpm/action-setup` auf `@v6` heben (alle `runs.using: node24`).
+Spec: [`docs/specs/spec-454-actions-node24.md`](../docs/specs/spec-454-actions-node24.md).
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK1: Node-24-Fähigkeit (`runs.using`) je Ziel-Major am Tag belegt
+- [ ] AK2: keine `@v4` von checkout/setup-node/upload-artifact/pnpm action-setup mehr in den drei Workflows; alle auf Ziel-Major
+- [ ] AK3: Breaking Changes der übersprungenen Majors geprüft, nachgezogen oder „nicht betroffen" begründet
+- [ ] AK4: Tests/Guards im Projekt-Besitz angepasst, `pre-push.sh` grün
+- [ ] AK5: `ci.yml` auf dem PR grün und ohne Node-20-Deprecation-Warnung
+- [ ] AK6: `deploy-gate.yml` nach Merge grün und ohne Node-20-Warnung (`/post-merge-verify`)
+- [ ] AK7: `deploy-freeze-release.yml` statisch belegt, nicht eigens ausgelöst
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
+Kein ADR-Trigger (reine Versionsanhebung), `/architecture` entfällt. Factory-Workflows sind
+nicht im Scope (nothra/dev-factory#43).
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
+- [x] `pnpm/action-setup` im Scope? → ja (Ralf, 2026-12-13)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
