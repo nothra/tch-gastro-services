@@ -2,11 +2,11 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -52,7 +52,7 @@ Spec: [`docs/specs/spec-455-minimatch-11-ghsa-g3hv.md`](../docs/specs/spec-455-m
 <!-- Wird durch /review befüllt -->
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Lesson in `docs/project/lessons/build-tooling.md` (Parent-Update vor Override; Floor-Fälle je Major). Details: `tasks/codify-455.md`.
 
 ---
 Branch: `feature/455-minimatch-11-dos-fix`
