@@ -88,11 +88,16 @@ floor_cases_291=(
   "brace-expansion|3|3.0.9|Vorsorge, heute keine 3.x-Kopie im Baum, kein Override-Selektor (#339/#390)"
   "brace-expansion|4|5.0.12|Vorsorge, heute keine 4.x-Kopie im Baum, Floor in der 5er-Linie (#339/#390)"
   "brace-expansion|5|5.0.12|development, via minimatch@11 (typescript-estree), Floor aus #390"
-  "minimatch|7|11.0.1|Vorsorge, heute keine 7.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
-  "minimatch|8|11.0.1|Vorsorge, heute keine 8.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
-  "minimatch|9|11.0.1|Vorsorge, heute keine 9.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
-  "minimatch|10|11.0.1|development, vormals via typescript-estree@<8.73.0 (^10.2.2), GHSA-g3hv-75wg-m249 (#455)"
-  "minimatch|11|11.0.1|development, via typescript-estree@>=8.73.0, GHSA-g3hv-75wg-m249 (#455)"
+  "cross-spawn|7|7.1.1|development, via dotenv-cli/eslint, GHSA-ghv9-86vm-4v8m/m6qr-m48x-3xhh/w3gc-668g-rf8f (#468)"
+  "minimatch|5|11.0.8|runtime, via readdir-glob (exceljs), GHSA-c859-jr93-m5j4 (#468)"
+  "unzipper|0|0.12.5|runtime, via exceljs, GHSA-2756-j7rr-9464 (#468)"
+  "glob|7|14.0.6|Vorsorge, 7.x-Kopie (exceljs/archiver-utils) per Override gehoben, GHSA-c6wh-w8c3-cv3g (#468)"
+  "glob|14|14.0.6|runtime, via exceljs (archiver-utils/rimraf), GHSA-c6wh-w8c3-cv3g (#468)"
+  "minimatch|7|11.0.8|Vorsorge, heute keine 7.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|8|11.0.8|Vorsorge, heute keine 8.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|9|11.0.8|Vorsorge, heute keine 9.x-Kopie im Baum, GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|10|11.0.8|development, vormals via typescript-estree@<8.73.0 (^10.2.2), GHSA-g3hv-75wg-m249 (#455)"
+  "minimatch|11|11.0.8|development, via typescript-estree@>=8.73.0, GHSA-g3hv-75wg-m249 (#455)"
   "sharp|0|0.35.4|runtime, via next (Bildoptimierung), Floor aus #337"
   "undici|6|6.29.1|Vorsorge, heute keine 6.x-Kopie im Baum, kein Override-Selektor (#390), Floor aus #447"
   "undici|7|7.30.1|development, via jsdom, Floor aus #447"
@@ -157,7 +162,7 @@ rm -f "$mut_vorsorge4_339"
 # Fixture mit einer Kopie unter 11.0.1 anschlagen; die Nachbarlinien 3.x/5.x/11.x dürfen weder
 # mitzählen noch ausgelöst werden (sie bleiben erlaubt, 3.x/5.x via exceljs/eslint).
 mut_mm_455="$(mktemp)"
-printf '  minimatch@3.1.5:\n  minimatch@5.1.9:\n  minimatch@7.4.6:\n  minimatch@8.0.4:\n  minimatch@9.0.5:\n  minimatch@10.2.5:\n  minimatch@11.0.3:\n' > "$mut_mm_455"
+printf '  minimatch@3.1.5:\n  minimatch@5.1.9:\n  minimatch@7.4.6:\n  minimatch@8.0.4:\n  minimatch@9.0.5:\n  minimatch@10.2.5:\n  minimatch@11.0.12:\n' > "$mut_mm_455"
 for mm_pair_455 in "7: 7.4.6" "8: 8.0.4" "9: 9.0.5" "10: 10.2.5"; do
   mm_major_455="${mm_pair_455%%:*}"
   mm_below_455="$(versions_below_floor_291 minimatch "$mm_major_455" 11.0.1 "$mut_mm_455")"
@@ -166,10 +171,23 @@ for mm_pair_455 in "7: 7.4.6" "8: 8.0.4" "9: 9.0.5" "10: 10.2.5"; do
 done
 mm_ok_455="$(versions_below_floor_291 minimatch 11 11.0.1 "$mut_mm_455")"
 assert_true "$([ -z "$mm_ok_455" ]; echo $?)" \
-  "#455 Diskriminierungs-Kontrolle: 11.0.3 liegt über dem Floor (ist: '${mm_ok_455}')"
+  "#455 Diskriminierungs-Kontrolle: 11.0.12 liegt über dem Floor (ist: '${mm_ok_455}')"
 assert_true "$([ -z "$(lock_versions_291 minimatch 1 "$mut_mm_455")" ]; echo $?)" \
   "#455 Diskriminierungs-Kontrolle: der Major-1-Filter zieht 10.x/11.x nicht mit (Präfix-Falle \"1\" vs. \"10\")"
 rm -f "$mut_mm_455"
+
+# Mutationsbeleg für die #468-Fälle: je Paket eine Fixture mit einer Kopie unter dem Floor MUSS anschlagen.
+mut_468="$(mktemp)"
+printf '  cross-spawn@7.0.6:\n  minimatch@5.1.9:\n  unzipper@0.10.14:\n  glob@7.2.3:\n  glob@14.0.9:\n' > "$mut_468"
+for pair_468 in "cross-spawn|7|7.1.1| 7.0.6" "minimatch|5|11.0.8| 5.1.9" "unzipper|0|0.12.5| 0.10.14" "glob|7|14.0.6| 7.2.3"; do
+  IFS='|' read -r p468 m468 f468 exp468 <<< "$pair_468"
+  got468="$(versions_below_floor_291 "$p468" "$m468" "$f468" "$mut_468")"
+  assert_true "$([ "$got468" = "$exp468" ]; echo $?)" \
+    "#468 Mutationsbeleg: ${p468}-Major-${m468}-Fall meldet auf der Fixture genau${exp468} (ist: '${got468}')"
+done
+assert_true "$([ -z "$(versions_below_floor_291 glob 14 14.0.6 "$mut_468")" ]; echo $?)" \
+  "#468 Diskriminierungs-Kontrolle: glob@14.0.9 liegt über dem Floor"
+rm -f "$mut_468"
 
 # Mutationsbeleg für den #412-Fall source-map-js: eine 1.2.1-Kopie neben 1.2.2 MUSS anschlagen,
 # die 1.2.2-Nachbarzeile darf nicht mitzählen (sonst wäre der Ist-Lauf aus dem falschen Grund grün).

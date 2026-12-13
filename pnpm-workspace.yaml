@@ -103,6 +103,31 @@ allowBuilds:
 #            Die Untergrenze sichern Floor-Guard-Fälle für die Linien 7-11 (Floor 11.0.1) in
 #            scripts/project/tests/dependency-floor-tests.sh. Fällt ein Parent zurück auf ^10, braucht es
 #            den konditionalen Override "minimatch@>=7.0.0 <11.0.1": "^11.0.1" (Caret, kein >=).
+# - Dependabot-Sammel-Task #468 (cross-spawn, minimatch, unzipper, glob). Je Eintrag frisch aufgelöst
+#            (pnpm install --no-frozen-lockfile) und gegen das Lockfile gemessen:
+#            cross-spawn <7.1.1: GHSA-ghv9-86vm-4v8m (critical, Alert #116, Fix 7.1.0), GHSA-m6qr-m48x-3xhh
+#            (high, #118, 7.1.0), GHSA-w3gc-668g-rf8f (high, #119, Floor 7.1.1), via dotenv-cli und eslint
+#            (dev). Vorher 7.0.6, mit Override 7.1.2; die Parent-Range (^7.0.x) liegt unter dem Floor.
+#            minimatch >=5.0.0 <11.0.8: GHSA-cf2h-pxjq-68xw (high, #123, Linie 11, Fix 11.0.7) und
+#            GHSA-c859-jr93-m5j4 (medium, #117, Floor 11.0.8), via @typescript-eslint/typescript-estree
+#            (11.x, dev) und readdir-glob@1.1.3 (^5.1.0, runtime via exceljs/archiver). Die 5er-Linie
+#            trägt keinen eigenen Fix, deshalb hebt der Selektor bewusst über die Major-Grenze auf
+#            ^11.0.8 (Ausnahme analog brace-expansion, #339). Verträglichkeit gemessen: readdir-glob
+#            nutzt `const { Minimatch } = require('minimatch')`, das 11.x weiterhin exportiert; ein
+#            readdir-glob-Lauf gegen minimatch@11.0.12 liefert Treffer, die Export-Tests sind grün.
+#            minimatch@3.x (via eslint) liegt unter dem Selektor und bleibt unberührt (nicht betroffen).
+#            unzipper <0.12.5: GHSA-2756-j7rr-9464 (high, #122, runtime), via exceljs@4.4.0 (^0.10.11).
+#            Hebt über zwei Minor-Linien (0.x-Caret = Patch-Schritte, daher ^0.12.5). Gemessen: aufgelöst
+#            0.12.5; Export-Tests grün, xlsx-Roundtrip (writeBuffer/load, writeFile/readFile, read(stream))
+#            gegen 0.12.5 fehlerfrei. Der Streaming-WorkbookReader schlägt auch mit 0.10.14 identisch fehl
+#            (vorbestehend, nicht von der App genutzt). Build: unzipper 0.12 require()t `@aws-sdk/client-s3`
+#            lazy, Turbopack bricht beim Bündeln ab – gelöst über serverExternalPackages: exceljs (next.config.ts).
+#            glob <14.0.6: GHSA-c6wh-w8c3-cv3g (medium, #120, runtime), via exceljs → archiver-utils
+#            (glob@7, `glob.sync` nur in archiver.glob()) und rimraf@2. Hebt 7→14 (aufgelöst 14.0.9).
+#            Gemessen: exceljs ruft archiver.glob()/rimraf nicht auf, der Bericht-Export (nur
+#            writeBuffer) läuft unverändert, Export-Tests grün. Wer exceljs künftig mit archiver.glob()
+#            nutzt, bricht an `glob.sync` – dann Override prüfen.
+#            Der Floor-Guard (scripts/project/tests/dependency-floor-tests.sh) bewacht alle vier.
 # - undici   >=7.0.0 <7.30.1: GHSA-xjj6-f33q-929c (high, DoS über zu viele
 #            `content-encoding`-Werte, Dependabot-Alert #100) mit Floor 7.30.1 (#447), dazu mit
 #            denselben Floors in allen drei Linien GHSA-4qv8-2p9j-2685 und GHSA-f72v-6w45-q472
@@ -144,3 +169,7 @@ overrides:
   "esbuild@<0.25.0": ">=0.25.0"
   "uuid@<11.1.1": ">=11.1.1"
   "source-map-js@<1.2.2": "^1.2.2"
+  "cross-spawn@<7.1.1": "^7.1.1"
+  "minimatch@>=5.0.0 <11.0.8": "^11.0.8"
+  "unzipper@<0.12.5": "^0.12.5"
+  "glob@<14.0.6": "^14.0.6"
