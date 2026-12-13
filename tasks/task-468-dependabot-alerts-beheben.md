@@ -34,8 +34,11 @@
 ## Offene Fragen
 - [x] glob/unzipper: erst Override messen; wenn inkompatibel, begründet akzeptieren (entschieden 2026-12-13), kein exceljs-Ersatz
 
+## Refactoring
+- Nitpicks aus `tasks/review-468.md` umgesetzt: veraltete `rimraf`/`fstream`-Herkunft in `pnpm-workspace.yaml` und Floor-Test-Beschriftungen korrigiert, Floor-Fall `minimatch|6` ergänzt. Kein neues Verhalten.
+
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Siehe `tasks/review-468.md` (APPROVED, 2 wichtige Findings: Task-Haken korrigiert; Export-Smoke-Test auf der Preview offen).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

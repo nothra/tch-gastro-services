@@ -123,8 +123,8 @@ allowBuilds:
 #            (vorbestehend, nicht von der App genutzt). Build: unzipper 0.12 require()t `@aws-sdk/client-s3`
 #            lazy, Turbopack bricht beim Bündeln ab – gelöst über serverExternalPackages: exceljs (next.config.ts).
 #            glob <14.0.6: GHSA-c6wh-w8c3-cv3g (medium, #120, runtime), via exceljs → archiver-utils
-#            (glob@7, `glob.sync` nur in archiver.glob()) und rimraf@2. Hebt 7→14 (aufgelöst 14.0.9).
-#            Gemessen: exceljs ruft archiver.glob()/rimraf nicht auf, der Bericht-Export (nur
+#            (glob@7, `glob.sync` nur in archiver.glob()). rimraf@2/fstream entfallen mit dem unzipper-Update.
+#            Hebt 7→14 (aufgelöst 14.0.9). Gemessen: exceljs ruft archiver.glob() nicht auf, der Bericht-Export (nur
 #            writeBuffer) läuft unverändert, Export-Tests grün. Wer exceljs künftig mit archiver.glob()
 #            nutzt, bricht an `glob.sync` – dann Override prüfen.
 #            Der Floor-Guard (scripts/project/tests/dependency-floor-tests.sh) bewacht alle vier.

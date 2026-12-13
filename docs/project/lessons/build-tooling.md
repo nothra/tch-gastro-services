@@ -322,3 +322,18 @@ dann updaten, dann ohne Alt-Lockfile frisch auflösen und gegenprüfen.
 **Floor-Guard-Falle:** Der Major-Filter `lock_versions_291` matcht per Präfix `@<major>\.` – `minimatch|1` trifft nicht `10.x`, aber der
 Fall für eine Linie ohne Kopie ist nur mit Fixture-Mutationsbeleg (je Linie, plus Nachbarlinie als Diskriminierungs-Kontrolle) belastbar.
 Verwundbarer Bereich über mehrere Majors (7–10) = je Major ein Floor-Fall mit gleichem Floor in der Fix-Linie.
+
+## Override über Major-Grenzen: Build und Laufzeit gesondert belegen (aus #468)
+
+Sieben Alerts (cross-spawn, minimatch, unzipper, glob) ließen sich nur per Override heben, weil die Fix-Linie mehrere Majors über der
+Range des Parents (`exceljs@4.4.0`) lag (unzipper 0.10→0.12, glob 7→14, minimatch 5→11). Gemessen war es verträglich (Export-Tests,
+Roundtrip, Aufrufpfade per Grep) – trotzdem brach der **Build**: `unzipper` 0.12 lädt `@aws-sdk/client-s3` lazy per `require()`, Turbopack
+löst jedes `require()` beim Bündeln auf („Module not found"). Lösung: Parent in `serverExternalPackages` (`next.config.ts`), das
+File-Tracing nimmt ihn samt Abhängigkeiten mit (im `.nft.json` gemessen).
+
+**Regeln:** (1) Nach einem Override über eine Major-Grenze immer `pnpm build`, nicht nur Lint/Test – Unit-Tests laufen unter Node und
+sehen Turbopack nicht. (2) Wird ein Paket neu auf `serverExternalPackages` gesetzt, ist grüner Build + Preview-Deploy kein Laufzeitbeleg:
+den betroffenen Pfad (hier der Excel-Export) einmal auf der Vercel-Preview real ausführen; bei #468 hat Ralf das bestätigt.
+(3) Nach dem Hub-Update die Herkunftsangabe im Override-Kommentar neu messen – `fstream`/`rimraf@2`/`mkdirp` fielen mit unzipper 0.12 aus dem
+Baum, der alte Kommentar nannte sie weiter. (4) Ein Selektor mit `>=` auf der unteren Major-Grenze (`minimatch@>=5.0.0 <11.0.8`) hebt auch
+künftige Zwischenlinien; je Linie ohne Kopie einen Vorsorge-Floor-Fall ergänzen.
