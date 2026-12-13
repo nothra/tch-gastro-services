@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Factory-Split T3 (#429, Epic #424) – von run-project-tests.sh gesourct. Nutzt Helfer und Variablen der aufrufenden Suite.
-# AK429.7: adr-prefix-check.sh (Fixture-Verhalten + echter Repo-Stand), AK429.3/AK429.5: projekteigene Labels,
+# AK429.7 + AK461.*: adr-prefix-check.sh (Fixture-Verhalten + echter Repo-Stand), AK429.3/AK429.5: projekteigene Labels,
 # AK429.4: „Projekt-Labels" in PROJECT-CONTEXT.md, AK429.6: Verweise auf nothra/dev-factory.
 # Fixture-Verweise werden zur Laufzeit zusammengesetzt (printf 'ADR-%03d'), damit diese Datei den Check nicht selbst auslöst.
 
@@ -10,6 +10,8 @@ echo "#429 Factory-Split T3 (ADR-Präfix, Projekt-Labels, Factory-Verweise):"
 ADR_PREFIX_CHECK_429="$SCRIPTS_DIR/project/checks/pre-push.d/adr-prefix-check.sh"
 APP_REF_429="$(printf 'ADR-%03d' 14)"       # App-ADR, die in der Fixture unter docs/adr/ liegt
 MISSING_REF_429="$(printf 'ADR-%03d' 998)"  # Nummer ohne App-ADR (wie eine unpräfixierte Factory-ADR)
+FACTORY_NUM_461="$(printf '%03d' 63)"       # Factory-ADR, die in der Fixture unter docs/factory/adr/ liegt (#461)
+FACTORY_REF_461="Factory-ADR-$FACTORY_NUM_461"
 
 assert_true "$([ -x "$ADR_PREFIX_CHECK_429" ]; echo $?)" "#429 AK429.7: adr-prefix-check.sh liegt ausführbar in pre-push.d"
 
@@ -17,9 +19,11 @@ assert_true "$([ -x "$ADR_PREFIX_CHECK_429" ]; echo $?)" "#429 AK429.7: adr-pref
 # alle mit Verweisen, die der Check NICHT melden darf. Getrackt per `git add` (ownership-check liest `git ls-files`).
 mk_adr_fixture_429() {
   local d="$1" hist
-  mkdir -p "$d/docs/adr" "$d/docs/specs" "$d/tasks" "$d/lib"
+  mkdir -p "$d/docs/adr" "$d/docs/factory/adr" "$d/docs/specs" "$d/tasks" "$d/lib"
   printf '# App-ADR\n' > "$d/docs/adr/$(printf '%03d' 14)-app.md"  # Laufzeit-Pfad: adr-links-check sieht keinen Link
-  printf 'App: %s, Factory: Factory-%s, Text: ADRs ohne Nummer\n' "$APP_REF_429" "$MISSING_REF_429" > "$d/gut.md"
+  printf '# Factory-ADR\n' > "$d/docs/factory/adr/$FACTORY_NUM_461-factory.md"
+  # gut.md verweist nur auf existierende ADRs (AK461.8): App-ADR, App-präfixierte App-ADR, Factory-ADR der Fixture.
+  printf 'App: %s, App-%s, Factory: %s, Text: ADRs ohne Nummer\n' "$APP_REF_429" "$APP_REF_429" "$FACTORY_REF_461" > "$d/gut.md"
   printf 'Factory-Datei: %s\n' "$MISSING_REF_429" > "$d/lib/factory-datei.md"
   for hist in docs/specs/spec-1-alt.md tasks/task-1-alt.md docs/CHANGELOG.md; do
     printf 'historisch: %s\n' "$MISSING_REF_429" > "$d/$hist"
@@ -44,6 +48,8 @@ mk_adr_fixture_429 "$TMP_429"
 # 1. Nur zulässige Verweise (App-ADR, Präfix, Factory-Datei, historische Dateien) → grün.
 run_adr_prefix_429 "$TMP_429"
 assert_exit 0 "$ADR_RC_429" "#429 AK429.7: App-ADR, Factory-ADR-Präfix, Lock-Datei und historische Dateien → exit 0"
+assert_absent "$ADR_OUT_429" "$FACTORY_REF_461" "#461 AK461.1: eine existierende Factory-ADR wird weder als Fehler noch als Warnung gemeldet"
+assert_absent "$ADR_OUT_429" "Warnung" "#461 AK461.1: nur existierende ADRs → keine Warnung"
 
 # 2. Unpräfixierter Verweis ohne App-ADR in einer Projekt-Datei → fail-closed, Datei:Zeile und Verweis in der Meldung.
 #    Zweiter Treffer derselben Zeile direkt nach einem gültigen (`…014/…998`): beide Verweise werden einzeln geprüft.
@@ -83,12 +89,54 @@ run_adr_prefix_429 "$TMP_429"
 assert_exit 1 "$ADR_RC_429" "#429 AK429.7: docs/CHANGELOG.md.bak ist keine historische Datei → wird geprüft (exit 1)"
 git -C "$TMP_429" rm -q --cached docs/CHANGELOG.md.bak; rm -f "$TMP_429/docs/CHANGELOG.md.bak"
 
-# 3c. Präfix-Grenze: `App-ADR-…` ist (wie `Factory-ADR-…`) präfixiert und zählt nicht – auch ohne App-ADR dieser Nummer.
-printf 'App: App-%s\n' "$MISSING_REF_429" > "$TMP_429/app-praefix.md"
+# 3c. `App-ADR-…` ist eine App-ADR (#461 E3, löst 3c aus #429 ab): ohne docs/adr/<nummer>-*.md → fail-closed.
+printf 'Kopf\nApp: App-%s\n' "$MISSING_REF_429" > "$TMP_429/app-praefix.md"
 git -C "$TMP_429" add app-praefix.md
 run_adr_prefix_429 "$TMP_429"
-assert_exit 0 "$ADR_RC_429" "#429 AK429.7: App-${MISSING_REF_429} in einer lebenden Datei → exit 0 (präfixiert)"
+assert_exit 1 "$ADR_RC_429" "#461 AK461.3: App-${MISSING_REF_429} ohne App-ADR → exit 1 (fail-closed)"
+assert_contains_286 "$ADR_OUT_429" "app-praefix.md:2: App-$MISSING_REF_429" "#461 AK461.3: die Meldung nennt Datei:Zeile und App-ADR-NNN"
 git -C "$TMP_429" rm -q --cached app-praefix.md; rm -f "$TMP_429/app-praefix.md"
+
+# 3d. Factory-ADR ohne Datei unter docs/factory/adr/ (Versionslücke oder Tippfehler, #461 E1) → Warnung, kein Fehler.
+printf 'Kopf\nFactory: Factory-%s\n' "$MISSING_REF_429" > "$TMP_429/factory-luecke.md"
+git -C "$TMP_429" add factory-luecke.md
+run_adr_prefix_429 "$TMP_429"
+assert_exit 0 "$ADR_RC_429" "#461 AK461.2: Factory-${MISSING_REF_429} ohne Datei unter docs/factory/adr/ → exit 0"
+assert_contains_286 "$ADR_OUT_429" "factory-luecke.md:2: Factory-$MISSING_REF_429" "#461 AK461.2: die Warnung nennt Datei:Zeile: Factory-ADR-NNN"
+assert_contains_286 "$ADR_OUT_429" "Warnung" "#461 AK461.2: die Ausgabe ist als Warnung gekennzeichnet"
+assert_contains_286 "$ADR_OUT_429" "Factory-Update" "#461 AK461.2: die Warnung nennt das ausstehende Factory-Update als mögliche Ursache"
+assert_contains_286 "$ADR_OUT_429" "Tippfehler" "#461 AK461.2: die Warnung nennt den Tippfehler als mögliche Ursache"
+
+# 3e. Fehlt docs/factory/adr/ ganz, wird auch eine sonst existierende Factory-ADR nur gewarnt – kein Abbruch, kein Fehler.
+mv "$TMP_429/docs/factory/adr" "$TMP_429/docs/factory/adr-weg"
+run_adr_prefix_429 "$TMP_429"
+assert_exit 0 "$ADR_RC_429" "#461 Fehlerszenario: docs/factory/adr/ fehlt → exit 0 (nur Warnungen)"
+assert_contains_286 "$ADR_OUT_429" "gut.md:1: $FACTORY_REF_461" "#461 Fehlerszenario: docs/factory/adr/ fehlt → Factory-ADR-Verweis als Warnung"
+mv "$TMP_429/docs/factory/adr-weg" "$TMP_429/docs/factory/adr"
+
+# 3f. Unzulässige Präfixe (#461 E2): jedes Wort vor -ADR-NNN außer genau Factory/App → fail-closed, Verweis samt Präfix.
+#     Gemischte Zeile (gültig/Lücke/Tippfehler): jeder Verweis wird einzeln bewertet.
+printf 'Kopf\nFactroy-%s\nfactory-%s\n#155-%s\nFoo-Bar-%s\n%s/Factory-%s/Factroy-%s\nX%s\n' \
+  "$MISSING_REF_429" "$MISSING_REF_429" "$APP_REF_429" "$APP_REF_429" \
+  "$APP_REF_429" "$MISSING_REF_429" "$APP_REF_429" "$APP_REF_429" > "$TMP_429/praefix.md"
+git -C "$TMP_429" add praefix.md
+run_adr_prefix_429 "$TMP_429"
+assert_exit 1 "$ADR_RC_429" "#461 AK461.4: unzulässiges Präfix vor -ADR-NNN → exit 1 (fail-closed)"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:2: Factroy-$MISSING_REF_429" "#461 AK461.4: Tippfehler im Präfix (Factroy-) mit Datei:Zeile gemeldet"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:3: factory-$MISSING_REF_429" "#461 AK461.4: Präfix in falscher Schreibung (factory-) gemeldet"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:4: 155-$APP_REF_429" "#461 AK461.4: Ziffern-Präfix (155-) gemeldet, auch wenn die Nummer existiert"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:5: Foo-Bar-$APP_REF_429" "#461 AK461.4: mehrteiliges Präfix (Foo-Bar-) gemeldet"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factroy-$APP_REF_429" "#461 AK461.4: Tippfehler-Präfix in gemischter Zeile einzeln gemeldet"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:7: X$APP_REF_429" "#461 AK461.4: ohne Bindestrich angeklebtes Präfix (X…ADR-NNN) gemeldet"
+# 3g. Fehler und Warnung zugleich (#461 AK461.6): Zeile 6 trägt zusätzlich die Factory-Lücke → exit 1, getrennt erkennbar.
+assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Factory-Lücke der gemischten Zeile erscheint neben den Fehlern"
+ERRORS_PART_461="$(sed -n '/Fehler/,/Warnung/p' <<< "$ADR_OUT_429")"
+WARNINGS_PART_461="$(sed -n '/Warnung/,$p' <<< "$ADR_OUT_429")"
+assert_contains_286 "$ERRORS_PART_461" "praefix.md:2: Factroy-$MISSING_REF_429" "#461 AK461.6: Fehler stehen im Fehler-Block"
+assert_absent "$ERRORS_PART_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht nicht im Fehler-Block"
+assert_contains_286 "$WARNINGS_PART_461" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Warnung steht im Warnungs-Block"
+assert_absent "$WARNINGS_PART_461" "praefix.md:2: Factroy-" "#461 AK461.6: ein Fehler steht nicht im Warnungs-Block"
+git -C "$TMP_429" rm -q --cached praefix.md; rm -f "$TMP_429/praefix.md"
 
 # 4. Fail-closed: lässt sich die Projekt-Dateimenge nicht bestimmen (ungültiger Lock), ist das rot, nicht still grün.
 printf 'kein json\n' > "$TMP_429/factory.lock"
@@ -103,7 +151,8 @@ eval "$PREV_TRAPS_429"
 REAL_OUT_429="$(bash "$ADR_PREFIX_CHECK_429" 2>&1)"
 REAL_RC_429=$?
 assert_exit 0 "$REAL_RC_429" "#429 AK429.7: adr-prefix-check.sh ist auf dem echten Repo-Stand grün"
-[ "$REAL_RC_429" -eq 0 ] || printf '%s\n' "$REAL_OUT_429"
+assert_absent "$REAL_OUT_429" "Warnung" "#461 AK461.7: adr-prefix-check.sh warnt auf dem echten Repo-Stand nicht"
+if [ "$REAL_RC_429" -ne 0 ] || grep_in "$REAL_OUT_429" -qF -- "Warnung"; then printf '%s\n' "$REAL_OUT_429"; fi
 
 # ─── AK429.8: relative Markdown-Links beider Lessons-Indizes lösen auf ──────
 # Eigener Prüfer statt scripts/checks/adr-links-check.sh: jener prüft nur Links auf ADR-Ziele, die Indizes verlinken
