@@ -61,20 +61,27 @@ Spec, Architektur und Abfolge:
 - [x] AK-X1 Diese Gates sind vorher (`main` @ `1f36544`) und nachher grün; die Ergebnisse stehen hier:
   - `run-tests.sh` + Projekt-Suite
   - `lint`, `typecheck`, `test`, `format:check`
-- [ ] AK-X2 Alle Required Checks sind grün, ihre Namen unverändert: `lint`, `test`, `issue-sync`, `factory-self-test`, `pr-closes-issue`, `config-validation`.
-- [ ] AK-X3 Ein Stage-2-Probelauf nach dem Merge verhält sich wie vorher: `start-work.sh` im ID-Modus und `pre-push.sh` auf einem Probe-Branch.
-- [ ] `OWNERSHIP.md` führt die neuen und verschobenen Dateien:
+- [x] AK-X2 Alle Required Checks sind grün, ihre Namen unverändert: `lint`, `test`, `issue-sync`, `factory-self-test`, `pr-closes-issue`, `config-validation`.
+  *Nachweis:* PR #434 – alle sechs Required Checks unter diesen Namen `SUCCESS` (`gh pr view 434 --json statusCheckRollup`).
+- [x] AK-X3 Ein Stage-2-Probelauf nach dem Merge verhält sich wie vorher: `start-work.sh` im ID-Modus und `pre-push.sh` auf einem Probe-Branch.
+  *Nachweis (2026-12-13):* `start-work.sh` im ID-Modus lief für #424 (PR #464) und #431 (dieser PR) mit vorhandener
+  Task-Datei durch, `pre-push.sh` war auf beiden Branches grün; dazwischen liefen die Pipelines für #441, #429 und #461.
+- [x] `OWNERSHIP.md` führt die neuen und verschobenen Dateien:
   - `scripts/project/*.sh`, `scripts/project/tests/**`
   - `scripts/checks/tests/lib/**`
   - `docs/project/betrieb.md`
 
   Die Anmerkungen „wandern in #432" sind entfernt. Der AK-A2-Test ist grün.
+  *Nachweis (2026-12-13):* `docs/factory/OWNERSHIP.md` @ Merge-Commit `b5d0cd9` (PR #434) führt alle vier Einträge, „wandern in
+  #432" kommt nicht mehr vor; seit T2 ersetzt `factory.lock` die Datei (#428, AK2.15d).
 
 ## Fehlerszenarien
-- [ ] F-J1 Ein Aufrufer nutzt noch den alten Skriptpfad (z. B. `deploy-gate.yml`) → ein Test der Projekt-Suite wird rot und nennt Datei und Pfad.
-- [ ] F-J2 Ein Test geht beim Umzug verloren oder wird doppelt gezählt → die Zählung aus AK-J4 geht nicht auf, die Task ist nicht fertig.
-- [ ] F-J3 Die Projekt-Suite scheitert, aber der Required Check `test` bleibt grün → per Negativprobe ausgeschlossen (AK-J3).
-- [ ] F-K1 Ein Factory-Text verliert eine Anweisung ohne Ersatz-Verweis → Vorher/Nachher-Abgleich der Abschnitte (AK-K2), Review prüft die Verweise.
+- [x] F-J1 Ein Aufrufer nutzt noch den alten Skriptpfad (z. B. `deploy-gate.yml`) → ein Test der Projekt-Suite wird rot und nennt Datei und Pfad.
+- [x] F-J2 Ein Test geht beim Umzug verloren oder wird doppelt gezählt → die Zählung aus AK-J4 geht nicht auf, die Task ist nicht fertig.
+- [x] F-J3 Die Projekt-Suite scheitert, aber der Required Check `test` bleibt grün → per Negativprobe ausgeschlossen (AK-J3).
+- [x] F-K1 Ein Factory-Text verliert eine Anweisung ohne Ersatz-Verweis → Vorher/Nachher-Abgleich der Abschnitte (AK-K2), Review prüft die Verweise.
+  *Nachweis F-J1–F-K1 (2026-12-13):* AK-J1 (Aufrufer-Tests der Projekt-Suite), Zählung AK-J4 (1835 + 90 = 1894 + 31),
+  Negativprobe AK-J3 (`exit 77` → Check `test` rot) und AK-K2-Abgleich sind unten unter „Technische Notizen" belegt.
 
 ## Technische Notizen
 **Ablauf (Q12, 2026-10-22):** ein PR, Phase 2 **manuell in zwei Etappen**, je Etappe eine frische
