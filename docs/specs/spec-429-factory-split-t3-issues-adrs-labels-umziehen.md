@@ -116,8 +116,12 @@ geschlossen. #454, #357 und #178 tragen `build-pipeline`. #321 verweist auf noth
   und OPERATING-Texten. TCH #321 verweist per Kommentar auf das erste.
 - [ ] **AK429.3** (AK3.8, AK3.9) GIVEN `factory.config.yml` WHEN man `labels.aspects_extra` liest THEN steht dort
   `[build-pipeline]` und nicht mehr `factory-pipeline`. `config-validation-check` ist grün.
-  `start-work.sh --labels build-pipeline` wird akzeptiert, `--labels factory-pipeline` abgelehnt
-  (Self-/Projekt-Test).
+  **Präzisiert (Ralf, 2026-12-13):** `start-work.sh`/`create-issue.sh` prüfen Labels nicht gegen die Konfiguration
+  und gehören der Factory (`factory.lock`); die harte Ablehnung ist ein dev-factory-Punkt (Kommentar an
+  nothra/dev-factory#124, Endnachweis im Update-PR auf Epic-Ebene). In TCH belegt ein Projekt-Test in
+  `run-project-tests.sh` die Datenquelle: die zulässige Label-Menge (`labels.aspects` + `labels.aspects_extra`)
+  enthält `build-pipeline` und nicht `factory-pipeline`; Drift-Guard `label_drift_431` und
+  `config-validation-check` sind grün.
 - [ ] **AK429.4** (AK3.9) GIVEN ein Entwickler oder Skill klassifiziert ein TCH-Issue WHEN er
   `docs/factory/PROJECT-CONTEXT.md` → „Projekt-Labels" liest THEN findet er `build-pipeline` mit Bedeutung,
   Pfad-/Subsystem-Ankern und Zweifelsregel. Anker sind TCH-eigene Workflows unter `.github/workflows/`

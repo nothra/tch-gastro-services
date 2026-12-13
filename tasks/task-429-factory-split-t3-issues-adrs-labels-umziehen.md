@@ -18,7 +18,7 @@ Spec: [`docs/specs/spec-429-factory-split-t3-issues-adrs-labels-umziehen.md`](..
 <!-- Von /requirements befüllt oder manuell eingeben -->
 - [ ] AK429.1 Schritt A: 10 Issues in dev-factory mit `factory-pipeline`, #288/#290 geschlossen, #454/#357/#178 mit `build-pipeline`, Ziel-Nummern in der Spec-Tabelle
 - [ ] AK429.2 Neue dev-factory-Issues zu Factory-ADR-040 (Querverweis #321) und zu `factory-pipeline` in Skill-/OPERATING-Texten
-- [ ] AK429.3 `labels.aspects_extra: [build-pipeline]`, Config-Validierung grün, `start-work.sh --labels` akzeptiert `build-pipeline` und lehnt `factory-pipeline` ab
+- [ ] AK429.3 `labels.aspects_extra: [build-pipeline]`, Config-Validierung grün, Projekt-Test belegt Label-Menge (`build-pipeline` ja, `factory-pipeline` nein); harte Ablehnung in `start-work.sh` ist dev-factory#124 (Präzisierung, siehe Spec)
 - [ ] AK429.4 `PROJECT-CONTEXT.md` → „Projekt-Labels" beschreibt `build-pipeline` (Bedeutung, Anker, Zweifelsregel), der `factory-pipeline`-Abschnitt entfällt
 - [ ] AK429.5 Keine projekteigene lebende Datei bietet `factory-pipeline` an oder erwartet es
 - [ ] AK429.6 `CLAUDE.md`, `README.md` und `CONTRIBUTING.md` verweisen für Factory-Arbeit auf `nothra/dev-factory` und den Update-PR, der GitLab-Verweis ist ersetzt
