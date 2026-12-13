@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -87,6 +87,12 @@ ist der Wächter (AK429.8); die 7 Nitpicks aus Iteration 2 bleiben bewusst offen
 **Iteration 3 (2026-12-13): APPROVED** – 0 kritisch, 0 wichtig; kritisches Finding aus Iteration 2 als behoben
 bestätigt. Gates grün: `adr-links-check` (358), `adr-prefix-check`, `routes-doc-check`, `import-context-limit`,
 `factory-integrity`, `run-project-tests.sh` 401 grün / 0 rot. Nitpicks bleiben optional.
+
+**/test (2026-12-13):** Keine Testlücke gefunden, keine neuen Tests nötig. `run-project-tests.sh` 401 grün / 0 rot;
+`adr-prefix-check`, `adr-links-check` (358) und `factory-integrity` (139 Dateien) grün. AK429.3–429.8 sind durch den
+Block `#429` in `factory-split-t3-tests.sh` abgedeckt (Happy Path, Fail-closed, Grenzfälle, Mutationsbelege oben).
+AK429.1/429.2/429.9 sind GitHub-Zustand bzw. Factory-Gate und stehen als manuelle Nachweise oben. Coverage: einzige
+App-Änderung ist ein Kommentar in `app/api/health/route.ts`, keine Logik, daher kein App-Coverage-Lauf nötig.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
