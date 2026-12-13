@@ -64,8 +64,16 @@ in den Scope dieser Task.
 - [ ] **AK3** GIVEN die Release-Notes der übersprungenen Majors je Action WHEN sie gegen die heutigen `with:`-Parameter und das genutzte Verhalten abgeglichen sind THEN ist jede relevante Breaking Change im Workflow nachgezogen oder als „nicht betroffen" mit Begründung in der Task-Datei vermerkt.
 - [ ] **AK4** GIVEN Tests/Guards im Projekt-Besitz WHEN sie die Versionen dieser Actions als Text erwarten THEN sind sie angepasst, und `scripts/checks/pre-push.sh` ist grün.
 - [ ] **AK5** GIVEN der PR WHEN `ci.yml` auf dem PR läuft THEN sind alle Jobs grün, und das Log/die Annotations enthalten keine Node-20-Deprecation-Warnung.
-- [ ] **AK6** GIVEN der Merge nach `main` WHEN `deploy-gate.yml` läuft THEN ist der Lauf grün und ohne Node-20-Deprecation-Warnung (Nachweis per `/post-merge-verify`; `upload-artifact` läuft nur bei Fehler und ist über AK1 statisch belegt).
+- [ ] **AK6** GIVEN `deploy-gate.yml` (läuft nur auf `push: main`, also nicht am PR) WHEN seine Action-Referenzen mit denen von `ci.yml` verglichen werden THEN nutzt es für `actions/checkout`, `pnpm/action-setup` und `actions/setup-node` dieselben Ziel-Majors, deren warnungsfreier Lauf über AK5 belegt ist, und `actions/upload-artifact` (nur bei Fehler) ist über AK1 statisch belegt.
 - [ ] **AK7** GIVEN `deploy-freeze-release.yml` (nur `workflow_dispatch`, hebt einen Deploy-Freeze auf) WHEN die Task abgeschlossen wird THEN ist die Node-24-Fähigkeit statisch über AK1/AK2 belegt; der Workflow wird **nicht** eigens zum Nachweis ausgelöst.
+
+Alle AKs sind vor dem Merge abhakbar (Guardrail: keine offene Checkbox beim Merge, nothra/tch-gastro-services#63).
+
+## Nachtest nach dem Merge (ohne Checkbox)
+
+`/post-merge-verify`: Der erste `deploy-gate.yml`-Lauf auf `main` nach dem Merge ist grün und enthält
+keine Node-20-Deprecation-Warnung in Log/Annotations. Weicht er ab → Folge-Issue bzw. Fix-PR, nicht
+diese Task wieder öffnen.
 
 ## Fehlerszenarien
 

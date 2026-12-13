@@ -22,13 +22,15 @@ Spec: [`docs/specs/spec-454-actions-node24.md`](../docs/specs/spec-454-actions-n
 - [ ] AK3: Breaking Changes der übersprungenen Majors geprüft, nachgezogen oder „nicht betroffen" begründet
 - [ ] AK4: Tests/Guards im Projekt-Besitz angepasst, `pre-push.sh` grün
 - [ ] AK5: `ci.yml` auf dem PR grün und ohne Node-20-Deprecation-Warnung
-- [ ] AK6: `deploy-gate.yml` nach Merge grün und ohne Node-20-Warnung (`/post-merge-verify`)
+- [ ] AK6: `deploy-gate.yml` nutzt dieselben Ziel-Majors wie `ci.yml` (über AK5 belegt), upload-artifact über AK1
 - [ ] AK7: `deploy-freeze-release.yml` statisch belegt, nicht eigens ausgelöst
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
 Kein ADR-Trigger (reine Versionsanhebung), `/architecture` entfällt. Factory-Workflows sind
 nicht im Scope (nothra/dev-factory#43).
+Nachtest nach dem Merge (bewusst ohne Checkbox): `/post-merge-verify` prüft den ersten
+`deploy-gate.yml`-Lauf auf `main` auf grün und auf fehlende Node-20-Warnung.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
