@@ -257,7 +257,7 @@ jobs:
           echo "E2E grün + PRD migriert + kein Freeze → Promote $SHA nach production"
           git push origin "HEAD:production"
 
-      # CI-grün ≠ Prod-grün (ADR-007): das tatsächlich deployte Prod verifizieren – neuer Code
+      # CI-grün ≠ Prod-grün (Factory-ADR-007): das tatsächlich deployte Prod verifizieren – neuer Code
       # UND migrierte DB. Erst auf den Prod-Build dieses Commits warten, dann /api/health
       # (DB-Read auf die roles-Spalte). Prod ist öffentlich → kein Bypass-Header nötig.
       - name: Auf PRD-Deployment warten + Healthcheck

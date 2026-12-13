@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# factory-extract-tests.sh – Tests zu scripts/project/factory-extract.sh (#427, ADR-063 Nachtrag)
+# factory-extract-tests.sh – Tests zu scripts/project/factory-extract.sh (#427, Factory-ADR-063 Nachtrag)
 #
 # Wird von run-project-tests.sh gesourct (teilt PASS/FAIL und die Prüf-Helfer), nie direkt
 # ausgeführt. `git filter-repo` und `gitleaks` laufen hier nie echt: beide kommen als Stub über

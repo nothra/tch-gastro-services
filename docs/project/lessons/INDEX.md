@@ -10,7 +10,7 @@
 > Wohin ein Learning gehört, regelt allein `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder
 > Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 
-**[`docs/project/lessons/frontend-react.md`](../project/lessons/frontend-react.md)** – React/UI, Client Components, route-neutrale UI-Bausteine · **Laden bei:** `/implement`, `/review` bei React/UI-Komponenten
+**[`docs/project/lessons/frontend-react.md`](frontend-react.md)** – React/UI, Client Components, route-neutrale UI-Bausteine · **Laden bei:** `/implement`, `/review` bei React/UI-Komponenten
 
 - `useActionState` + Inline-Toggle: ESLint `react-hooks/set-state-in-effect` (aus #49)
 - Route-neutrale Module: keine Feature-Imports beim Implementieren prüfen (aus #52, Review-Finding)
@@ -38,7 +38,7 @@
 - Rezidiv #369: Lauf-Sperre eines Menü-/Dialog-Bausteins im Fix nur für den auffälligen Eintrag gelöst – Geschwister-Einträge (Bearbeiten/Löschen) schlossen weiter; Sperre für alle Interaktionsflächen im Baustein, Test `it.each` (aus #406, Review-Iteration 2)
 - Sonderzweig (leer/gesperrt) in einer Komponente mit Erfassen-/Bearbeiten-Betriebsart: betriebsartabhängige Texte aus einer Hilfsfunktion für beide Zweige, nicht als Literal – „Erfassen“ stand auch beim Bearbeiten (aus #420, Review-Iteration 1 W1)
 
-**[`docs/project/lessons/next-auth.md`](../project/lessons/next-auth.md)** – Next.js-Framework, `proxy.ts`, NextAuth/Session, öffentliche Routen · **Laden bei:** `/implement`, `/review` bei Auth/`proxy.ts`/Routen
+**[`docs/project/lessons/next-auth.md`](next-auth.md)** – Next.js-Framework, `proxy.ts`, NextAuth/Session, öffentliche Routen · **Laden bei:** `/implement`, `/review` bei Auth/`proxy.ts`/Routen
 
 - Next.js 16: Middleware heißt `proxy.ts` (aus #48)
 - NextAuth v5: Custom-Session-/JWT-Claims typisieren (aus #48)
@@ -48,7 +48,7 @@
 - `/_next/image`-Rauchtest gegen beliebiges `public/`-Asset kann am eigenen Auth-Proxy-Matcher scheitern (interner Self-Fetch der Bildoptimierung läuft durch denselben Proxy) statt an der Optimierung selbst – gegen einen matcher-ausgenommenen Pfad testen (aus #337, /implement-Selbstfund)
 - Nachtrag: tragfähiger `/_next/image`-Nachweis ist `/favicon.ico` (200); SVG-Ablehnung 400 ist der GHSA-2464-Fix, kein Fehler (aus #443)
 
-**[`docs/project/lessons/db-drizzle.md`](../project/lessons/db-drizzle.md)** – Drizzle ORM, Migrationen, IDOR, Soft-Delete, Joins, guarded UPDATE, Zod-Obergrenzen · **Laden bei:** `/implement`, `/review`, `/test` bei Data-Layer (Drizzle)
+**[`docs/project/lessons/db-drizzle.md`](db-drizzle.md)** – Drizzle ORM, Migrationen, IDOR, Soft-Delete, Joins, guarded UPDATE, Zod-Obergrenzen · **Laden bei:** `/implement`, `/review`, `/test` bei Data-Layer (Drizzle)
 
 - Drizzle-Migration bei Enum-Wert-Wechsel / Spalte→Array (aus #48)
 - Drizzle UPDATE/DELETE: `.returning()` liefert `T | undefined`, nicht `T` (aus #50, Refactoring-Finding)
@@ -62,7 +62,7 @@
 - Zweiter Fehler-Übersetzungs-Wrapper um einen einzelnen DB-Call: Catch-Scope exakt auf den riskanten Aufruf begrenzen, nicht auf nachfolgende unabhängige Schritte (z. B. `revalidatePath`) ausweiten (aus #353, Review-Runde-1-Finding)
 - Wegwerf-E2E-Verifikation gegen den lokalen Dev-Server schreibt in dieselbe geteilte Dev-DB wie die DB-Integrationstests – ohne `__test__`-Präfix oder manuelles Aufräumen danach bricht eine spätere, fremde DB-Regressionstest-Annahme (aus #346, /test-Selbstfund) · **Laden bei:** `/implement` – bei Wegwerf-E2E-Verifikation gegen die lokale Dev-DB; `/test` – bei unerklärtem, diff-unabhängigem DB-Integrationstest-Fehlschlag
 
-**[`docs/project/lessons/testing.md`](../project/lessons/testing.md)** – Vitest, Coverage, Zod-Meldungs-Tests, React-/E2E-/Playwright-Tests der App · **Laden bei:** `/implement`, `/test`, `/review` beim Testschreiben/Coverage der App
+**[`docs/project/lessons/testing.md`](testing.md)** – Vitest, Coverage, Zod-Meldungs-Tests, React-/E2E-/Playwright-Tests der App · **Laden bei:** `/implement`, `/test`, `/review` beim Testschreiben/Coverage der App
 
 - Vitest + Testing Library ohne `globals: true` (aus #48)
 - Guard-Clause-Branches in Server Actions brauchen dedizierte Tests (aus #51, Review-Finding)
@@ -93,12 +93,13 @@
 - Test rot unter Volllast (z. B. `eslint.config.test.ts`-`beforeAll`-Timeout) nach einem Dependency-Bump: erst denselben Test auf `main` bei vergleichbarer Last laufen lassen und isoliert auf ruhiger Maschine wiederholen, bevor er dem Bump zugeschrieben oder als „grün" abgehakt wird – beide Läufe in die Task-Notiz (aus #453, /test-Selbstfund) · **Laden bei:** `/test` – bei rotem Timeout-Test ohne Bezug zum Diff
 - Factory-Sync löscht/ersetzt eine Datei, die Projekt-Tests lesen (`OWNERSHIP.md`, `FACTORY.md`): Suite nach dem letzten Eingriff laufen lassen, Pfade in `scripts/project/tests/` greppen, auf `factory.lock` umstellen, veraltete Migrationstests entfernen (aus #428, Review-Iteration 1)
 
-**[`docs/project/lessons/repo-werkzeuge.md`](../project/lessons/repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*` oder einem neuen Gate um einen externen Scanner
+**[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 
 - Gate um einen fremden Scanner: alle Abschalt-Eingänge (Ziel-/Arbeitsverzeichnis-Dateien, Umgebung, Inline-Marker, globale Fingerprints) und alle Datenflächen (Messages, alle Refs) vorab aufzählen, je Eintrag Test + Gegenbeweis mit echtem Scanner (aus #427, Security-Review + Re-Review)
 - Umschreibregel über Repo-Inhalt: alte gegen neue Regel auf dem echten Bestand vergleichen, jede abweichende Zeile ansehen (aus #427, Review-Iteration 1)
+- Link-/Pfad-Gate: Fixtures zur Laufzeit bauen, Notizen ohne Fixture-Pfad, verschobene Index-Links nachprüfen, Existenz-Assertion gegen „grün bei fehlender Eingabedatei", `trap` für Temp-Verzeichnisse (aus #429, Review-Iteration 2 + Rework)
 
-**[`docs/project/lessons/build-tooling.md`](../project/lessons/build-tooling.md)** – pnpm, Turbopack/Vercel-Bundling, Typecheck-Gate, Abhängigkeiten/Audit · **Laden bei:** bei Build/CI/Dependencies/Vercel-Bundling
+**[`docs/project/lessons/build-tooling.md`](build-tooling.md)** – pnpm, Turbopack/Vercel-Bundling, Typecheck-Gate, Abhängigkeiten/Audit · **Laden bei:** bei Build/CI/Dependencies/Vercel-Bundling
 
 - Lint/Vitest fangen keine Typfehler – Gate-Lücke bis zum manuellen `pnpm build` (aus #137)
 - pnpm@11: `overrides`/Settings gehören in `pnpm-workspace.yaml`, nicht ins `package.json`-`pnpm`-Feld (aus #167)
@@ -114,14 +115,14 @@
 - `pnpm update <paket>@^X` schreibt den neuesten Specifier (`^4.6.7` statt `^4.6.6`) – in Spec/AK die Untergrenze nennen, geschriebenen Specifier in die Task-Notiz übernehmen (aus #448, Review-Nitpick)
 - AK „ohne Alt-Lockfile" nicht mit `pnpm install` gegen das bestehende Lockfile abhaken – Frisch-Auflösung per `pnpm install --lockfile-only` ohne Lockfile, je mit/ohne Override messen (aus #412, Review-Runde-1-Finding)
 
-**[`docs/project/lessons/code-style.md`](../project/lessons/code-style.md)** – Clean-Code-Muster der App (`lib/`, Schema-Konstanten, JSDoc, Tailwind) · **Laden bei:** `/refactor`, `/review` (Clean-Code)
+**[`docs/project/lessons/code-style.md`](code-style.md)** – Clean-Code-Muster der App (`lib/`, Schema-Konstanten, JSDoc, Tailwind) · **Laden bei:** `/refactor`, `/review` (Clean-Code)
 
 - Neue `lib/`-Module domänenspezifisch benennen, kein generisches `utils` (aus #105, Review-Finding)
 - Magic-Number-Konsistenz-Bewertung braucht projektweiten Grep, nicht nur Datei-/PR-lokalen Vergleich (aus #142, Review→Refactor-Diskrepanz)
 - JSDoc auf einem geteilten Options-Interface, die einen konkreten Produktionswert nennt, driftet beim zweiten Konsumenten mit abweichendem Wert – gleiches Muster an einem Nachbarfeld derselben Struktur übersehen (aus #182, Review-Runde 1 W2 + Runde 2 Nitpick 1)
 - Rezidiv „X schützt vor Y": benannte Tailwind-Gruppe (`group/name`) schützt nur vor fremden `.group`-Vorfahren, nicht vor Verschachtelung – Wirkungsbehauptung gegen die Selektorsemantik prüfen, an allen Fundstellen (ADR, Kommentar, Testname) gleich eng formulieren (aus #403, Review-Iteration 2 W1)
 
-**[`docs/project/lessons/factory-workflow.md`](../project/lessons/factory-workflow.md)** – App-/UI-spezifische Workflow-Stolpersteine (Routen, E2E im Worktree, UI-Einstiegspunkte, Layout-Specs) · **Laden bei:** `/implement`, `/review` bei Routen/UI/E2E im Worktree
+**[`docs/project/lessons/factory-workflow.md`](factory-workflow.md)** – App-/UI-spezifische Workflow-Stolpersteine (Routen, E2E im Worktree, UI-Einstiegspunkte, Layout-Specs) · **Laden bei:** `/implement`, `/review` bei Routen/UI/E2E im Worktree
 
 - App-Router erzeugt Routen aus mehr als `page.tsx`/`route.ts` (aus #145) → `/implement` – bei Routen/`docs/routes.md`
 - E2E im frischen Worktree: vorhandene `.env.local` ≠ geseedete DB – `CredentialsSignin` zuerst gegen `db:migrate` + `db:seed` prüfen; `dotenv`-Nutzung löst den Secret-Datei-Guardrail aus (aus #370, /test-Nachtest) → `/implement`, `/test` – bei erstem E2E-Lauf im Worktree

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# factory-extract.sh – die Factory mit Historie aus TCH herauslösen (#427, ADR-063 D5 + Nachtrag 2026-10-23)
+# factory-extract.sh – die Factory mit Historie aus TCH herauslösen (#427, Factory-ADR-063 D5 + Nachtrag 2026-10-23)
 #
 # Projekteigenes Einmal-Werkzeug: es kennt den TCH-Slug und wandert nicht mit ins Factory-Repo.
 #

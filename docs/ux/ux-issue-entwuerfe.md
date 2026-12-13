@@ -297,4 +297,4 @@ Die Login-Seite hat keine Labels, nur Platzhaltertexte.
 Die Dev-DB enthält Test-Rückstände („E2E346 …", „Testbier 354321"), die jede
 Design-Beurteilung verzerren. Ein `pnpm db:seed:demo` mit realistischen Beispieldaten
 (Montagsrunde, 8–10 Teilnehmer, gängige Getränke) würde Screenshots und Abnahmen erleichtern.
-Schwelle Issue vs. `kleinfunde.md` gemäß ADR-043 prüfen.
+Schwelle Issue vs. `kleinfunde.md` gemäß Factory-ADR-043 prüfen.

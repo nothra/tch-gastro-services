@@ -1,9 +1,9 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# factory.config.yml — Team-Override für TCH Gastro Services (ADR-009)
+# factory.config.yml — Team-Override für TCH Gastro Services (Factory-ADR-009)
 # ─────────────────────────────────────────────────────────────────────────────
 #
 # Begründung/Trade-off der Knöpfe: siehe factory.defaults.yml → skills.<name>
-# (Tags @reason/@tradeoff, ADR-011). Diese Datei zitiert nicht, sie überschreibt nur.
+# (Tags @reason/@tradeoff, Factory-ADR-011). Diese Datei zitiert nicht, sie überschreibt nur.
 #
 # ── Knopf: skills.implement / skills.pr-shepherd (max_turns) ─────────────────
 # Learning aus Task 49 (Getränke-Katalog-Preise, 2026-07-14): Mit den Default-
@@ -35,19 +35,19 @@
 # einen validierten höheren Deckel angehoben, um Spielraum zum Erkennen
 # "kein echter Rückstand" zu geben.
 #
-# ── Knopf: skills.implement (Tier-Frage GEKLÄRT, #197 / ADR-038) ─────────────
+# ── Knopf: skills.implement (Tier-Frage GEKLÄRT, #197 / Factory-ADR-038) ─────────────
 # Die früher hier offene implement-Tier-Frage (Task 135: Sonnet 5 reichte für
 # einen kleinen Fix; Task 53: Sonnet 5 riss 3x bei größerem Scope) ist jetzt
 # ENTSCHIEDEN – nicht mehr pauschal pro Skill, sondern GRÖSSENABHÄNGIG
-# (factory.defaults.yml → skills.implement.tier_by_size, ADR-038): kleiner Lauf
+# (factory.defaults.yml → skills.implement.tier_by_size, Factory-ADR-038): kleiner Lauf
 # (Proxy < Schwelle) → light, großer → heavy; statisches tier: heavy bleibt als
 # Fail-Safe. Der frühere provisorische `implement: { tier: heavy }`-Override ist
 # damit aufgelöst (AK12) – hier steht nur noch der bewusste max_turns-Deckel.
 # @reason (max_turns=80): großer implement-Lauf braucht Spielraum; 80 ist das
-#   Gate-Policy-Maximum (ADR-009 §6, MAX_TURNS_CEILING). Wiederkehrendes
+#   Gate-Policy-Maximum (Factory-ADR-009 §6, MAX_TURNS_CEILING). Wiederkehrendes
 #   Turn-Limit-Exhaustion-Muster (Task 49: 20→40, Task 53: 40→50, zuletzt #324:
 #   erneuter 3×-Abbruch am damaligen Maximum 50, trotz fast fertigem Diff über
-#   6 Module/15 AC) führte zur Anhebung der Ceiling selbst auf 80 (ADR-051, #348) –
+#   6 Module/15 AC) führte zur Anhebung der Ceiling selbst auf 80 (Factory-ADR-051, #348) –
 #   ein früherer Versuch, direkt auf 80 zu setzen, war noch vom Gate abgelehnt worden.
 skills:
   implement: { max_turns: 80 }
@@ -55,7 +55,7 @@ skills:
   codify: { max_turns: 30 }
   test: { max_turns: 40 }
 
-# ── Knöpfe: commands.* und start_work.hint (ADR-063 D3, #431) ────────────────
+# ── Knöpfe: commands.* und start_work.hint (Factory-ADR-063 D3, #431) ────────────────
 # Die Gate-Kommandos der TCH-App (vorher als pnpm-Defaults in pre-commit.sh/pre-push.sh/
 # run-pipeline.sh/start-work.sh hartkodiert). Env-Overrides FACTORY_*_COMMAND haben Vorrang.
 # CI liest lint/test weiter aus den Repo-Variablen (ci.yml, Q7) – beide Werte müssen übereinstimmen.
@@ -73,8 +73,9 @@ start_work:
   # #428 AK2.17b: v0.8.0 kopiert nichts mehr von sich aus – .env.local bleibt per copy_files in jedem Worktree.
   copy_files: [".env.local"]
 
-# ── Knopf: labels.aspects_extra (ADR-063 D3, #431) ───────────────────────────
+# ── Knopf: labels.aspects_extra (Factory-ADR-063 D3, #431) ───────────────────────────
 # TCH-eigene Aspekt-Labels zusätzlich zu den generischen aus factory.defaults.yml. Bedeutung und
-# Zuordnungsregel: PROJECT-CONTEXT.md → „Projekt-Labels". `factory-pipeline` wandert in T3 (Epic #424).
+# Zuordnungsregel: PROJECT-CONTEXT.md → „Projekt-Labels". Factory-Arbeit hat hier kein Label mehr – sie gehört
+# nach nothra/dev-factory (#429, Epic #424).
 labels:
-  aspects_extra: [factory-pipeline]
+  aspects_extra: [build-pipeline]

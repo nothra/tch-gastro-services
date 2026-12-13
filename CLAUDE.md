@@ -2,7 +2,8 @@
 
 Projekt-Regeln für Claude Code. Der generische Teil (Factory-Prinzipien, Pipeline, Guidelines,
 Guardrails) steht in `docs/factory/FACTORY.md` und gehört der Factory (Pfadmenge in `factory.lock`);
-hier stehen nur die Regeln, die TCH-spezifisch sind.
+hier stehen nur die Regeln, die TCH-spezifisch sind. Factory-Arbeit: in `nothra/dev-factory`,
+Übernahme per Release + Update-PR (`factory-update.yml`).
 
 @docs/factory/FACTORY.md
 

@@ -4,11 +4,12 @@ Danke, dass du an **TCH Gastro Services** mitwirkst – der maßgeschneiderten, 
 PWA für die Gastronomie-Vorgänge des Tennisclub Heuchelheim. Dieses Dokument beschreibt, wie
 weitere Entwickler im TCH-Umfeld an **dieser Anwendung** mitarbeiten.
 
-> **Die dm Development Factory ist ein Werkzeug, kein Gegenstand der Entwicklung.**
-> Das Repo nutzt die Factory (agentische Entwicklung mit Claude Code) als **Entwicklungs-Harness**,
-> der die Arbeitsweise strukturiert und Qualitäts-Gates erzwingt. Sie ist **nicht** Teil der
-> ausgelieferten Anwendung – siehe [`README.md`](README.md), Abschnitt „Entwicklung mit der
-> dm-Factory (Werkzeug)". Wir entwickeln **die App**, nicht das Factory-Template.
+> **Die Development Factory ist ein Werkzeug, kein Gegenstand der Entwicklung.**
+> Das Repo nutzt die Factory aus [`nothra/dev-factory`](https://github.com/nothra/dev-factory) (agentische
+> Entwicklung mit Claude Code) als **Entwicklungs-Harness**, der die Arbeitsweise strukturiert und
+> Qualitäts-Gates erzwingt. Sie ist **nicht** Teil der ausgelieferten Anwendung – siehe
+> [`README.md`](README.md), Abschnitt „Entwicklung mit der Development Factory (Werkzeug)". Hier entwickeln wir
+> **die App**; Factory-Arbeit findet in `nothra/dev-factory` statt.
 
 ---
 
@@ -76,7 +77,8 @@ Wir arbeiten **Issue-first** und über die Factory-Pipeline. Die verbindlichen D
 
 ## Beitragsarten
 
-Beiträge beziehen sich auf das **TCH-Produkt** oder auf den **Factory-Harness**, der es baut:
+Beiträge beziehen sich auf das **TCH-Produkt** und seine Build-/Deploy-Strecke; Factory-Arbeit gehört nach
+`nothra/dev-factory` (letzter Punkt):
 
 - **✨ Features** – neue fachliche Funktionen (siehe Fachdomäne in
   [`docs/factory/PROJECT-CONTEXT.md`](docs/factory/PROJECT-CONTEXT.md) und die Specs unter
@@ -84,10 +86,13 @@ Beiträge beziehen sich auf das **TCH-Produkt** oder auf den **Factory-Harness**
 - **🐛 Bugfixes** – Fehlverhalten in der App beheben. Label: `bug`.
 - **📖 Dokumentation** – README, ADRs, Specs, Kommentare verbessern. Label: `documentation`.
 - **🧪 Tests** – Unit-/Integration- (Vitest) oder E2E-Abdeckung (Playwright) ergänzen. Aspekt-Label: `test`.
-- **🏭 Factory / Harness** – Arbeit am Werkzeug statt am Produkt: Pipeline, Skills, Gates,
-  Factory-Doku. Die Abgrenzung zur App entscheidet sich an den Pfad-Ankern beider Seiten –
-  kanonisch in [`git-workflow.md`](docs/factory/guidelines/git-workflow.md) → „GitHub-Labels".
-  Aspekt-Label: `factory-pipeline`.
+- **🚚 Build / Deploy** – Arbeit an TCHs eigener Build-, CI- und Deploy-Strecke (`ci.yml`,
+  `deploy-gate.yml`, Deploy-/Freeze-Skripte unter `scripts/project/`). Aspekt-Label: `build-pipeline`
+  (Zuordnungsregel: [`PROJECT-CONTEXT.md`](docs/factory/PROJECT-CONTEXT.md) → „Projekt-Labels").
+- **🏭 Factory / Harness** – Arbeit am Werkzeug (Pipeline, Skills, Gates, Factory-Doku, alle Dateien aus
+  `factory.lock`) findet **nicht hier** statt, sondern in [`nothra/dev-factory`](https://github.com/nothra/dev-factory).
+  Nach TCH kommt sie per Release + Update-PR (Workflow `factory-update.yml`, Stand in `factory.lock`);
+  direkte Änderungen an übernommenen Dateien meldet das Gate `factory-integrity`.
 
 Die Label-Konvention („genau ein Art-Label + beliebig viele Aspekt-Labels") ist in
 [`docs/factory/guidelines/git-workflow.md`](docs/factory/guidelines/git-workflow.md) beschrieben;
