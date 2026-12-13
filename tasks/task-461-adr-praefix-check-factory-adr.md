@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -47,12 +47,18 @@ Kein ADR-Trigger: Präzisierung eines bestehenden Projekt-Checks innerhalb Facto
 | M2 (AK461.3) | Zweig `App-) ;;` vor `'')` eingefügt (App-ADR ungeprüft zulässig) | 2 rot: „AK461.3: App-ADR-998 ohne App-ADR → exit 1 (erwartet exit=1, war 0)", „AK461.3: die Meldung nennt Datei:Zeile und App-ADR-NNN" |
 | M3 (AK461.4) | Fehler-`printf` im Zweig `*)` durch `:` ersetzt | 7 rot: alle sechs AK461.4-Asserts (u. a. „erwartet exit=1, war 0") und „AK461.6: Fehler stehen im Fehler-Block" |
 
+**/test (2026-12-13):** Review-Nitpick „angeklebtes Präfix" festgeschrieben: Fixture 3f um Zeile `X<App-ADR>` erweitert,
+neuer Assert „ohne Bindestrich angeklebtes Präfix (X…ADR-NNN) gemeldet". Mutation M4 (Muster auf `([A-Za-z0-9]+-)?ADR-`
+zurückgestutzt) → 2 rot (Foo-Bar- und X…ADR-NNN), danach zurückgesetzt. Ergebnis: Projekt-Suite 424 grün / 0 rot.
+Kein Produktionscode geändert; Coverage-Schwelle betrifft die TS-App, nicht dieses Bash-Skript.
+
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 - [x] Versionslücke → Warnung statt fail-closed (Entwickler, 2026-12-13, Spec E1)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Review 1 (2026-12-13): **APPROVED**, 0 kritisch / 0 wichtig / 3 Nitpicks – Details in `tasks/review-461.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

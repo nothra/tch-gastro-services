@@ -116,9 +116,9 @@ mv "$TMP_429/docs/factory/adr-weg" "$TMP_429/docs/factory/adr"
 
 # 3f. Unzulässige Präfixe (#461 E2): jedes Wort vor -ADR-NNN außer genau Factory/App → fail-closed, Verweis samt Präfix.
 #     Gemischte Zeile (gültig/Lücke/Tippfehler): jeder Verweis wird einzeln bewertet.
-printf 'Kopf\nFactroy-%s\nfactory-%s\n#155-%s\nFoo-Bar-%s\n%s/Factory-%s/Factroy-%s\n' \
+printf 'Kopf\nFactroy-%s\nfactory-%s\n#155-%s\nFoo-Bar-%s\n%s/Factory-%s/Factroy-%s\nX%s\n' \
   "$MISSING_REF_429" "$MISSING_REF_429" "$APP_REF_429" "$APP_REF_429" \
-  "$APP_REF_429" "$MISSING_REF_429" "$APP_REF_429" > "$TMP_429/praefix.md"
+  "$APP_REF_429" "$MISSING_REF_429" "$APP_REF_429" "$APP_REF_429" > "$TMP_429/praefix.md"
 git -C "$TMP_429" add praefix.md
 run_adr_prefix_429 "$TMP_429"
 assert_exit 1 "$ADR_RC_429" "#461 AK461.4: unzulässiges Präfix vor -ADR-NNN → exit 1 (fail-closed)"
@@ -127,6 +127,7 @@ assert_contains_286 "$ADR_OUT_429" "praefix.md:3: factory-$MISSING_REF_429" "#46
 assert_contains_286 "$ADR_OUT_429" "praefix.md:4: 155-$APP_REF_429" "#461 AK461.4: Ziffern-Präfix (155-) gemeldet, auch wenn die Nummer existiert"
 assert_contains_286 "$ADR_OUT_429" "praefix.md:5: Foo-Bar-$APP_REF_429" "#461 AK461.4: mehrteiliges Präfix (Foo-Bar-) gemeldet"
 assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factroy-$APP_REF_429" "#461 AK461.4: Tippfehler-Präfix in gemischter Zeile einzeln gemeldet"
+assert_contains_286 "$ADR_OUT_429" "praefix.md:7: X$APP_REF_429" "#461 AK461.4: ohne Bindestrich angeklebtes Präfix (X…ADR-NNN) gemeldet"
 # 3g. Fehler und Warnung zugleich (#461 AK461.6): Zeile 6 trägt zusätzlich die Factory-Lücke → exit 1, getrennt erkennbar.
 assert_contains_286 "$ADR_OUT_429" "praefix.md:6: Factory-$MISSING_REF_429" "#461 AK461.6: die Factory-Lücke der gemischten Zeile erscheint neben den Fehlern"
 errors_part_461="$(sed -n '/Fehler/,/Warnung/p' <<< "$ADR_OUT_429")"
