@@ -4,11 +4,12 @@ Danke, dass du an **TCH Gastro Services** mitwirkst – der maßgeschneiderten, 
 PWA für die Gastronomie-Vorgänge des Tennisclub Heuchelheim. Dieses Dokument beschreibt, wie
 weitere Entwickler im TCH-Umfeld an **dieser Anwendung** mitarbeiten.
 
-> **Die dm Development Factory ist ein Werkzeug, kein Gegenstand der Entwicklung.**
-> Das Repo nutzt die Factory (agentische Entwicklung mit Claude Code) als **Entwicklungs-Harness**,
-> der die Arbeitsweise strukturiert und Qualitäts-Gates erzwingt. Sie ist **nicht** Teil der
-> ausgelieferten Anwendung – siehe [`README.md`](README.md), Abschnitt „Entwicklung mit der
-> dm-Factory (Werkzeug)". Wir entwickeln **die App**, nicht das Factory-Template.
+> **Die Development Factory ist ein Werkzeug, kein Gegenstand der Entwicklung.**
+> Das Repo nutzt die Factory aus [`nothra/dev-factory`](https://github.com/nothra/dev-factory) (agentische
+> Entwicklung mit Claude Code) als **Entwicklungs-Harness**, der die Arbeitsweise strukturiert und
+> Qualitäts-Gates erzwingt. Sie ist **nicht** Teil der ausgelieferten Anwendung – siehe
+> [`README.md`](README.md), Abschnitt „Entwicklung mit der Development Factory (Werkzeug)". Hier entwickeln wir
+> **die App**; Factory-Arbeit findet in `nothra/dev-factory` statt.
 
 ---
 
@@ -76,7 +77,8 @@ Wir arbeiten **Issue-first** und über die Factory-Pipeline. Die verbindlichen D
 
 ## Beitragsarten
 
-Beiträge beziehen sich auf das **TCH-Produkt** oder auf den **Factory-Harness**, der es baut:
+Beiträge beziehen sich auf das **TCH-Produkt** und seine Build-/Deploy-Strecke; Factory-Arbeit gehört nach
+`nothra/dev-factory` (letzter Punkt):
 
 - **✨ Features** – neue fachliche Funktionen (siehe Fachdomäne in
   [`docs/factory/PROJECT-CONTEXT.md`](docs/factory/PROJECT-CONTEXT.md) und die Specs unter

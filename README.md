@@ -231,7 +231,7 @@ mit dem `app/`-Baum synchron.
 
 ---
 
-## Entwicklung mit der dm-Factory (Werkzeug)
+## Entwicklung mit der Development Factory (Werkzeug)
 
 Dieses Repo nutzt als **Entwicklungs-Harness** die Development Factory aus
 [`nothra/dev-factory`](https://github.com/nothra/dev-factory) (agentische Entwicklung mit Claude Code). TCH ist

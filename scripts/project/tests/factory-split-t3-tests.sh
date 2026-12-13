@@ -18,7 +18,7 @@ assert_true "$([ -x "$ADR_PREFIX_CHECK_429" ]; echo $?)" "#429 AK429.7: adr-pref
 mk_adr_fixture_429() {
   local d="$1" hist
   mkdir -p "$d/docs/adr" "$d/docs/specs" "$d/tasks" "$d/lib"
-  printf '# App-ADR\n' > "$d/docs/adr/014-app.md"
+  printf '# App-ADR\n' > "$d/docs/adr/$(printf '%03d' 14)-app.md"  # Laufzeit-Pfad: adr-links-check sieht keinen Link
   printf 'App: %s, Factory: Factory-%s, Text: ADRs ohne Nummer\n' "$APP_REF_429" "$MISSING_REF_429" > "$d/gut.md"
   printf 'Factory-Datei: %s\n' "$MISSING_REF_429" > "$d/lib/factory-datei.md"
   for hist in docs/specs/spec-1-alt.md tasks/task-1-alt.md docs/CHANGELOG.md; do
@@ -34,6 +34,11 @@ run_adr_prefix_429() {
 }
 
 TMP_429="$(mktemp -d)"
+# Aufräumen auch bei Abbruch (EXIT/INT/TERM); die vorherigen Traps der Suite werden nach dem Block wiederhergestellt.
+PREV_TRAPS_429="$(trap -p EXIT INT TERM)"
+trap 'rm -rf "$TMP_429"' EXIT
+trap 'rm -rf "$TMP_429"; exit 130' INT
+trap 'rm -rf "$TMP_429"; exit 143' TERM
 mk_adr_fixture_429 "$TMP_429"
 
 # 1. Nur zulässige Verweise (App-ADR, Präfix, Factory-Datei, historische Dateien) → grün.
@@ -71,12 +76,28 @@ run_adr_prefix_429 "$TMP_429"
 assert_exit 1 "$ADR_RC_429" "#429 AK429.7: docs/specs-nicht.md ist keine historische Datei → wird geprüft (exit 1)"
 git -C "$TMP_429" rm -q --cached docs/specs-nicht.md; rm -f "$TMP_429/docs/specs-nicht.md"
 
+# 3b. docs/CHANGELOG.md ist genau eine Datei (Anker `$`): ein Geschwister wie docs/CHANGELOG.md.bak ist lebend.
+printf '%s\n' "$MISSING_REF_429" > "$TMP_429/docs/CHANGELOG.md.bak"
+git -C "$TMP_429" add docs/CHANGELOG.md.bak
+run_adr_prefix_429 "$TMP_429"
+assert_exit 1 "$ADR_RC_429" "#429 AK429.7: docs/CHANGELOG.md.bak ist keine historische Datei → wird geprüft (exit 1)"
+git -C "$TMP_429" rm -q --cached docs/CHANGELOG.md.bak; rm -f "$TMP_429/docs/CHANGELOG.md.bak"
+
+# 3c. Präfix-Grenze: `App-ADR-…` ist (wie `Factory-ADR-…`) präfixiert und zählt nicht – auch ohne App-ADR dieser Nummer.
+printf 'App: App-%s\n' "$MISSING_REF_429" > "$TMP_429/app-praefix.md"
+git -C "$TMP_429" add app-praefix.md
+run_adr_prefix_429 "$TMP_429"
+assert_exit 0 "$ADR_RC_429" "#429 AK429.7: App-${MISSING_REF_429} in einer lebenden Datei → exit 0 (präfixiert)"
+git -C "$TMP_429" rm -q --cached app-praefix.md; rm -f "$TMP_429/app-praefix.md"
+
 # 4. Fail-closed: lässt sich die Projekt-Dateimenge nicht bestimmen (ungültiger Lock), ist das rot, nicht still grün.
 printf 'kein json\n' > "$TMP_429/factory.lock"
 run_adr_prefix_429 "$TMP_429"
 assert_exit 1 "$ADR_RC_429" "#429 AK429.7: Projekt-Dateimenge nicht bestimmbar (ungültiger factory.lock) → exit 1 (fail-closed)"
 assert_contains_286 "$ADR_OUT_429" 'ownership-check' "#429 AK429.7: die Meldung nennt die gescheiterte Quelle (ownership-check)"
 rm -rf "$TMP_429"
+trap - EXIT INT TERM
+eval "$PREV_TRAPS_429"
 
 # 5. Echter Repo-Stand: alle lebenden projekteigenen Verweise sind umgeschrieben.
 REAL_OUT_429="$(bash "$ADR_PREFIX_CHECK_429" 2>&1)"
@@ -85,17 +106,22 @@ assert_exit 0 "$REAL_RC_429" "#429 AK429.7: adr-prefix-check.sh ist auf dem echt
 [ "$REAL_RC_429" -eq 0 ] || printf '%s\n' "$REAL_OUT_429"
 
 # ─── AK429.8: relative Markdown-Links beider Lessons-Indizes lösen auf ──────
-# dead_md_links_429 <datei> → je totem relativen .md-Link eine Zeile (leer = ok); Links relativ zum Verzeichnis der Datei.
+# Eigener Prüfer statt scripts/checks/adr-links-check.sh: jener prüft nur Links auf ADR-Ziele, die Indizes verlinken
+# aber Lesson-Dateien (der Fund aus #428 – 8 tote Lesson-Links – lief dort grün durch).
+# dead_md_links_429 <datei> → je totem relativen .md-Link `Zeile:Ziel ` (leer = ok); Links relativ zum Verzeichnis der Datei.
 dead_md_links_429() {
-  local dir link
+  local dir line_link line link
   dir="$(dirname "$1")"
-  grep -oE '\]\([^)#:]+\.md' "$1" | sed 's/^](//' | sort -u | while IFS= read -r link; do
-    [ -e "$dir/$link" ] || printf '%s ' "$link"
+  grep -noE '\]\([^)#:]+\.md' "$1" | sed 's/:](/:/' | sort -u | while IFS= read -r line_link; do
+    line="${line_link%%:*}" link="${line_link#*:}"
+    [ -e "$dir/$link" ] || printf '%s:%s ' "$line" "$link"
   done
 }
 for index_429 in docs/factory/lessons/INDEX.md docs/project/lessons/INDEX.md docs/factory/PROJECT-CONTEXT.md; do
+  # Fehlt die Datei, bliebe der Link-Prüfer still leer – vorher Existenz assertieren.
+  assert_true "$([ -f "$FACTORY_ROOT/$index_429" ]; echo $?)" "#429 AK429.8: $index_429 existiert"
   dead_429="$(dead_md_links_429 "$FACTORY_ROOT/$index_429")"
-  assert_true "$([ -z "$dead_429" ]; echo $?)" "#429 AK429.8: $index_429 hat keine toten relativen Links${dead_429:+ ($dead_429)}"
+  assert_true "$([ -z "$dead_429" ]; echo $?)" "#429 AK429.8: $index_429 hat keine toten relativen Links${dead_429:+ ($index_429:$dead_429)}"
 done
 
 # ─── AK429.3/AK429.5: projekteigene Aspekt-Labels ────────────────────────────
@@ -138,3 +164,13 @@ for file_429 in CLAUDE.md README.md CONTRIBUTING.md; do
 done
 grep -qF -- 'gitlab.dm-drogeriemarkt.com' "$FACTORY_ROOT/README.md"
 assert_exit 1 "$?" "#429 AK429.6: README.md verweist nicht mehr auf das alte GitLab-Template"
+# Keine Rest-Begriffe des alten Templates neben dem neuen Verweis (Review #429, Doku-Drift).
+for file_429 in README.md CONTRIBUTING.md; do
+  for old_term_429 in 'dm-Factory' 'dm Development Factory' 'Factory-Template'; do
+    grep -qF -- "$old_term_429" "$FACTORY_ROOT/$file_429"
+    assert_exit 1 "$?" "#429 AK429.6: $file_429 nennt das alte Template nicht mehr („${old_term_429}“)"
+  done
+done
+contrib_flat_429="$(flat_286 "$FACTORY_ROOT/CONTRIBUTING.md")"
+assert_absent "$contrib_flat_429" 'oder auf den **Factory-Harness**' \
+  "#429 AK429.6: CONTRIBUTING.md → Beitragsarten bietet Factory-Arbeit nicht als Beitrag hier an"

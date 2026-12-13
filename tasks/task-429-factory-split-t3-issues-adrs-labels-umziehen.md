@@ -58,6 +58,23 @@ Keine – E1–E4 am 2026-12-13 entschieden (siehe Spec).
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
 
+**Iteration 1 (2026-12-13): NEEDS_REWORK** – 0 kritisch, 4 wichtig, 11 Nitpicks; Details in
+[`review-429.md`](review-429.md). Wichtig: (1) Doku-Drift CONTRIBUTING-Einleitung/README-Überschrift vs. dev-factory,
+(2) fehlende Tests für `App-ADR-` und CHANGELOG-Anker, (3) `TMP_429` ohne `trap`, (4) `dead_md_links_429` grün bei
+fehlender Datei. Out-of-Scope (unter Schwelle, nur notiert): `TMP_RT`/`TMP_DF` in `run-project-tests.sh` ebenfalls ohne `trap`.
+
+**Rework Iteration 1 (/implement, 2026-12-13):** alle 4 wichtigen Findings behoben, dazu Nitpicks 1–4 (stderr von
+`ownership-check` getrennt, Exit-2-Grenze kommentiert, `HIT_PARTS` in den Kopf, Kommentar gekürzt). Neue Tests:
+Rest-Begriffe des alten Templates in README/CONTRIBUTING (RED vor dem Doku-Fix belegt), 3b `docs/CHANGELOG.md.bak`,
+3c `App-ADR-998`, Existenz der Indexdateien; `dead_md_links_429` meldet `Datei:Zeile:Ziel`; `TMP_429` per
+`trap` (EXIT/INT/TERM, vorherige Traps danach wiederhergestellt). **Mutationsbelege:** `$`-Anker aus
+`HISTORICAL_PATHS` entfernt → 3b rot; `-` aus der Präfix-Klasse entfernt → 3c (und 1, 5) rot; nicht existierende
+Indexdatei → Existenz-Assertion rot. Alle zurückgesetzt. **Zusatzfund:** `adr-links-check.sh` meldete die
+Fixture-Zeile `docs/adr/014-app.md` als toten Link (schon im Commit `10cefb5`, hätte den Push blockiert) → Pfad zur
+Laufzeit gebaut. Stand: `run-project-tests.sh` 401 grün / 0 rot, `adr-prefix-check` grün, `adr-links-check` grün
+(358), `import-context-limit` grün (37 564 / 38 000 Bytes). Offen gelassene Nitpicks (5–11): bewusst nicht in diesem
+Rework (Scope/optional), PR-Text-Hinweis zur pre-push-Grenze folgt beim PR.
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 

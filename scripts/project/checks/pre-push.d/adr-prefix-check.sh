@@ -23,6 +23,8 @@ ROOT="${FACTORY_DIR:-$(cd "$SCRIPT_DIR/../../../.." && pwd)}"
 OWNERSHIP_CHECK="$SCRIPT_DIR/../../../checks/ownership-check.sh"
 HISTORICAL_PATHS='^(docs/specs/|tasks/|docs/CHANGELOG\.md$)'
 UNPREFIXED_REF='(^|[^A-Za-z0-9-])ADR-[0-9]{3,}'
+# grep-Treffer `Datei:Zeile:<Zeichen davor>ADR-NNN` – das Zeichen davor kann `:` sein, daher Regex statt Trennzeichen.
+HIT_PARTS='^(.*):([0-9]+):.?ADR-([0-9]+)$'
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -36,12 +38,15 @@ cd "$ROOT" || {
 
 # Lebende projekteigene Dateien, eine je Zeile. Scheitert ownership-check, ist die Menge unbekannt → fail-closed.
 living_project_files() {
-  local files
-  files="$(FACTORY_DIR="$ROOT" bash "$OWNERSHIP_CHECK" --list project 2>&1)" || {
+  local files errors
+  errors="$(mktemp)"
+  files="$(FACTORY_DIR="$ROOT" bash "$OWNERSHIP_CHECK" --list project 2>"$errors")" || {
     echo -e "${RED}✗${NC} ownership-check.sh --list project gescheitert – Projekt-Dateien nicht bestimmbar (fail-closed):" >&2
-    printf '%s\n' "$files" | sed 's/^/    /' >&2
+    sed 's/^/    /' "$errors" >&2
+    rm -f "$errors"
     return 1
   }
+  rm -f "$errors"
   [ -n "$files" ] || {
     echo -e "${RED}✗${NC} ownership-check.sh --list project lieferte keine Datei (fail-closed)" >&2
     return 1
@@ -54,16 +59,14 @@ app_adr_exists() {
   [ -e "${candidates[0]}" ]
 }
 
-# Alle Treffer als `Datei:Zeile:<Treffer>`, ein grep-Lauf über die ganze Dateimenge (-H auch bei nur einer Datei,
-# -s: getrackt, aber im Arbeitsbaum gelöscht). Bewusst keine verschachtelten read-Schleifen über stdin: die brachen
-# nach den ersten Dateien still ab und machten den Check fail-open (Regressionstest 2b in factory-split-t3-tests.sh).
+# Alle Treffer als `Datei:Zeile:<Treffer>`, ein grep-Lauf über die ganze Dateimenge (keine read-Schleifen über stdin,
+# siehe Regressionstest 2b in factory-split-t3-tests.sh). -s: getrackt, aber im Arbeitsbaum gelöscht. Bewusste Grenze:
+# eine getrackte, aber unlesbare Datei (grep-Exit 2) bleibt ungeprüft – im Repo-Klon praktisch ausgeschlossen.
 unprefixed_hits() {
   tr '\n' '\0' <<< "$1" | xargs -0 grep -I -H -n -o -s -E "$UNPREFIXED_REF" --
 }
 
-# Gibt je Verweis ohne App-ADR eine Zeile `Datei:Zeile: ADR-NNN` aus. Der Treffer trägt das Zeichen vor `ADR-` mit
-# (auch ein `:`), daher Zerlegung per Regex statt per Trennzeichen.
-HIT_PARTS='^(.*):([0-9]+):.?ADR-([0-9]+)$'
+# Gibt je Verweis ohne App-ADR eine Zeile `Datei:Zeile: ADR-NNN` aus.
 report_unprefixed_refs() {
   local hit
   while IFS= read -r hit; do
