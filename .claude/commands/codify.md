@@ -5,7 +5,7 @@ Er ist der Meta-Loop: Was hat die Factory dieses Mal falsch gemacht?
 
 ## Kontext laden
 
-- `tasks/task-$ARGUMENTS.md` – Vollständige Task-Historie
+- `tasks/task-$ARGUMENTS-*.md` – Vollständige Task-Historie
 - `tasks/review-$ARGUMENTS.md` – Review-Findings
 - `tasks/security-$ARGUMENTS.md` – Security-Findings (falls vorhanden)
 - `CLAUDE.md` – Aktuelle Regeln
@@ -82,8 +82,8 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: warum, woraus>" enhanc
 
 Konvention (kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"):
 **genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
-(`security`/`tech-debt`/`test`/`factory-pipeline`). Die Issue-Nummer erscheint auf stdout; im
-Report verlinken (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
+(generisch `security`/`tech-debt`/`test`, dazu die projekteigenen aus `labels.aspects_extra`). Die Issue-Nummer
+erscheint auf stdout; im Report verlinken (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
 **B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
 [`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:
@@ -91,8 +91,7 @@ Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlage
 Sammeldatei.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
-> ableiten (nur Titel/Body dürfen Inhalt zitieren). Der `factory::`-Präfix ist der Pipeline
-> vorbehalten und wird vom Seam verworfen.
+> ableiten (nur Titel/Body dürfen Inhalt zitieren).
 
 ### 4. Zusammenfassung ausgeben
 

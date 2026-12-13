@@ -1,10 +1,16 @@
 # ADR 008: Async-Trigger – Pipeline-Start per GitLab-Event statt Terminal
 
 ## Status
-**Accepted** (2026-06-19) — Option A (Scheduled-Poll). Entscheidung durch CM-Review (!25)
-bestätigt, alle 5 Fragen geklärt, Vorbedingungen V-0…V-3 benannt. Umsetzung: Spur A
-(Code, mock-getestet) in diesem MR; Spur B (GitLab-Admin-Setup) als Checkliste in der
-MR-Beschreibung — End-to-End-Verifikation erst nach Spur B.
+**Superseded by [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md)** (2026-12-12, #109).
+
+> **Nachtrag 2026-12-12 – gegenstandslos seit ADR-068 (#109):** factory-poll (Skript und Workflow), das Label
+> `factory::run` und die Label-Zustandsmaschine `factory::*` sind entfernt (ADR-068 §2, Entscheidungen E-A1 bis E-A3).
+> Der Text unten ist Historie.
+>
+> Ursprünglicher Status: **Accepted** (2026-06-19) — Option A (Scheduled-Poll). Entscheidung durch CM-Review (!25)
+> bestätigt, alle 5 Fragen geklärt, Vorbedingungen V-0…V-3 benannt. Umsetzung: Spur A
+> (Code, mock-getestet) in diesem MR; Spur B (GitLab-Admin-Setup) als Checkliste in der
+> MR-Beschreibung — End-to-End-Verifikation erst nach Spur B.
 
 > **Update (2026-07-08, [ADR-012](012-github-platform-migration.md); überholt, s. Update
 > 2026-08-12 unten):** Auf GitHub migriert. Option A (Scheduled-Poll) bleibt die Entscheidung;

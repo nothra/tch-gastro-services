@@ -24,6 +24,7 @@
 #       oder Fallback F8 in die Task-Datei (stdout leer); 1 nichts angelegt und nichts gesichert (Konsument: F8b, Fund
 #       auf stderr; Eigenbetrieb: Anlage gescheitert wie bei create_issue_idempotent); 3 Inhaltsprüfung lehnt Titel oder
 #       Body ab (nichts gesendet, nichts geschrieben). Ein abgelehntes Herkunftsfeld wird `unbekannt` (kein Exit 3).
+#     → Berechtigung: alle gh-Aufrufe laufen mit dem aktiven gh-Login bzw. GH_TOKEN der Aufrufer-Shell (Factory-ADR-068 E-A1).
 #
 # Label-Degradation (fail-open aufs Label, ADR-018 §3) – das verpflichtende Art-Label
 # wird nie durch ein fehlendes Aspekt-Label mitgerissen:
@@ -50,16 +51,6 @@
 # `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Der Seam validiert bewusst
 # nicht dagegen (keine Duplikation, kein Drift).
 
-# _cri_is_reserved_label <label> – 0, wenn das Label dem Maschinen-Kontroll-Plane vorbehalten
-# ist (`factory::`-Präfix, git-workflow.md → „factory::-Labels"). Eine Definition für Art- UND
-# Aspekt-Guard, damit der reservierte Präfix sich nicht an zwei Stellen auseinanderentwickelt.
-_cri_is_reserved_label() {
-  case "$1" in
-    factory::*) return 0 ;;
-    *)          return 1 ;;
-  esac
-}
-
 # _cri_try_create <gh-issue-create-args…> – versucht EINE Anlage. Druckt bei Erfolg die reine
 # Issue-Nummer auf stdout und gibt 0 zurück; sonst 1 (keine Ausgabe). Bewusst robust gegen
 # set -e/pipefail des Aufrufers (`|| …` statt Verlass auf errexit).
@@ -79,17 +70,6 @@ create_issue() {
     echo "create_issue: 'gh' nicht gefunden – Issue-Anlage nicht möglich." >&2
     return 1
   }
-  # Sicherheits-Guard (defense-in-depth, Security-Review nothra/tch-gastro-services#82 H-1): der 'factory::'-Präfix ist
-  # der Maschinen-Kontroll-Plane vorbehalten (Auto-Pipeline-Trigger/Status, git-workflow.md →
-  # „factory::-Labels") und wird ausschließlich von der Pipeline via 'gh issue edit' gesetzt –
-  # NIE über den allgemeinen Anlage-Seam. Käme ein solches Label hier durch (etwa aus einem
-  # Skill, das es fälschlich aus untrusted Inhalt ableitet), könnte 'factory::run' einen
-  # ungewollten Pipeline-Lauf auslösen → hart abweisen. Das ist eine schmale Denylist EINES
-  # reservierten Präfix, NICHT die vom ADR-018 §3 abgelehnte Taxonomie-Allowlist.
-  if _cri_is_reserved_label "$art_label"; then
-    echo "create_issue: reserviertes Art-Label '$art_label' (factory::-Präfix) verworfen – diese Labels setzt nur die Pipeline." >&2
-    art_label=""
-  fi
 
   [ -n "$art_label" ] || \
     echo "create_issue: kein Art-Label übergeben – Issue entsteht ohne Art-Label (Konvention: genau ein Art-Label)." >&2
@@ -105,14 +85,7 @@ create_issue() {
   local remaining="$aspect_csv" token
   while [ -n "$remaining" ]; do
     token="${remaining%%,*}"
-    if [ -n "$token" ]; then
-      # Reservierter Maschinen-Präfix (siehe Guard oben) – auch als Aspekt verwerfen.
-      if _cri_is_reserved_label "$token"; then
-        echo "create_issue: reserviertes Aspekt-Label '$token' (factory::-Präfix) verworfen – diese Labels setzt nur die Pipeline." >&2
-      else
-        aspects+=("$token")
-      fi
-    fi
+    [ -n "$token" ] && aspects+=("$token")
     [ "$token" = "$remaining" ] && break
     remaining="${remaining#*,}"
   done
@@ -349,12 +322,16 @@ _cri_load_guard() {
   source "$_CRI_LIB_DIR/content-guard.sh" 2>/dev/null
 }
 
-# _cri_content_ok <text> <wurzel> – Inhaltsprüfung (E46/E47); Ablehnung oder nicht ladbare Prüfung → Meldung, Rückgabe 1
+# _cri_content_ok <text> <wurzel> – Inhaltsprüfung (E46/E47); Ablehnung oder nicht ladbare Prüfung → Meldung, Rückgabe 1.
+# Läuft einmal je create_factory_issue: fehlt jede Env-Datei, steht hier genau ein Hinweis (E64), nicht je Prüfaufruf.
 _cri_content_ok() {
   local category
   if ! _cri_load_guard; then
     echo "create_factory_issue: Inhaltsprüfung nicht ladbar (scripts/lib/content-guard.sh) – nichts gesendet, nichts gespeichert." >&2
     return 1
+  fi
+  if [ -z "$(content_guard_env_files "$2")" ]; then
+    echo "create_factory_issue: Env-Abgleich entfällt: keine Env-Datei im Worktree oder Haupt-Worktree (.env, .env.*)." >&2
   fi
   if ! category="$(content_guard_check "$1" "$2")"; then
     echo "create_factory_issue: Inhaltsprüfung lehnt ab (Kategorie: $category) – nichts gesendet, nichts gespeichert." >&2

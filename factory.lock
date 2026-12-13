@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "repo": "nothra/dev-factory",
-  "version": "v0.10.0",
-  "commit": "62afb530fbbb3d548dc2f65a644f3949d138a80f",
+  "version": "v0.11.0",
+  "commit": "21006e99714827e8bd9343f59ca5f785f678f96f",
   "files": [
     {
       "path": ".claude/commands/architecture.md",
-      "sha256": "b5d680f06391f526df62a56e2ee863fd4515f7a475017fda40ad2a5f247dd036"
+      "sha256": "8a0cb3061af08430838540dfb4610a1a04686005aa29be346ade88c17bf23614"
     },
     {
       "path": ".claude/commands/bug-fix.md",
-      "sha256": "99913778bbb7a9e363992afef7b4c6fd4b292f8da7771bce883482cdd3fb52fc"
+      "sha256": "65fe09857c163b139fcde821b65bc51dfd3132e723adc569f3eb73d1688ee792"
     },
     {
       "path": ".claude/commands/codify.md",
-      "sha256": "78478ee26606d67b566d47e32bfd6646eb6c4910be2aef834a668ff03adc2aa9"
+      "sha256": "aad10694e995dffd7b38407347b292cef35be8e71a57e9c4e16d5d6b4ebade1a"
     },
     {
       "path": ".claude/commands/configure-factory.md",
@@ -26,11 +26,11 @@
     },
     {
       "path": ".claude/commands/implement.md",
-      "sha256": "6038620e557cab05936d1ec597454e76896d23b8d70bf0f0a9073f4cd2ca7ea9"
+      "sha256": "9e9f2958aeb5f1eac3b7bc741160c2596c29afdabfb48513381cdd465d3dacc4"
     },
     {
       "path": ".claude/commands/pipeline.md",
-      "sha256": "c3fd505acd18e76e79ff0e244fdbe09396592f568442de8539ef02cd124608f4"
+      "sha256": "aea7b5508c947b5f141bacda169bed23f799c7ecfa63caea6d8875ce8995129b"
     },
     {
       "path": ".claude/commands/post-merge-verify.md",
@@ -38,27 +38,27 @@
     },
     {
       "path": ".claude/commands/pr-shepherd.md",
-      "sha256": "2069581e0bd8e4a02c78e2f30f53cd58f2596774009aa0f0d37ed5125e6d2b7d"
+      "sha256": "ef29812b5fd88f899a20d5603b5296d25f644ab2f8464a59145349d6ac3226b0"
     },
     {
       "path": ".claude/commands/refactor.md",
-      "sha256": "f378ad2805fce3746d3c28db0f4d1188e3475d98808e005eb1d486b6dd9cf5ea"
+      "sha256": "0e07ecd41b9fa8f9821158b784c2d51f4c38e17fc6c101c8f1137f401437afd7"
     },
     {
       "path": ".claude/commands/release-notes.md",
-      "sha256": "61a631c3c8bd63cd38c8dfdc81d6ac31334e5475e64dc3ff1ec87fba056f2ba8"
+      "sha256": "160fdd7a2c6ef4d65e9b0c7c5f8466f1e7ff89828e82b382c7e19b08c8676ee7"
     },
     {
       "path": ".claude/commands/requirements.md",
-      "sha256": "b5e6ef137314b6cd73ddeca613badde323b27c092cccb66a750b6c55fa38c6b7"
+      "sha256": "4c765d539b83945d4316ab7b1a9faab6046f5656aad03c4aa51a50b1d16939d9"
     },
     {
       "path": ".claude/commands/review.md",
-      "sha256": "4930b2101eb32cf9a5b8b78b4e15b26fe7b621d30c35ca636129ad1dd44f67ea"
+      "sha256": "82bcc1573eb5045124ebbbbb77f1cf68410a19a1c64ddee38596d45fe60a8b79"
     },
     {
       "path": ".claude/commands/security-review.md",
-      "sha256": "84c41432694af57323f3f8ef3a59ac4185a73f91b445e45782f2d20d6496fb15"
+      "sha256": "b520e691ba82dd6eb5fd18031a328b9e61bb6cd0294c55bc8ec82c9288d5a118"
     },
     {
       "path": ".claude/commands/setup-project.md",
@@ -66,7 +66,7 @@
     },
     {
       "path": ".claude/commands/test.md",
-      "sha256": "00890eaeb2f9de125a927dbe3a91271e596d4b01a1d642c24f55e587f36c67b2"
+      "sha256": "0bcfcaad936d4a0e44ad4c3374ce435a87c02a31ef094634ce775b5009b62fc5"
     },
     {
       "path": ".claude/settings.factory.json",
@@ -75,10 +75,6 @@
     {
       "path": ".github/workflows/factory-ci.yml",
       "sha256": "db0661d601be51f12e180b365031df84bf31c9efde6815919a2da150c94a2df3"
-    },
-    {
-      "path": ".github/workflows/factory-poll.yml",
-      "sha256": "f8d92cd2c39a660974aaf3c6f3f62e197c9a671808448621e0d567cad6690a92"
     },
     {
       "path": ".github/workflows/factory-task-checkboxes.yml",
@@ -94,7 +90,7 @@
     },
     {
       "path": "docs/factory/FACTORY.md",
-      "sha256": "7e02346f8297cae378a5991dc823e055f42bcee4e95c974deb04d59a140bbd48"
+      "sha256": "65606c9c840925da8f883139bc59a7940a580d5daa95633631cd0ad979cc0489"
     },
     {
       "path": "docs/factory/NEW-PROJECT.md",
@@ -102,7 +98,7 @@
     },
     {
       "path": "docs/factory/OPERATING.md",
-      "sha256": "4a2713f8a211c5e7930c1248e108d5203a44d77439a8d02185496779211de39e"
+      "sha256": "121e27d1d1e67eeb1101cb0d7f4370dca2332076ca72caa57f491dd38a90d4ec"
     },
     {
       "path": "docs/factory/adr/001-dynamic-workflows-complementary-orchestration.md",
@@ -134,7 +130,7 @@
     },
     {
       "path": "docs/factory/adr/008-async-trigger-mechanism.md",
-      "sha256": "827936b04a5fd02b1226e9d58bedde0f75358a6e496a8f4d1cb391a25c2d82a6"
+      "sha256": "6ea32dda064348457cad946e610046517f2c0648ab280a28d7df9b46dcce8e26"
     },
     {
       "path": "docs/factory/adr/009-factory-configuration.md",
@@ -154,11 +150,11 @@
     },
     {
       "path": "docs/factory/adr/013-task-issue-invariant.md",
-      "sha256": "3104acfcc0ec7ede5a3ebd0f2622ba51c552be8ad92fd103905927ee8a895620"
+      "sha256": "08ca1b24dc21b0c24cd30340c24033f34ceb5eb5e92734d06d5bcd2b99dc9a60"
     },
     {
       "path": "docs/factory/adr/018-central-issue-seam.md",
-      "sha256": "c87a3190a87356475e7abf43c1e41942864a5acc9e0456ddf959e1d1e8dc1d4d"
+      "sha256": "ded222547d78be9cef3ea2f5c1d29c9490ea88adf7de1eb422beb7a0db855c19"
     },
     {
       "path": "docs/factory/adr/019-stage3-commit-seam-report-guard.md",
@@ -202,7 +198,7 @@
     },
     {
       "path": "docs/factory/adr/045-prozess-messung-je-pipeline-lauf.md",
-      "sha256": "3d32d672ecc96d25ec1f482a50acf9c68d4058e86a996d3317c6aa58c86f8855"
+      "sha256": "e10b443f0a31856772c63daf73ddf83bfb404cb40c6d35bcb7d27225c4c269b0"
     },
     {
       "path": "docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md",
@@ -218,11 +214,11 @@
     },
     {
       "path": "docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md",
-      "sha256": "75fffce6618c94700d8f12d4400a967c5af45722b5f7c6e55969e450e194e9c2"
+      "sha256": "19f81b02eb286645eda18ab82fc7f8b60422c2d4607124a1455a2d4dcaab2447"
     },
     {
       "path": "docs/factory/adr/064-konsumenten-vertrag-lock-als-ownership-quelle.md",
-      "sha256": "c0b6e8be7b3172228ab039c3a56488fdb89911308948f5c7cfc53b16aea8eef2"
+      "sha256": "0f707a3849dd85e280325a49797a8f5e393aa1d0df12b8b0c35e78567b8aefea"
     },
     {
       "path": "docs/factory/adr/065-turn-budget-nach-ak-zahl.md",
@@ -237,8 +233,12 @@
       "sha256": "eed19f54993816375afba374cbd5e6cd846ee4f92d442ecd9bdc5e2a7406087a"
     },
     {
+      "path": "docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md",
+      "sha256": "f129e964c187e0af1154822e669a0c23f638aa2fa7ce8777748335e795e424bc"
+    },
+    {
       "path": "docs/factory/adr/README.md",
-      "sha256": "9053b9ae262276ee285156663a73ee045c7b20096282cc37e6e894e2387ec182"
+      "sha256": "3e31d92dab1eea521c56a7c29eb33c7c4167ae8c6fc0160366068880b1122ca5"
     },
     {
       "path": "docs/factory/agents/architect-agent.md",
@@ -286,7 +286,7 @@
     },
     {
       "path": "docs/factory/guidelines/git-workflow.md",
-      "sha256": "a1311363423d46f88b9d1929f71534263d41b4075ee92edf1286ff1a15b76ba9"
+      "sha256": "4e4e52ce5248fa6a8c4fa0eb8644b042f6fac1aa947fd1a2c9ec4771fc6647de"
     },
     {
       "path": "docs/factory/guidelines/tdd-principles.md",
@@ -302,11 +302,11 @@
     },
     {
       "path": "docs/factory/kleinfunde.md",
-      "sha256": "0324b4c35e0d6e6f62d5025be453b70af0fb32d9979c6d430a3127aa5b23067a"
+      "sha256": "64c156b80bde48fd90afa825101f7062210d87bbb1b64b42c20240596958ed1f"
     },
     {
       "path": "docs/factory/lessons/INDEX.md",
-      "sha256": "511d5848ab962a05a41962f5bb4289f2799941458e10dd63207b3993b158e430"
+      "sha256": "df71af40535e6ad7a10590043afc22fc2ba6ca554af95d88f013137be6641cd9"
     },
     {
       "path": "docs/factory/lessons/build-tooling.md",
@@ -318,11 +318,11 @@
     },
     {
       "path": "docs/factory/lessons/factory-workflow.md",
-      "sha256": "a4ba3aa7aa876609ac4835203f3e45422d5f6ee5c015af0350d737a9f0ec704b"
+      "sha256": "0e1aed60f650dbd94d45f599936f37cc2a3f6d92f20963e989689de5d14762f1"
     },
     {
       "path": "docs/factory/lessons/testing.md",
-      "sha256": "8cb1bf7d1775cf7cda7399ea1bbecde3610853af3f38e14bee64338201b5d909"
+      "sha256": "0c164d5e5574d42b3e7c3e1886e33128bcb8286390abbcd80b635d2b84f50afe"
     },
     {
       "path": "factory.config.yml.example",
@@ -390,7 +390,7 @@
     },
     {
       "path": "scripts/checks/pr-check-wait.sh",
-      "sha256": "8a9b971d211db8863a2155af55c203e6b5ca46d7664e90eae297f58e03d18189"
+      "sha256": "13ae9503bce8e3db5ac91e744591fd4e2bb441d219393993e04ea9674d6fdce8"
     },
     {
       "path": "scripts/checks/pr-closes-keyword-check.sh",
@@ -398,7 +398,7 @@
     },
     {
       "path": "scripts/checks/pre-commit.sh",
-      "sha256": "11e7c58dcd3cee6291c1395677eb8a26218dd74f6ce3fcfa6fe5c980b86b76b9"
+      "sha256": "a2f0a4417cacde1920b52c0793c53235aaa7ede6d963ead84235367dab099a29"
     },
     {
       "path": "scripts/checks/pre-push.sh",
@@ -407,6 +407,10 @@
     {
       "path": "scripts/checks/task-checkboxes-check.sh",
       "sha256": "ae90243cbb6685917d7797578c9f220b9f3cf649224fcb40f1157daae71af6aa"
+    },
+    {
+      "path": "scripts/checks/tests/factory-lock-104-tests.sh",
+      "sha256": "e6d4a6884e7ae88149baebedf122ee2da058fb2d558cf9aeb60263693a57e51f"
     },
     {
       "path": "scripts/checks/tests/factory-lock-23-tests.sh",
@@ -441,8 +445,12 @@
       "sha256": "dc288acf00f793192a3b35b80be37a1c84964a62d3c619f4d471442d9f78c547"
     },
     {
+      "path": "scripts/checks/tests/factory-lock-83-tests.sh",
+      "sha256": "672afa569c17c652ed46629e4ce5e0fc8f3b408153359cc30869fcd65300a439"
+    },
+    {
       "path": "scripts/checks/tests/factory-lock-91-tests.sh",
-      "sha256": "675e98bfcd7bd1947c0e3bde8a733834dbc3bc2837ddbb05d93d59fa2f5eb0d3"
+      "sha256": "446c76215b1167bbb46607db2e548faf2b3a86afa77a4a0bf86fb401ac618448"
     },
     {
       "path": "scripts/checks/tests/factory-lock-92-tests.sh",
@@ -470,15 +478,11 @@
     },
     {
       "path": "scripts/checks/tests/run-tests.sh",
-      "sha256": "6a5f1e18cc30a7423c2aef4d9490c3a0b27de6dc5b35c5b3381c581946921ecb"
+      "sha256": "1fa3a36e9c091f50eb1febe66fd37f78194548496d13921af802b5046db86220"
     },
     {
       "path": "scripts/factory-commit.sh",
       "sha256": "1c2a125fd6d7e7a572f73d17fab0a930595a18eb7bb7b546f839a411cf74cf07"
-    },
-    {
-      "path": "scripts/factory-poll.sh",
-      "sha256": "c16bfccd656f3d35150c97d59033bd42ca2e681b077fa1ae72876f0ca46052fa"
     },
     {
       "path": "scripts/factory-release-check.sh",
@@ -502,15 +506,15 @@
     },
     {
       "path": "scripts/install-yq.sh",
-      "sha256": "f50f0722d995ad4a90e27a58666cbf27f1e1290481fcf84db701a6688ed67a96"
+      "sha256": "1fcce632a2cf8bdaed58fc7289c0ec8abf3d524904efd358c42a21e28b15f561"
     },
     {
       "path": "scripts/lib/content-guard.sh",
-      "sha256": "ac4c67d09706e5eb4d7750f49e27cfdfbb124e23fd1ad4d23755a5cc53baacc2"
+      "sha256": "3d8b561171a6e39ddb564c7c7e5320ba839795863488a8349dbf2eed4154c713"
     },
     {
       "path": "scripts/lib/create-issue.sh",
-      "sha256": "aa10f40af23b5ba0a7b6b5c2bbb07877bae462ceb89de95cfa0aa7bb3f4be7bf"
+      "sha256": "594182b852ebc67889b9977f9e37eda4f944669a3809edbabf8ea0537b16c178"
     },
     {
       "path": "scripts/lib/factory-lock.sh",
@@ -550,11 +554,11 @@
     },
     {
       "path": "scripts/run-pipeline.sh",
-      "sha256": "5077e65a8c87266d055a11b529f5b1ba987e8a24dcef0a9b0a982aa087c86c2f"
+      "sha256": "73352c9d02e2d0607bf8f9692410e57376ff0e5c2fece1fd2524b241a31fcdf9"
     },
     {
       "path": "scripts/start-work.sh",
-      "sha256": "a926ccf844ee6c92c383d26f7d2ef2e3b57c87e7a0d158ad43c2e96d452c45af"
+      "sha256": "ada095d158349c4c0dfd81a598fe407e227ad5d2bea57806c1ed74208be53b7b"
     },
     {
       "path": "scripts/sync-issues.sh",

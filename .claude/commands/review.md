@@ -8,9 +8,9 @@ Personas aus: `docs/factory/agents/review-agent.md`
 ## Kontext laden
 
 - `docs/factory/PROJECT-CONTEXT.md`
-- `tasks/task-$ARGUMENTS.md`
+- `tasks/task-$ARGUMENTS-*.md`
 - Git diff des aktuellen Branches: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
-- Relevante Spec: `docs/specs/spec-$ARGUMENTS.md`
+- Relevante Spec: `docs/specs/spec-$ARGUMENTS-*.md`
 
 ## Review-Runden
 
@@ -84,8 +84,8 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Datei:Zeile, warum eig
 ```
 
 **Genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
-(`security`/`tech-debt`/`test`/`factory-pipeline`) – Konvention kanonisch in
-`docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
+(generisch `security`/`tech-debt`/`test`, dazu die projekteigenen aus `labels.aspects_extra`) – Konvention
+kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
 stdout; im Review-Report referenzieren (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
 **B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
@@ -96,8 +96,7 @@ Sammeldatei.
 Findings **im** Scope bleiben in `tasks/review-<id>.md`.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
-> ableiten (nur Titel/Body dürfen Inhalt zitieren). Der `factory::`-Präfix ist der Pipeline
-> vorbehalten und wird vom Seam verworfen.
+> ableiten (nur Titel/Body dürfen Inhalt zitieren).
 
 ## Circuit Breaker
 

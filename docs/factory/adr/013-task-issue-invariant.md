@@ -3,6 +3,10 @@
 ## Status
 Accepted
 
+> **Nachtrag 2026-12-12 – Entscheidung 4 gegenstandslos seit [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md)
+> (#109):** Die umgekehrte Richtung (Issue → Task über `factory-poll.sh`) entfällt mit factory-poll. Die übrigen
+> Entscheidungen gelten unverändert.
+
 ## Datum
 2026-07-08
 

@@ -358,7 +358,7 @@
 ### `run-pipeline.sh` prüft die Task-ID nicht auf Ziffern
 
 - **Wo:** `scripts/run-pipeline.sh:74` (`*) TASK_ID="$arg"`) und `:84` (`find … -name "task-${TASK_ID}-*.md" | head -1`), verifiziert am 2026-11-26.
-- **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell, `factory-poll.sh` übergibt Issue-Nummern), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
+- **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
 - **Fix:** Nach der Leer-Prüfung `[[ "$TASK_ID" =~ ^[0-9]+$ ]] || { echo "Fehler: Task-ID muss numerisch sein"; exit 1; }` (Task-ID = Issue-Nummer, Factory-ADR-013) plus ein Test. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 67.
 
@@ -438,3 +438,24 @@
 - **Was:** Zu Task 92 (drei Review-Runden, Security-Report mit sieben Punkten) erreichte `/codify` dreimal hintereinander das Limit von 8 Turns; die Pipeline brach vor `/pr-shepherd` ab, Codify wurde interaktiv nachgeholt.
 - **Fix:** `max_turns` für `codify` auf 15 anheben und den Pin im Test nachziehen. Zwei Zeilen.
 - **Herkunft:** `/codify` zu Task 92 (Pipeline-Abbruch `/codify failed after 3 attempts`).
+
+### Inhaltsprüfung: grep ohne `LC_ALL=C` übersieht Token hinter ungültigem UTF-8-Byte (unverifiziert)
+
+- **Wo:** `scripts/lib/content-guard.sh:78` (`_cg_grep`, linke Grenze `_CG_LEFT_EDGE` in Zeile 53) und `scripts/checks/pre-commit.sh:124` (`diff_check`), verifiziert am 2026-12-08.
+- **Was:** Die negierte Klasse der linken Grenze braucht ein gültiges Zeichen vor dem Token. Unter GNU-grep in einer UTF-8-Locale trifft sie kein ungültiges Byte, ein Token direkt hinter einem Latin-1-Byte könnte durchrutschen. Nicht reproduziert; für versehentliche Leaks in UTF-8-/ASCII-Text irrelevant.
+- **Fix:** Erst mit GNU-grep im Container belegen, dann `LC_ALL=C` vor die beiden grep-Aufrufe setzen (Muster sind reine ASCII-Klassen, Semantik bleibt) plus ein Test. Unter zehn Zeilen.
+- **Herkunft:** `/security-review` zu Task 104 (Hinweis, out-of-scope Härtung).
+
+### Skill-Pfad-Guard erkennt `${ARGUMENTS}`- und `$1`-Schreibweisen nicht
+
+- **Wo:** `scripts/checks/tests/factory-lock-83-tests.sh:27` (`STALE_PATH_RE_83`), verifiziert am 2026-12-12.
+- **Was:** Das Rückfall-Muster trifft nur `task-$ARGUMENTS.md`/`task-<id>.md` (und `spec-…`), nicht `task-${ARGUMENTS}.md` oder `task-$1.md`. Keine dieser Schreibweisen kommt derzeit unter `.claude/commands/` vor; der Umfang entspricht der Spec zu Task 83.
+- **Fix:** Muster um `[{]?ARGUMENTS[}]?` und `[$][0-9]` erweitern plus je ein Mutationsfall. Unter zehn Zeilen.
+- **Herkunft:** `/security-review` zu Task 83 (Hinweis, out-of-scope Härtung).
+
+### Aspekt-Label-Prüfung in start-work.sh: Zeilenumbruch im Token umgeht den Abgleich
+
+- **Wo:** `scripts/start-work.sh:180` (`grep -qxF -- "$token" <<< "$allowed"` in `validate_aspect_labels`), verifiziert am 2026-12-13.
+- **Was:** grep liest einen Zeilenumbruch im Muster als zweites Muster. Ein Token wie `foo` + Zeilenumbruch + `security` (etwa aus `FACTORY_ASPECT_LABELS`) passiert daher die Prüfung. Einen Ausnutzungspfad gibt es nicht: Die Eingabe stammt von der Person, die das Skript startet, und vor #124 gab es gar keine Prüfung. Die Härtung ist also reine Robustheit.
+- **Fix:** In `validate_aspect_labels` ein Token mit Steuerzeichen (`[[:cntrl:]]`) als unbekannt werten, bevor grep läuft, dazu ein Testfall im #124-Block von `run-tests.sh`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 124, Hinweis 1 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
