@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `scripts/project/checks/pre-push.d/adr-prefix-check.sh` prüft zusätzlich `Factory-ADR-NNN` gegen
@@ -71,3 +71,5 @@ Review 1 (2026-12-13): **APPROVED**, 0 kritisch / 0 wichtig / 3 Nitpicks – Det
 ---
 Branch: `feature/461-adr-praefix-check-factory-adr`
 Erstellt: 2026-12-13 15:36
+
+PR-Shepherd 2026-12-13: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
