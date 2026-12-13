@@ -22,7 +22,10 @@
 - [x] Neue Overrides in `pnpm-workspace.yaml` dokumentiert (Advisory, Floor, Herkunft, No-op-Messung, Caret)
 - [x] Bericht-Export (exceljs) unverändert, Tests grün
 - [x] `pnpm lint`, `pnpm test`, `pnpm build` grün
-- [ ] Nach Merge: alle 7 Dependabot-Alerts geschlossen (gefixt oder begründet abgelehnt)
+
+## Nach dem Merge zu prüfen (offener Punkt, kein Merge-Blocker)
+- Prüfung: `gh api repos/nothra/tch-gastro-services/dependabot/alerts --jq '[.[]|select(.state=="open")]|length'` muss 0 liefern; die Alerts #116–#120, #122, #123 schließen sich nach dem Merge auf `main` selbst. Bleibt einer offen, Ursache im Lockfile von `main` klären (nicht dismissen ohne Begründung).
+- Zuständig: Ralf bzw. `/post-merge-verify`.
 
 ## Technische Notizen
 - Alle 7 Alerts per Override gefixt, **keiner akzeptiert/dismissed**: cross-spawn 7.0.6→7.1.2 (#116/#118/#119), minimatch 11.0.3→11.0.12 und 5.1.9→11.0.12 (#123/#117), unzipper 0.10.14→0.12.5 (#122), glob 7.2.3→14.0.9 (#120). Messung und Begründung je Eintrag im Kommentar von `pnpm-workspace.yaml`.
