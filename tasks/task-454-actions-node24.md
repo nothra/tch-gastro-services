@@ -1,7 +1,7 @@
 # Task 454: actions-node24
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,13 +17,13 @@ Spec: [`docs/specs/spec-454-actions-node24.md`](../docs/specs/spec-454-actions-n
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1: Node-24-Fähigkeit (`runs.using`) je Ziel-Major am Tag belegt
-- [ ] AK2: keine `@v4` von checkout/setup-node/upload-artifact/pnpm action-setup mehr in den drei Workflows; alle auf Ziel-Major
-- [ ] AK3: Breaking Changes der übersprungenen Majors geprüft, nachgezogen oder „nicht betroffen" begründet
-- [ ] AK4: Tests/Guards im Projekt-Besitz angepasst, `pre-push.sh` grün
-- [ ] AK5: `ci.yml` auf dem PR grün und ohne Node-20-Deprecation-Warnung
-- [ ] AK6: `deploy-gate.yml` nutzt dieselben Ziel-Majors wie `ci.yml` (über AK5 belegt), upload-artifact über AK1
-- [ ] AK7: `deploy-freeze-release.yml` statisch belegt, nicht eigens ausgelöst
+- [x] AK1: Node-24-Fähigkeit (`runs.using`) je Ziel-Major am Tag belegt
+- [x] AK2: keine `@v4` von checkout/setup-node/upload-artifact/pnpm action-setup mehr in den drei Workflows; alle auf Ziel-Major
+- [x] AK3: Breaking Changes der übersprungenen Majors geprüft, nachgezogen oder „nicht betroffen" begründet
+- [x] AK4: Tests/Guards im Projekt-Besitz angepasst, `pre-push.sh` grün
+- [x] AK5: `ci.yml` auf dem PR grün und ohne Node-20-Deprecation-Warnung
+- [x] AK6: `deploy-gate.yml` nutzt dieselben Ziel-Majors wie `ci.yml` (über AK5 belegt), upload-artifact über AK1
+- [x] AK7: `deploy-freeze-release.yml` statisch belegt, nicht eigens ausgelöst
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
@@ -35,6 +35,16 @@ Nachtest nach dem Merge (bewusst ohne Checkbox): `/post-merge-verify` prüft den
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 - [x] `pnpm/action-setup` im Scope? → ja (Ralf, 2026-12-13)
+
+## Umsetzungs-Nachweise (AK1/AK3)
+**AK1 – `runs.using` am Tag (per `gh api repos/<repo>/contents/action.yml?ref=<tag>`):**
+`actions/checkout@v7` = node24 · `actions/setup-node@v7` = node24 · `actions/upload-artifact@v7` = node24 · `pnpm/action-setup@v6` = node24.
+
+**AK3 – Breaking Changes (Release-Notes v4→v7 bzw. v4→v6):**
+- checkout v5–v7: Node 24 (Runner ≥ 2.327.1, GitHub-hosted ok); v6 legt Credentials in separate Datei unter `$RUNNER_TEMP` – `git push` in `deploy-gate.yml` funktioniert weiter (persist-credentials default). v7 blockiert Fork-PR-Checkout nur bei `pull_request_target`/`workflow_run` – TCH nutzt `push`/`pull_request`/`workflow_dispatch` → nicht betroffen. `fetch-depth: 0` unverändert.
+- setup-node v5–v7: Auto-Cache nur für npm (hier explizit `cache: pnpm`, unverändert); v7 ESM, kein `NODE_AUTH_TOKEN`-Dummy – kein Registry-Auth genutzt → nicht betroffen.
+- upload-artifact v5–v7: v7 neuer `archive`-Parameter (optional), ESM; Artefakt-Name `playwright-report` einmalig je Job → nicht betroffen.
+- pnpm/action-setup v5–v6: Version kommt aus `packageManager: pnpm@11.10.0` (kein `version:`-Input gesetzt) → nicht betroffen.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
