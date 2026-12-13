@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -93,6 +93,11 @@ bestätigt. Gates grün: `adr-links-check` (358), `adr-prefix-check`, `routes-do
 Block `#429` in `factory-split-t3-tests.sh` abgedeckt (Happy Path, Fail-closed, Grenzfälle, Mutationsbelege oben).
 AK429.1/429.2/429.9 sind GitHub-Zustand bzw. Factory-Gate und stehen als manuelle Nachweise oben. Coverage: einzige
 App-Änderung ist ein Kommentar in `app/api/health/route.ts`, keine Logik, daher kein App-Coverage-Lauf nötig.
+
+**/refactor (2026-12-13):** Diff gegen Checkliste geprüft (Naming, Funktionslänge, Duplikation, Magic Strings –
+Regexe und Pfade stehen bereits als benannte Konstanten im Kopf von `adr-prefix-check.sh`). Einzige Änderung: Fehlermeldung
+„ownership-check … gescheitert“ → „… ist gescheitert“ (Wortlaut, kein Verhalten). `run-project-tests.sh` 401 grün / 0 rot,
+`adr-prefix-check` und `adr-links-check` (358) grün. Kein Fund außerhalb des Diffs.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

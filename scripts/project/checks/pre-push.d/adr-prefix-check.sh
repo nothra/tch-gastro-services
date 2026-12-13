@@ -41,7 +41,7 @@ living_project_files() {
   local files errors
   errors="$(mktemp)"
   files="$(FACTORY_DIR="$ROOT" bash "$OWNERSHIP_CHECK" --list project 2>"$errors")" || {
-    echo -e "${RED}✗${NC} ownership-check.sh --list project gescheitert – Projekt-Dateien nicht bestimmbar (fail-closed):" >&2
+    echo -e "${RED}✗${NC} ownership-check.sh --list project ist gescheitert – Projekt-Dateien nicht bestimmbar (fail-closed):" >&2
     sed 's/^/    /' "$errors" >&2
     rm -f "$errors"
     return 1
