@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -83,6 +83,10 @@ Factory-ADR-063 D8).
 **Rework Iteration 2 (/implement, 2026-12-13):** Rework-Notiz umformuliert, sie nennt den Fixture-Pfad nicht mehr als
 Markdown-Code mit ADR-Pfad. `adr-links-check` danach grün (358 geprüft, kein toter Link). Kein neuer Test: der Check selbst
 ist der Wächter (AK429.8); die 7 Nitpicks aus Iteration 2 bleiben bewusst offen (optional, siehe `review-429.md`).
+
+**Iteration 3 (2026-12-13): APPROVED** – 0 kritisch, 0 wichtig; kritisches Finding aus Iteration 2 als behoben
+bestätigt. Gates grün: `adr-links-check` (358), `adr-prefix-check`, `routes-doc-check`, `import-context-limit`,
+`factory-integrity`, `run-project-tests.sh` 401 grün / 0 rot. Nitpicks bleiben optional.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
