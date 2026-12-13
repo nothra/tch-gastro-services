@@ -32,7 +32,7 @@ Spec: [`docs/specs/spec-455-minimatch-11-ghsa-g3hv.md`](../docs/specs/spec-455-m
       Nachweis: `pnpm lint` fehlerfrei, ohne Befunde (kein Code geändert).
 - [x] AK7: GIVEN die Änderung WHEN Build, Typecheck, Format und Tests laufen THEN alle grün
       Nachweis: `pnpm exec tsc --noEmit`, `pnpm format:check`, `pnpm build` grün; `pnpm test` 1769 passed / 112 skipped (DB-Tests ohne dotenv).
-- [ ] AK8: GIVEN der Fix ist auf `main` gemergt WHEN Dependabot neu scannt THEN ist Alert #111 geschlossen (Nach-Merge-Prüfung)
+- Offen (Nach-Merge) AK8: GIVEN der Fix ist auf `main` gemergt WHEN Dependabot neu scannt THEN ist Alert #111 geschlossen (Nach-Merge-Prüfung)
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
