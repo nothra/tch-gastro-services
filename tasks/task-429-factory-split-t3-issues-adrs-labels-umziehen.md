@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -98,6 +98,10 @@ App-Änderung ist ein Kommentar in `app/api/health/route.ts`, keine Logik, daher
 Regexe und Pfade stehen bereits als benannte Konstanten im Kopf von `adr-prefix-check.sh`). Einzige Änderung: Fehlermeldung
 „ownership-check … gescheitert“ → „… ist gescheitert“ (Wortlaut, kein Verhalten). `run-project-tests.sh` 401 grün / 0 rot,
 `adr-prefix-check` und `adr-links-check` (358) grün. Kein Fund außerhalb des Diffs.
+
+**/security-review (2026-12-13): PASSED** – 0 kritisch, 0 wichtig, 3 optionale Hinweise (Exit-Codes ≥ 124 von
+`xargs`/`grep` im `adr-prefix-check`, fehlende `mktemp`-Prüfung in der Test-Fixture, Gate-Steuerung über Env-Vars nur
+lokal relevant). Kein Out-of-Scope-Fund. Details in [`security-429.md`](security-429.md).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
