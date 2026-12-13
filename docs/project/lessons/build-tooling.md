@@ -310,3 +310,15 @@ blieb auf `vite@8.1.3`, beides gemessen). Eine komplette Neuauflösung ohne Lock
 `pnpm add -D <peer>@^<Floor>` und direkt `pnpm remove <peer>`: das Lockfile behält die neue Auflösung, `package.json` bleibt
 unverändert. Danach `pnpm why` + Advisory-Gegenprobe. Die Streuung des Lockfile-Diffs am `git diff` messen, statt „nur
 Teilbaum X" zu schreiben (der Review fand `picomatch` 4.0.5 → 4.0.7 außerhalb des behaupteten Teilbaums).
+
+## Transitive Advisory-Kopie: erst den Parent heben, Override nur als Rückfall (aus #455)
+
+`minimatch@10.2.5` (GHSA-g3hv-75wg-m249, Fix nur in der neuen Major-Linie 11) hing allein an `@typescript-eslint/typescript-estree@8.63.0`.
+`pnpm update typescript-eslint "@typescript-eslint/*" --lockfile-only -r` hob den Parent auf 8.75.0 (deklariert ab 8.73.0 `^11.0.1`)
+und entfernte die verwundbare Kopie ohne Override; der Lockfile-Diff blieb auf typescript-eslint/minimatch (plus eine neue
+transitive Dep von minimatch@11) beschränkt. Zuerst die Parent-Range am Registry-Eintrag messen (`npm view <parent>@<v> dependencies`),
+dann updaten, dann ohne Alt-Lockfile frisch auflösen und gegenprüfen.
+
+**Floor-Guard-Falle:** Der Major-Filter `lock_versions_291` matcht per Präfix `@<major>\.` – `minimatch|1` trifft nicht `10.x`, aber der
+Fall für eine Linie ohne Kopie ist nur mit Fixture-Mutationsbeleg (je Linie, plus Nachbarlinie als Diskriminierungs-Kontrolle) belastbar.
+Verwundbarer Bereich über mehrere Majors (7–10) = je Major ein Floor-Fall mit gleichem Floor in der Fix-Linie.
