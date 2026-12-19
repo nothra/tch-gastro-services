@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -66,6 +66,12 @@ Nicht-ADR 2026-12-19: Entfernen-Sperre als Vor-Check – bewusst kein ADR (Begr�
 - 2026-12-19, Durchlauf 1: **APPROVED**, 0 kritisch, 0 wichtig, 3 Nitpicks (Sperr-Dialog doppelt zu
   `VeranstaltungLoeschen` → `/refactor`; Glossar-Zeilenverweis `ZeilenMenue.tsx:34` → `:42`;
   veralteter Hinweis nach AK8-Ablehnung bewusst akzeptiert). Details: [`review-423.md`](review-423.md).
+
+## Refactoring-Notizen
+- 2026-12-19: Sperr-Dialog (`Dialog` + Beschreibung + „Schließen“) aus `ZeilenMenue` und
+  `VeranstaltungLoeschen` in `app/veranstaltung/SperrHinweisDialog.tsx` zusammengeführt – kein neues
+  Verhalten, Tests unverändert grün (794/794 in `app/veranstaltung`, tsc, Lint). Glossar-Zeilenverweis
+  auf `ZeilenMenue.tsx:41` nachgezogen (Review-Nitpick 2). Nitpick 3 bewusst unverändert (im Code begründet).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

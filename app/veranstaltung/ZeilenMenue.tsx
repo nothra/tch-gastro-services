@@ -2,13 +2,12 @@
 
 import type { RefObject } from "react";
 import { AktionsMenue, MenueEintrag } from "@/app/components/ui/AktionsMenue";
-import { Button } from "@/app/components/ui/Button";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmDialog";
-import { Dialog } from "@/app/components/ui/Dialog";
 import { useBestaetigung } from "@/app/components/useBestaetigung";
 import { useSchliessendeAction } from "@/app/components/useSchliessendeAction";
 import { removeZeileAction } from "./actions";
-import { istGesperrt, loeschSperrenBeschreibung, type LoeschSperre } from "./loeschSperren";
+import { istGesperrt, type LoeschSperre } from "./loeschSperren";
+import { SperrHinweisDialog } from "./SperrHinweisDialog";
 
 // Zeilenmenü einer Teilnehmerzeile (spec-369 AK18–AK20). Das Menü-Verhalten liegt seit ADR-061 D1
 // im Baustein `AktionsMenue`; hier stehen nur noch Eintrag und Bestätigung. „Entfernen" wirkt erst
@@ -45,17 +44,12 @@ export function ZeilenMenue({ veranstaltungId, zeileId, name, sperren }: ZeilenM
       </AktionsMenue>
 
       {istGesperrt(sperren) ? (
-        <Dialog
+        <SperrHinweisDialog
           {...dialogProps}
           title="Entfernen nicht möglich"
-          description={loeschSperrenBeschreibung(name, sperren)}
-        >
-          <div className="flex justify-end">
-            <Button variant="secondary" onClick={dialogProps.onClose}>
-              Schließen
-            </Button>
-          </div>
-        </Dialog>
+          bezeichnung={name}
+          sperren={sperren}
+        />
       ) : (
         <EntfernenBestaetigung
           key={durchlauf}

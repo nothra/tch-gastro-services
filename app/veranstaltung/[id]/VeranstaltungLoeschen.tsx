@@ -2,16 +2,15 @@
 
 import type { RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/app/components/ui/Button";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmDialog";
-import { Dialog } from "@/app/components/ui/Dialog";
 import { IconButton } from "@/app/components/ui/IconButton";
 import { PapierkorbIcon } from "@/app/components/ui/icons";
 import { useBestaetigung } from "@/app/components/useBestaetigung";
 import { useSchliessendeAction } from "@/app/components/useSchliessendeAction";
 import { deleteVeranstaltungAction } from "../actions";
-import { istGesperrt, loeschSperrenBeschreibung, type LoeschSperre } from "../loeschSperren";
+import { istGesperrt, type LoeschSperre } from "../loeschSperren";
 import { VERANSTALTUNG_LISTE_PATH } from "../pfade";
+import { SperrHinweisDialog } from "../SperrHinweisDialog";
 
 // Endgültiges Löschen einer noch offenen, datierten Veranstaltung (#352 AK4/AK8) – ausgelöst über
 // den Papierkorb im Seitenkopf (spec-391 AK11, ADR-056 D4). Der Bestätigungsdialog ist Pflicht
@@ -44,17 +43,12 @@ export function VeranstaltungLoeschen({ id, bezeichnung, sperren }: Veranstaltun
         onClick={oeffnen}
       />
       {istGesperrt(sperren) ? (
-        <Dialog
+        <SperrHinweisDialog
           {...dialogProps}
           title="Löschen nicht möglich"
-          description={loeschSperrenBeschreibung(bezeichnung, sperren)}
-        >
-          <div className="flex justify-end">
-            <Button variant="secondary" onClick={dialogProps.onClose}>
-              Schließen
-            </Button>
-          </div>
-        </Dialog>
+          bezeichnung={bezeichnung}
+          sperren={sperren}
+        />
       ) : (
         <LoeschBestaetigung key={durchlauf} {...dialogProps} id={id} bezeichnung={bezeichnung} />
       )}
