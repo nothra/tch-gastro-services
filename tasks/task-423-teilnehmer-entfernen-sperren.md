@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -63,6 +63,9 @@ Nicht-ADR 2026-12-19: Entfernen-Sperre als Vor-Check – bewusst kein ADR (Begr�
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- 2026-12-19, Durchlauf 1: **APPROVED**, 0 kritisch, 0 wichtig, 3 Nitpicks (Sperr-Dialog doppelt zu
+  `VeranstaltungLoeschen` → `/refactor`; Glossar-Zeilenverweis `ZeilenMenue.tsx:34` → `:42`;
+  veralteter Hinweis nach AK8-Ablehnung bewusst akzeptiert). Details: [`review-423.md`](review-423.md).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -575,6 +575,17 @@ describe("VeranstaltungDetailPage – Teilnehmerliste (AK8, AK9)", () => {
     expect(screen.getByText("Noch keine Teilnehmer erfasst.")).toBeInTheDocument();
   });
 
+  it("should_failPage_when_auslagenCannotBeLoaded", async () => {
+    // spec-423 FS1: scheitert das Laden der Sperr-Quellen, bricht die Seite ab – es wird nie eine
+    // Entfernen-Bestätigung ohne Sperrprüfung angeboten (fail-closed).
+    authMock.mockResolvedValue(session(["veranstalter"]));
+    getVeranstaltungMock.mockResolvedValue(aVeranstaltung);
+    listZeilenMock.mockResolvedValue([zeile("z-1", "Anna")]);
+    listAuslagenMock.mockRejectedValue(new Error("db down"));
+
+    await expect(VeranstaltungDetailPage({ params: params("v-1") })).rejects.toThrow("db down");
+  });
+
   it("should_passEntfernenSperrenPerZeile_when_veranstaltungOffen", async () => {
     // spec-423 AK1–AK4/AK9: Sperren je Zeile aus den schon geladenen Daten (ADR-058 D3) – nur der
     // eigene Verzehr, das eigene Kassierte und die Auslagen des eigenen Teilnehmers zählen.
