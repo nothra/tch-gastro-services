@@ -4,8 +4,16 @@ import type { VeranstaltungZeile } from "@/db/schema";
 
 // Das Zeilenmenü hat eigene Tests; hier zählt nur, OB die Zeile es zeigt und mit welchen Daten.
 vi.mock("./ZeilenMenue", () => ({
-  ZeilenMenue: ({ zeileId, name }: { zeileId: string; name: string }) => (
-    <div data-testid="zeilen-menue" data-zeile-id={zeileId}>
+  ZeilenMenue: ({
+    zeileId,
+    name,
+    sperren,
+  }: {
+    zeileId: string;
+    name: string;
+    sperren: readonly string[];
+  }) => (
+    <div data-testid="zeilen-menue" data-zeile-id={zeileId} data-sperren={sperren.join(",")}>
       {name}
     </div>
   ),
@@ -26,7 +34,7 @@ const aZeile: VeranstaltungZeile = {
 describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
   it("should_linkNameToVerzehrOfThisPerson_when_editable", () => {
     // AK17: Tipp auf den Namen öffnet die Verzehr-Seite mit Personenbezug (#308).
-    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable />);
+    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable sperren={[]} />);
 
     expect(screen.getByRole("link", { name: "Erika Mustermann" })).toHaveAttribute(
       "href",
@@ -35,22 +43,31 @@ describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
   });
 
   it("should_showZeilenMenueForThisZeile_when_editable", () => {
-    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable />);
+    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable sperren={[]} />);
 
     expect(screen.getByTestId("zeilen-menue")).toHaveAttribute("data-zeile-id", "z-1");
     expect(screen.getByTestId("zeilen-menue")).toHaveTextContent("Erika Mustermann");
   });
 
+  it("should_passSperrenToZeilenMenue_when_editable", () => {
+    // spec-423 E3: der Dialog kennt die Sperren der Zeile schon beim Öffnen.
+    render(
+      <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable sperren={["verzehr", "auslage"]} />,
+    );
+
+    expect(screen.getByTestId("zeilen-menue")).toHaveAttribute("data-sperren", "verzehr,auslage");
+  });
+
   it("should_notShowZeilenMenue_when_notEditable", () => {
     // AK9: abgeschlossene Veranstaltung – kein Zeilenmenü.
-    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} />);
+    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} sperren={[]} />);
 
     expect(screen.queryByTestId("zeilen-menue")).not.toBeInTheDocument();
   });
 
   it("should_keepNameAsReadOnlyLink_when_notEditable", () => {
     // Nachschlagen bleibt erlaubt: die Verzehr-Seite ist bei Abschluss schreibgeschützt.
-    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} />);
+    render(<ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} sperren={[]} />);
 
     expect(screen.getByRole("link", { name: "Erika Mustermann" })).toHaveAttribute(
       "href",
@@ -62,7 +79,12 @@ describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
     // FS6: lange Namen brechen um und verdrängen das Menü nicht.
     const langerName = "Familie Sehr-Lange-Doppelnamen-Mustermann-Beispielhausen ".repeat(3);
     render(
-      <ZeileRow zeile={{ ...aZeile, anzeigename: langerName }} veranstaltungId="v-1" editable />,
+      <ZeileRow
+        zeile={{ ...aZeile, anzeigename: langerName }}
+        veranstaltungId="v-1"
+        editable
+        sperren={[]}
+      />,
     );
 
     expect(screen.getByRole("link")).toHaveClass("min-w-0");
@@ -73,7 +95,7 @@ describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
     // spec-403 AK4.3/AK4.4/AK2.4: Karte aus dem Baustein, Menü als Zeilenaktion neben dem Link.
     render(
       <ul>
-        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable />
+        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable sperren={[]} />
       </ul>,
     );
 
@@ -88,7 +110,7 @@ describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
   it("should_showArrowAndNoAktionContainer_when_notEditable", () => {
     render(
       <ul>
-        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} />
+        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable={false} sperren={[]} />
       </ul>,
     );
 
@@ -100,7 +122,7 @@ describe("ZeileRow (spec-369 AK17/AK18/AK9)", () => {
   it("should_showNoArrow_when_editable", () => {
     render(
       <ul>
-        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable />
+        <ZeileRow zeile={aZeile} veranstaltungId="v-1" editable sperren={[]} />
       </ul>,
     );
 

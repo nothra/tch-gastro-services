@@ -340,3 +340,15 @@
 - **Fix:** Die Zeile auf den tatsächlichen PWA-Mechanismus (Manifest/Icons ohne Service-Worker-Bibliothek) korrigieren
   bzw. `@serwist/next` streichen; ADR-014 bleibt als Entscheidungshistorie unverändert. Eine Zeile.
 - **Herkunft:** `/review` zu #453 (Runde 3, Architektur, Out-of-Scope weil Doku außerhalb des Bumps).
+
+### Zeilen-Actions prüfen `veranstaltungId`/`zeileId` nur auf „nicht leer", nicht als UUID
+
+- **Wo:** [`app/veranstaltung/actions.ts:369`](../../app/veranstaltung/actions.ts), `:409`, `:451`, `:781`
+  (`String(formData.get("veranstaltungId") ?? "")` + Leer-Prüfung) – verifiziert am 2026-12-19.
+- **Was:** Ein Nicht-UUID-Wert läuft bis zur Abfrage und endet als Postgres-Typfehler (generische
+  Fehlerseite) statt in der neutralen „nicht gefunden"-Meldung. Kein Sicherheitsrisiko: nur nach
+  `requireRole` erreichbar, in Produktion ohne Stacktrace. Abweichung von „Eingaben an jeder
+  Server-Grenze mit Zod validieren" (PROJECT-CONTEXT).
+- **Fix:** Ein kleines Zod-Schema (`z.string().uuid()`) für die beiden Ids; bei Fehlschlag dieselbe
+  „nicht gefunden"-Meldung wie heute bei leerem Wert. Einige Zeilen je Action plus ein Test.
+- **Herkunft:** `/security-review` zu #423 (Hinweis, vorbestehend, außerhalb des Diffs).

@@ -91,3 +91,14 @@ fährt die zuständige Mess-Spec in seinem ersten Lauf, nicht erst `/review`.
 Außerdem aus #407: „Wegwerf-Spec und Screenshots gelöscht" stand in der Task-Notiz, die Dateien lagen aber noch im
 Worktree (Review-Nitpick und Security-Hinweis). Eine Lösch-Aussage in einer Notiz erst nach `ls`/`git status --ignored`
 auf die Dateinamen schreiben (Rezidiv #372).
+
+### Zeilennummern in `docs/ux/glossar.md` („Ist-Zustand") driften bei jeder Änderung der Komponente – im selben Schritt nachziehen (aus #423, Review-Nitpick 2 + /refactor)
+
+Das Glossar verweist je Eintrag mit `datei.tsx:<zeile>` auf die Fundstelle (z. B. `ZeilenMenue.tsx` → „Entfernen"). #423 schob
+den Eintrag per `/implement` von `:34` auf `:42`, der anschließende `/refactor` (Sperr-Dialog in `SperrHinweisDialog`
+ausgelagert) verschob ihn erneut auf `:41`. Kein Test und kein Lint prüft diese Verweise; erst `/review` fiel der erste Drift auf,
+der zweite wäre ohne Nachziehen im Refactor-Schritt unbemerkt geblieben.
+
+**Regel:** Wer in `/implement` oder `/refactor` Zeilen **vor** einem im Glossar referenzierten Eintrag einfügt, entfernt oder
+verschiebt, greppt `grep -n "<Dateiname>:" docs/ux/glossar.md` und zieht die Zeilennummer im selben Schritt nach – nach dem
+letzten Edit der Datei, nicht nach dem ersten.

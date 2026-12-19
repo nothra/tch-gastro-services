@@ -205,7 +205,7 @@ Grep auf den Ist-Text).
 
 | Datei | Text | Regel |
 |---|---|---|
-| `app/veranstaltung/ZeilenMenue.tsx:34` | „Entfernen" (Teilnehmerzeile) | Zuordnung lösen = entfernen |
+| `app/veranstaltung/ZeilenMenue.tsx:41` | „Entfernen" (Teilnehmerzeile) | Zuordnung lösen = entfernen |
 | `app/veranstaltung/AuslageRow.tsx:143` | „Löschen" (Auslage) | dauerhaft verwerfen = löschen |
 | `app/veranstaltung/[id]/VeranstaltungLoeschen.tsx:96` | „Löschen …" (Veranstaltung) | dauerhaft verwerfen = löschen |
 | `app/veranstaltung/OffeneVeranstaltungen.tsx:28` | „Veranstaltung anlegen" | neues Objekt = anlegen |
