@@ -7,7 +7,7 @@ import { listActiveTeilnehmer } from "@/db/teilnehmer";
 import { listCatalogs } from "@/db/catalog";
 import { listPositionen } from "@/db/verzehr";
 import { listAuslagen } from "@/db/auslage";
-import { loeschSperren } from "../loeschSperren";
+import { entfernenSperren, loeschSperren, type LoeschSperre } from "../loeschSperren";
 import { Badge } from "@/app/components/ui/Badge";
 import { TeilenIcon, ZahnradIcon } from "@/app/components/ui/icons";
 import { PageHeader } from "@/app/components/ui/PageHeader";
@@ -87,6 +87,11 @@ async function ladeOffeneDaten(id: string) {
     // Hinweis im Lösch-Dialog aus denselben Daten und derselben Regel wie die Action (spec-372
     // AK9, ADR-058 D3) – keine zusätzliche Abfrage.
     sperren: loeschSperren({ zeilen, positionen, auslagen }),
+    // Dasselbe je Teilnehmerzeile für den Entfernen-Dialog (spec-423 E3). Ein Ladefehler bricht
+    // die ganze Seite ab, ein Dialog ohne bekannte Sperren entsteht also nicht (FS1).
+    zeilenSperren: new Map(
+      zeilen.map((zeile) => [zeile.id, entfernenSperren({ zeile, positionen, auslagen })]),
+    ),
   };
 }
 
@@ -99,6 +104,7 @@ function OffeneVeranstaltung({
   offeneZeilen,
   offenerBetragCents,
   sperren,
+  zeilenSperren,
 }: { veranstaltung: Veranstaltung } & Awaited<ReturnType<typeof ladeOffeneDaten>>) {
   const { id } = veranstaltung;
   // Bearbeiten, Löschen und Abschließen gelten nur für datierte Veranstaltungen (#352 AK3/AK10,
@@ -149,6 +155,7 @@ function OffeneVeranstaltung({
         veranstaltungId={id}
         zeilen={zeilen}
         editable
+        zeilenSperren={zeilenSperren}
         aktion={<TeilnehmerHinzufuegenDialog veranstaltungId={id} verfuegbar={verfuegbar} />}
       />
     </DetailRahmen>
@@ -212,15 +219,19 @@ function DetailRahmen({
   );
 }
 
+// `zeilenSperren` kommt nur für die offene Veranstaltung mit; die schreibgeschützte Liste zeigt
+// kein Zeilenmenü, dort ist die leere Liste bedeutungslos.
 function Teilnehmerliste({
   veranstaltungId,
   zeilen,
   editable,
+  zeilenSperren,
   aktion,
 }: {
   veranstaltungId: string;
   zeilen: Zeilen;
   editable: boolean;
+  zeilenSperren?: ReadonlyMap<string, readonly LoeschSperre[]>;
   aktion?: React.ReactNode;
 }) {
   return (
@@ -239,6 +250,7 @@ function Teilnehmerliste({
               zeile={zeile}
               veranstaltungId={veranstaltungId}
               editable={editable}
+              sperren={zeilenSperren?.get(zeile.id) ?? []}
             />
           ))}
         </ul>

@@ -47,7 +47,14 @@ import {
 } from "@/db/auslage";
 import type { VerzehrActionState } from "@/app/_verzehr/types";
 import { kassierTagessummen, kassierZeilen } from "./kassierSummen";
-import { hatVerzehr, loeschSperreMeldung, loeschSperren } from "./loeschSperren";
+import {
+  entfernenSperreMeldung,
+  entfernenSperren,
+  hatVerzehr,
+  istGesperrt,
+  loeschSperreMeldung,
+  loeschSperren,
+} from "./loeschSperren";
 import { VERANSTALTUNG_LISTE_PATH } from "./pfade";
 import {
   auslageSchema,
@@ -420,10 +427,22 @@ export async function createWalkInAction(
   return { ok: true };
 }
 
-// Entfernt eine Teilnehmerzeile einer offenen Veranstaltung (ADR-023 D7: fachlich bedingungslos).
-// Seit #369 mit Rückgabe-State statt fire-and-forget: die Bestätigung im Dialog zeigt eine
-// Ablehnung an und bleibt dafür offen (AK20). Der an die veranstaltungId gebundene DELETE ist die
-// IDOR-Grenze (Codify #51); trifft er nichts, ist das ein Fehler, kein stiller Erfolg.
+// Entfernt eine Teilnehmerzeile einer offenen Veranstaltung – nur solange zu ihr keine Fachdaten
+// erfasst sind (spec-423). Fail-closed in dieser Reihenfolge: Rolle → Ids → Veranstaltung existiert
+// und ist offen (FS2) → Zeile gehört zu ihr (FS3) → kein Verzehr, nichts kassiert, keine Auslage
+// des Teilnehmers (AK7) → DELETE. Die Sperr-Regeln stehen in `entfernenSperren`, die die
+// Detailseite für den Hinweis beim Öffnen des Dialogs mitbenutzt (ADR-058 D3); hier entscheidet
+// der Stand zum Zeitpunkt der Action (AK8). Seit #369 mit Rückgabe-State: der Dialog zeigt eine
+// Ablehnung an und bleibt dafür offen (spec-369 AK20). Der an die veranstaltungId gebundene
+// DELETE ist die IDOR-Grenze (Codify #51); trifft er nichts, ist das ein Fehler.
+//
+// Restrisiko (bewusst akzeptiert, spec-423 OF1, wie bei `deleteVeranstaltungAction`): die Sperren
+// sind Vor-Checks, nicht Teil der DELETE-Bedingung. Zwischen Prüfung und DELETE kann der öffentliche
+// Theke-Link (`adjustVerzehrByTokenAction`) noch einen Strich auf genau diese Zeile setzen, den der
+// Cascade dann mitlöscht. Ein `NOT EXISTS` im DELETE schlösse das Fenster unter READ COMMITTED
+// nicht vollständig (ein nebenläufig von 0 auf 1 gezählter Upsert bleibt für den Snapshot des
+// DELETE unsichtbar) und brächte eine zweite Kopie der Sperr-Regeln in SQL. Das Fenster ist eng,
+// der Verlust höchstens ein einzelner Strich, und Kassiertes/Auslagen setzt nur der Veranstalter.
 export async function removeZeileAction(
   _prevState: VeranstaltungFormState | undefined,
   formData: FormData,
@@ -437,9 +456,24 @@ export async function removeZeileAction(
   if (!ziel) return { error: NOT_FOUND };
   if (ziel.status !== "offen") return { error: NOT_OFFEN };
 
-  const removed = await removeZeile(zeileId, veranstaltungId);
+  const [zeile, positionen, auslagen] = await Promise.all([
+    getZeile(zeileId, veranstaltungId),
+    listPositionen(veranstaltungId),
+    listAuslagen(veranstaltungId),
+  ]);
   // Auch ohne Treffer neu rendern: war die Zeile schon auf einem anderen Gerät entfernt, fällt
-  // sie so aus der Liste, statt veraltet stehen zu bleiben.
+  // sie so aus der Liste, statt veraltet stehen zu bleiben (FS3).
+  if (!zeile) {
+    revalidatePath(detailPath(veranstaltungId));
+    return { error: ZEILE_NOT_FOUND };
+  }
+
+  // Bewusst ohne `revalidatePath`: ein Neurendern tauschte den offenen Dialog samt Meldung unter
+  // dem Nutzer gegen den Sperrhinweis aus (AK8). Spätestens beim nächsten Laden steht er dort.
+  const sperren = entfernenSperren({ zeile, positionen, auslagen });
+  if (istGesperrt(sperren)) return { error: entfernenSperreMeldung(zeile.anzeigename, sperren) };
+
+  const removed = await removeZeile(zeileId, veranstaltungId);
   revalidatePath(detailPath(veranstaltungId));
   if (!removed) return { error: ZEILE_NOT_FOUND };
   return { ok: true };

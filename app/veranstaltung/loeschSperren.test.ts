@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  entfernenSperreMeldung,
+  entfernenSperren,
   hatVerzehr,
   istGesperrt,
   loeschSperreMeldung,
@@ -111,5 +113,74 @@ describe("loeschSperrenBeschreibung – Text im Dialog (AK9)", () => {
     // @ts-expect-error -- leere Liste ist kein `LoeschSperren`
     const aufruf = () => loeschSperrenBeschreibung("M", []);
     expect(aufruf).toBeTypeOf("function");
+  });
+});
+
+describe("entfernenSperren – eine Teilnehmerzeile (spec-423 E2/AK1–AK5/AK9)", () => {
+  const zeile = { id: "z1", teilnehmerId: "t1", erhaltenCents: null };
+  const ohneDaten = { zeile, positionen: [], auslagen: [] };
+
+  it("should_returnEmpty_when_zeileHasNoFachdaten", () => {
+    // AK6: ohne Fachdaten bleibt das Entfernen wie bisher möglich.
+    expect(entfernenSperren(ohneDaten)).toEqual([]);
+  });
+
+  it("should_returnVerzehr_when_ownPositionHasMengeAboveZero", () => {
+    // AK1.
+    const positionen = [{ zeileId: "z1", menge: 1 }];
+    expect(entfernenSperren({ ...ohneDaten, positionen })).toEqual(["verzehr"]);
+  });
+
+  it("should_ignorePosition_when_mengeIsZero", () => {
+    // AK5: auf 0 zurückgezählt ist kein Verzehr (spec-352 FS1).
+    const positionen = [{ zeileId: "z1", menge: 0 }];
+    expect(entfernenSperren({ ...ohneDaten, positionen })).toEqual([]);
+  });
+
+  it("should_ignoreVerzehr_when_positionBelongsToOtherZeile", () => {
+    // Die Positionsliste ist die der ganzen Veranstaltung – fremde Zeilen sperren diese nicht.
+    const positionen = [{ zeileId: "z2", menge: 3 }];
+    expect(entfernenSperren({ ...ohneDaten, positionen })).toEqual([]);
+  });
+
+  it("should_returnKassiert_when_erhaltenIsZero", () => {
+    // AK2: auch 0 € ist kassiert – nur `null` heißt „noch nicht kassiert".
+    const kassiert = { ...zeile, erhaltenCents: 0 };
+    expect(entfernenSperren({ ...ohneDaten, zeile: kassiert })).toEqual(["kassiert"]);
+  });
+
+  it("should_returnAuslage_when_auslageOfSameTeilnehmerExists", () => {
+    // AK3.
+    const auslagen = [{ teilnehmerId: "t1" }];
+    expect(entfernenSperren({ ...ohneDaten, auslagen })).toEqual(["auslage"]);
+  });
+
+  it("should_ignoreAuslage_when_itBelongsToOtherTeilnehmer", () => {
+    const auslagen = [{ teilnehmerId: "t2" }];
+    expect(entfernenSperren({ ...ohneDaten, auslagen })).toEqual([]);
+  });
+
+  it("should_returnAllInOrderVerzehrKassiertAuslage_when_allApply", () => {
+    // AK4.
+    const sperren = entfernenSperren({
+      zeile: { ...zeile, erhaltenCents: 1500 },
+      positionen: [{ zeileId: "z1", menge: 2 }],
+      auslagen: [{ teilnehmerId: "t1" }],
+    });
+    expect(sperren).toEqual(["verzehr", "kassiert", "auslage"]);
+  });
+});
+
+describe("entfernenSperreMeldung – Ablehnung der Action (spec-423 AK7/AK8/AK10)", () => {
+  it("should_nameTeilnehmerAndReason_when_oneSperre", () => {
+    expect(entfernenSperreMeldung("Anna Beispiel", ["verzehr"])).toBe(
+      "Entfernen nicht möglich: für „Anna Beispiel“ ist bereits Verzehr erfasst.",
+    );
+  });
+
+  it("should_nameAllReasonsInOrder_when_severalSperren", () => {
+    expect(entfernenSperreMeldung("Anna", ["kassiert", "auslage"])).toBe(
+      "Entfernen nicht möglich: für „Anna“ ist bereits Geld kassiert und bereits eine Auslage erstattet oder erfasst.",
+    );
   });
 });

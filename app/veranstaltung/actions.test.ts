@@ -1173,6 +1173,144 @@ describe("removeZeileAction", () => {
     expect(result.error).toBe("Teilnehmerzeile nicht gefunden.");
     expect(removeZeileMock).not.toHaveBeenCalled();
   });
+
+  // ── spec-423: Fachdaten sperren das Entfernen (AK7/AK8) ─────────────────────────────────────
+  const verzehrPosition = (zeileId: string, menge: number) => ({
+    zeileId,
+    catalogItemId: "c1",
+    menge,
+    name: "Cola",
+    size: "",
+    priceCents: 250,
+    category: "getraenk" as const,
+    active: true,
+  });
+  const auslageVon = (teilnehmerId: string) => ({
+    id: "a1",
+    teilnehmerId,
+    anzeigename: "Anna Beispiel",
+    kategorie: "sonstiges" as const,
+    betragCents: 550,
+    zweck: null,
+    status: "erstattet" as const,
+  });
+
+  it("should_loadZeileBoundToVeranstaltung_when_checkingSperren", async () => {
+    // IDOR-Bindung (Codify #51): Name und Kassiert-Stand kommen aus der Zeile DIESER Veranstaltung.
+    await removeZeileAction(undefined, entfernen);
+
+    expect(getZeileMock).toHaveBeenCalledWith("z1", "v1");
+    expect(listPositionenMock).toHaveBeenCalledWith("v1");
+    // AK9: nur Auslagen dieser Veranstaltung zählen.
+    expect(listAuslagenMock).toHaveBeenCalledWith("v1");
+  });
+
+  it("should_rejectAndNotRemove_when_verzehrErfasst", async () => {
+    // AK7: auch ein manipulierter Request oder eine veraltete Seite läuft in die Sperre.
+    listPositionenMock.mockResolvedValue([verzehrPosition("z1", 1)]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe(
+      "Entfernen nicht möglich: für „Anna Beispiel“ ist bereits Verzehr erfasst.",
+    );
+    expect(removeZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_remove_when_verzehrOnlyWithMengeZero", async () => {
+    // AK5: eine auf 0 zurückgezählte Position ist kein Verzehr.
+    listPositionenMock.mockResolvedValue([verzehrPosition("z1", 0)]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result).toEqual({ ok: true });
+    expect(removeZeileMock).toHaveBeenCalledWith("z1", "v1");
+  });
+
+  it("should_remove_when_verzehrBelongsToOtherZeile", async () => {
+    listPositionenMock.mockResolvedValue([verzehrPosition("z2", 4)]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("should_rejectAndNotRemove_when_kassiertBetragIsZero", async () => {
+    // AK2: auch 0 € erhalten ist kassiert.
+    getZeileMock.mockResolvedValue({ ...zeile, erhaltenCents: 0 });
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe(
+      "Entfernen nicht möglich: für „Anna Beispiel“ ist bereits Geld kassiert.",
+    );
+    expect(removeZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_rejectAndNotRemove_when_auslageOfTeilnehmerErfasst", async () => {
+    // AK3: eine Auslage sperrt unabhängig von ihrem Status.
+    listAuslagenMock.mockResolvedValue([auslageVon("t1")]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe(
+      "Entfernen nicht möglich: für „Anna Beispiel“ ist bereits eine Auslage erstattet oder erfasst.",
+    );
+    expect(removeZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_remove_when_auslageBelongsToOtherTeilnehmer", async () => {
+    listAuslagenMock.mockResolvedValue([auslageVon("t2")]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("should_nameAllReasonsInOrder_when_allSperrenApply", async () => {
+    // AK4/AK8: die Ablehnung nennt alle Gründe in der Reihenfolge Verzehr → Kassiert → Auslage.
+    getZeileMock.mockResolvedValue({ ...zeile, erhaltenCents: 1200 });
+    listPositionenMock.mockResolvedValue([verzehrPosition("z1", 2)]);
+    listAuslagenMock.mockResolvedValue([auslageVon("t1")]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe(
+      "Entfernen nicht möglich: für „Anna Beispiel“ ist bereits Verzehr erfasst, bereits Geld kassiert und bereits eine Auslage erstattet oder erfasst.",
+    );
+    expect(removeZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_notRevalidate_when_sperreRejects", async () => {
+    // AK8: der Dialog bleibt mit der Meldung offen – ein Neurendern tauschte ihn unter dem
+    // Nutzer gegen den Sperrhinweis aus.
+    listPositionenMock.mockResolvedValue([verzehrPosition("z1", 1)]);
+
+    await removeZeileAction(undefined, entfernen);
+
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("should_returnNotFoundAndRevalidate_when_zeileAlreadyRemoved", async () => {
+    // FS3: auf einem anderen Gerät schon entfernt – bisherige Meldung, Liste neu laden (#369).
+    getZeileMock.mockResolvedValue(undefined);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe("Teilnehmerzeile nicht gefunden.");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/veranstaltung/v1");
+    expect(removeZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_rejectWithClosedMessage_when_closedAndSperreApplies", async () => {
+    // FS2: der Abschluss wiegt vor den Fachsperren – bisherige Meldung.
+    getVeranstaltungMock.mockResolvedValue({ ...offeneVeranstaltung, status: "abgeschlossen" });
+    listPositionenMock.mockResolvedValue([verzehrPosition("z1", 1)]);
+
+    const result = await removeZeileAction(undefined, entfernen);
+
+    expect(result.error).toBe("Die Veranstaltung ist abgeschlossen und schreibgeschützt.");
+  });
 });
 
 describe("setStatusAction", () => {

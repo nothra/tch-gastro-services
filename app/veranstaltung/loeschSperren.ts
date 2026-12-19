@@ -1,7 +1,8 @@
 // Was das Löschen einer Veranstaltung sperrt (#352 AK5/AK6/AK12, spec-372 AK9, ADR-058 D3). Die
 // Detailseite zeigt die Gründe schon beim Öffnen des Dialogs, die Action lehnt mit denselben
 // Gründen ab – eine Quelle für beide, sonst laufen Hinweis und Gate auseinander. Die Entscheidung
-// bleibt beim Server: die Seite kennt nur den Stand beim Laden.
+// bleibt beim Server: die Seite kennt nur den Stand beim Laden. Dieselben Sperren gelten je Zeile
+// für das Entfernen eines Teilnehmers (spec-423, `entfernenSperren` unten).
 
 export type LoeschSperre = "verzehr" | "kassiert" | "auslage";
 
@@ -56,11 +57,48 @@ export function loeschSperreMeldung(sperre: LoeschSperre): string {
   return `Löschen nicht möglich: für diese Veranstaltung ist ${SPERRGRUND[sperre]}.`;
 }
 
-/** Ein Satz, der alle Sperren nennt – für den Dialog, der statt der Bestätigung erscheint. */
-export function loeschSperrenBeschreibung(bezeichnung: string, sperren: LoeschSperren): string {
+// „A", „A und B", „A, B und C" – in der übergebenen Reihenfolge.
+function sperrgruendeAufzaehlung(sperren: LoeschSperren): string {
   const gruende = sperren.map((sperre) => SPERRGRUND[sperre]);
   const letzter = gruende[gruende.length - 1];
   const davor = gruende.slice(0, -1);
-  const aufzaehlung = davor.length > 0 ? `${davor.join(", ")} und ${letzter}` : letzter;
-  return `Für „${bezeichnung}“ ist ${aufzaehlung}.`;
+  return davor.length > 0 ? `${davor.join(", ")} und ${letzter}` : letzter;
+}
+
+/**
+ * Ein Satz, der alle Sperren nennt – für den Dialog, der statt der Bestätigung erscheint. Dient
+ * auch dem Entfernen-Dialog einer Teilnehmerzeile (spec-423), dann mit dem Teilnehmernamen.
+ */
+export function loeschSperrenBeschreibung(bezeichnung: string, sperren: LoeschSperren): string {
+  return `Für „${bezeichnung}“ ist ${sperrgruendeAufzaehlung(sperren)}.`;
+}
+
+// ── Teilnehmerzeile entfernen (spec-423) ────────────────────────────────────────────────────────
+// Dieselben drei Sperren mit derselben Bedeutung (E2), nur auf eine Zeile bzw. ihren Teilnehmer
+// eingeschränkt. Die Quellen sind die Listen der ganzen Veranstaltung, wie Detailseite und Action
+// sie ohnehin laden; `listAuslagen` ist bereits auf die Veranstaltung begrenzt, eine Auslage in
+// einer anderen Veranstaltung sperrt also nicht (AK9).
+
+export interface EntfernenSperrenQuellen {
+  zeile: { id: string; teilnehmerId: string; erhaltenCents: number | null };
+  positionen: readonly { zeileId: string; menge: number }[];
+  auslagen: readonly { teilnehmerId: string }[];
+}
+
+/** Alle Sperren einer Zeile, Reihenfolge Verzehr → Kassiert → Auslage (AK4). */
+export function entfernenSperren({
+  zeile,
+  positionen,
+  auslagen,
+}: EntfernenSperrenQuellen): LoeschSperre[] {
+  return loeschSperren({
+    zeilen: [zeile],
+    positionen: positionen.filter((position) => position.zeileId === zeile.id),
+    auslagen: auslagen.filter((auslage) => auslage.teilnehmerId === zeile.teilnehmerId),
+  });
+}
+
+/** Ablehnung der Entfernen-Action – nennt Teilnehmer und alle Gründe (AK8/AK10). */
+export function entfernenSperreMeldung(name: string, sperren: LoeschSperren): string {
+  return `Entfernen nicht möglich: für „${name}“ ist ${sperrgruendeAufzaehlung(sperren)}.`;
 }

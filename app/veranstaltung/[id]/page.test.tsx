@@ -120,8 +120,18 @@ vi.mock("./AbschlussAktion", () => ({
   ),
 }));
 vi.mock("../ZeileRow", () => ({
-  ZeileRow: ({ zeile, editable }: { zeile: { anzeigename: string }; editable: boolean }) => (
-    <li data-editable={String(editable)}>{zeile.anzeigename}</li>
+  ZeileRow: ({
+    zeile,
+    editable,
+    sperren,
+  }: {
+    zeile: { anzeigename: string };
+    editable: boolean;
+    sperren: readonly string[];
+  }) => (
+    <li data-editable={String(editable)} data-sperren={sperren.join(",")}>
+      {zeile.anzeigename}
+    </li>
   ),
 }));
 
@@ -563,6 +573,31 @@ describe("VeranstaltungDetailPage – Teilnehmerliste (AK8, AK9)", () => {
     await renderSeite();
 
     expect(screen.getByText("Noch keine Teilnehmer erfasst.")).toBeInTheDocument();
+  });
+
+  it("should_passEntfernenSperrenPerZeile_when_veranstaltungOffen", async () => {
+    // spec-423 AK1–AK4/AK9: Sperren je Zeile aus den schon geladenen Daten (ADR-058 D3) – nur der
+    // eigene Verzehr, das eigene Kassierte und die Auslagen des eigenen Teilnehmers zählen.
+    listZeilenMock.mockResolvedValue([
+      zeile("z-1", "Anna", 0),
+      zeile("z-2", "Bernd"),
+      zeile("z-3", "Carla"),
+    ]);
+    listPositionenMock.mockResolvedValue([
+      { zeileId: "z-1", menge: 1, priceCents: 250, category: "getraenk" },
+      { zeileId: "z-3", menge: 0, priceCents: 250, category: "getraenk" },
+    ] as never);
+    listAuslagenMock.mockResolvedValue([
+      { teilnehmerId: "t-z-1", kategorie: "essen", betragCents: 1250, status: "offen" },
+      { teilnehmerId: "t-z-2", kategorie: "essen", betragCents: 300, status: "erstattet" },
+    ] as never);
+
+    await renderSeite();
+
+    expect(screen.getByText("Anna")).toHaveAttribute("data-sperren", "verzehr,kassiert,auslage");
+    expect(screen.getByText("Bernd")).toHaveAttribute("data-sperren", "auslage");
+    // AK5: nur auf 0 zurückgezählter Verzehr sperrt nicht.
+    expect(screen.getByText("Carla")).toHaveAttribute("data-sperren", "");
   });
 });
 
