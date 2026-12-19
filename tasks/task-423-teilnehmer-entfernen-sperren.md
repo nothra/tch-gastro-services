@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Eine Teilnehmerzeile einer offenen Veranstaltung lässt sich nicht mehr entfernen, solange zu ihr
@@ -74,7 +74,10 @@ Nicht-ADR 2026-12-19: Entfernen-Sperre als Vor-Check – bewusst kein ADR (Begr�
   auf `ZeilenMenue.tsx:41` nachgezogen (Review-Nitpick 2). Nitpick 3 bewusst unverändert (im Code begründet).
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- 2026-12-19: 1 neue Projekt-Lesson (Glossar-Zeilenverweise driften), Kleinfund bereits aus /security-review abgelegt. Details: [`codify-423.md`](codify-423.md).
+
+## PR-Shepherd-Notizen
+- PR-Shepherd 2026-12-19: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/423-teilnehmer-entfernen-sperren`
