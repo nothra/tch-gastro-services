@@ -109,7 +109,9 @@ floor_cases_291=(
   "vitest|4|4.1.12|development, direkt deklariert, Floor aus #444"
   "@vitest/coverage-v8|4|4.1.12|development, direkt deklariert, Gleichschritt mit vitest (#444)"
   "@vitest/mocker|4|4.1.12|development, via vitest, Floor aus #444"
-  "vite|8|8.1.6|development, via vitest/@vitejs/plugin-react, Floor aus #444"
+  "vite|8|8.3.7|development, via vitest/@vitejs/plugin-react, GHSA-p4f5-76q4-ffq7, Floor aus #472"
+  "semver|6|6.3.2|via @babel/core und eslint-plugin-*, GHSA-rfgr-cjwv-66j6 (#472)"
+  "semver|7|7.8.6|via @typescript-eslint/* u. a., GHSA-rfgr-cjwv-66j6 (#472)"
   "source-map-js|1|1.2.2|runtime-Build + development, via postcss/css-tree/magicast, Floor aus #412"
 )
 
@@ -189,6 +191,18 @@ done
 assert_true "$([ -z "$(versions_below_floor_291 glob 14 14.0.6 "$mut_468")" ]; echo $?)" \
   "#468 Diskriminierungs-Kontrolle: glob@14.0.9 liegt über dem Floor"
 rm -f "$mut_468"
+
+# Mutationsbeleg für die #472-Floors: genau die Versionen, die vor #472 im Baum lagen, MÜSSEN anschlagen;
+# die gepatchten Nachbarzeilen dürfen nicht mitzählen.
+mut_472="$(mktemp)"
+printf '  semver@6.3.1:\n  semver@6.3.2:\n  semver@7.8.5:\n  semver@7.8.6:\n  vite@8.3.5:\n  vite@8.3.7:\n' > "$mut_472"
+for pair_472 in "semver|6|6.3.2| 6.3.1" "semver|7|7.8.6| 7.8.5" "vite|8|8.3.7| 8.3.5"; do
+  IFS='|' read -r p472 m472 f472 exp472 <<< "$pair_472"
+  got472="$(versions_below_floor_291 "$p472" "$m472" "$f472" "$mut_472")"
+  assert_true "$([ "$got472" = "$exp472" ]; echo $?)" \
+    "#472 Mutationsbeleg: ${p472}-Major-${m472}-Fall meldet auf der Fixture genau${exp472} (ist: '${got472}')"
+done
+rm -f "$mut_472"
 
 # Mutationsbeleg für den #412-Fall source-map-js: eine 1.2.1-Kopie neben 1.2.2 MUSS anschlagen,
 # die 1.2.2-Nachbarzeile darf nicht mitzählen (sonst wäre der Ist-Lauf aus dem falschen Grund grün).
