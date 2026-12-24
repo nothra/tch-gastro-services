@@ -164,15 +164,17 @@ allowBuilds:
 # - semver   (#472): GHSA-rfgr-cjwv-66j6 (medium, ReDoS beim Parsen von Ranges, Dependabot-Alert #126), zwei
 #            DISJUNKTE Selektoren, weil jede Linie einen eigenen Fix trägt: 6.x → 6.3.2 (via @babel/core,
 #            @babel/helper-compilation-targets, eslint-plugin-import/-react, node-exports-info), 7.x → 7.8.6
-#            (via @typescript-eslint/typescript-estree, is-bun-module, make-dir u. a.; von Dependabot nicht
+#            (runtime via sharp/next, dev via @typescript-eslint/typescript-estree, is-bun-module, make-dir; von Dependabot nicht
 #            gemeldet, laut Advisory aber betroffen). Vorher 6.3.1/7.8.5. Frisch ohne Alt-Lockfile lösen beide
 #            Linien mit wie ohne Override auf 6.3.2/7.8.6 auf; gegen das bestehende Lockfile wirken die
 #            Einträge, und die Parent-Ranges (^6.3.1, ^7.x) liegen unter dem Floor (Lage wie source-map-js,
-#            #412). Die 5er-Linie (Fix 5.7.3) hat heute keine Kopie im Baum.
+#            #412). Die 5er-Linie (Fix 5.7.3) hat heute keine Kopie im Baum;
+#            darüber wacht ein Vorsorge-Fall im Floor-Guard.
 # - vite     (#472): KEIN Override. GHSA-p4f5-76q4-ffq7 (critical, RCE über einen im Netz erreichbaren
 #            Dev-Server, Alert #125, Fix 8.3.7) hängt nur als Peer von vitest/@vitejs/plugin-react im Baum,
 #            darauf wirken Overrides nicht (#444). Gehoben per `pnpm add -D vite@~8.3.7` + `pnpm remove vite`:
-#            8.3.5 → 8.3.8, rolldown 1.2.15 → 1.2.19 (der Fix steckt in rolldown ab 1.2.17). Den Floor hält
+#            8.3.5 → 8.3.8, rolldown 1.2.15 → 1.2.19 (der Fix steckt in rolldown 1.2.17, auf npm
+#            erst ab 1.2.18 verfügbar). Den Floor hält
 #            der Floor-Guard.
 overrides:
   "brace-expansion@<1.1.21": "^1.1.21"

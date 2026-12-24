@@ -115,6 +115,7 @@
 - Nur als Peer im Baum hängende Dependency (z. B. `vite` via `vitest`): `pnpm update`/`overrides` wirken nicht – `pnpm add -D <peer>@^Floor` + `pnpm remove <peer>`; Lockfile-Streuung am `git diff` messen (aus #444)
 - `pnpm update <paket>@^X` schreibt den neuesten Specifier (`^4.6.7` statt `^4.6.6`) – in Spec/AK die Untergrenze nennen, geschriebenen Specifier in die Task-Notiz übernehmen (aus #448, Review-Nitpick)
 - AK „ohne Alt-Lockfile" nicht mit `pnpm install` gegen das bestehende Lockfile abhaken – Frisch-Auflösung per `pnpm install --lockfile-only` ohne Lockfile, je mit/ohne Override messen (aus #412, Review-Runde-1-Finding)
+- Advisory selbst lesen statt nur den Dependabot-Alert (`gh api /advisories/<GHSA>`): alle aufgelösten Major-Linien abgleichen, `withdrawn_at` prüfen, Fix-Version per `npm view` bestätigen (aus #472)
 
 **[`docs/project/lessons/code-style.md`](code-style.md)** – Clean-Code-Muster der App (`lib/`, Schema-Konstanten, JSDoc, Tailwind) · **Laden bei:** `/refactor`, `/review` (Clean-Code)
 
