@@ -337,3 +337,13 @@ den betroffenen Pfad (hier der Excel-Export) einmal auf der Vercel-Preview real 
 (3) Nach dem Hub-Update die Herkunftsangabe im Override-Kommentar neu messen – `fstream`/`rimraf@2`/`mkdirp` fielen mit unzipper 0.12 aus dem
 Baum, der alte Kommentar nannte sie weiter. (4) Ein Selektor mit `>=` auf der unteren Major-Grenze (`minimatch@>=5.0.0 <11.0.8`) hebt auch
 künftige Zwischenlinien; je Linie ohne Kopie einen Vorsorge-Floor-Fall ergänzen.
+
+## Advisory selbst lesen, nicht nur den Alert: alle Linien und der Rückzugs-Status zählen (aus #472)
+
+Dependabot meldete `semver` nur für die 6er-Linie (6.3.1); dasselbe Advisory betraf auch die aufgelöste 7.8.5, ohne eigenen Alert.
+Umgekehrt wartete #396 auf einen `braces`-Fix, obwohl das Advisory zwei Monate zuvor zurückgezogen worden war. Und die im
+vite-Advisory genannte Fix-Version rolldown 1.2.17 gibt es auf npm nicht, erst 1.2.18.
+
+**Regel:** Je Alert `gh api /advisories/<GHSA>` lesen: `vulnerabilities[]` gegen **alle** im Lockfile aufgelösten Linien des Pakets
+halten, `withdrawn_at` prüfen (auch bei Issues, die auf einen Fix warten) und genannte Fix-Versionen mit `npm view <paket>@<version>`
+bestätigen.
