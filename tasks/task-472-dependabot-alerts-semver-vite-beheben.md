@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Dependabot-Alerts #125 (vite, critical) und #126 (semver, medium) beheben; prüfen, ob es für #396 (`braces`) eine Lösung gibt.
@@ -40,6 +40,9 @@ Spec: `docs/specs/spec-472-dependabot-alerts-semver-vite-beheben.md`.
 
 ## Review-Findings
 Siehe `tasks/review-472.md` (APPROVED, 5 Nitpicks). Alle im Refactor-Schritt umgesetzt: Herkunft `sharp`, npm-Version des rolldown-Fixes, Vorsorge-Fall semver 5.x, Floor-Hinweis zu #444, Lockfile-Notiz unten.
+
+## PR-Shepherd
+PR-Shepherd 2026-12-24: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Codify-Notizen
 Siehe `tasks/codify-472.md`.
