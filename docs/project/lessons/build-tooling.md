@@ -347,3 +347,8 @@ vite-Advisory genannte Fix-Version rolldown 1.2.17 gibt es auf npm nicht, erst 1
 **Regel:** Je Alert `gh api /advisories/<GHSA>` lesen: `vulnerabilities[]` gegen **alle** im Lockfile aufgelösten Linien des Pakets
 halten, `withdrawn_at` prüfen (auch bei Issues, die auf einen Fix warten) und genannte Fix-Versionen mit `npm view <paket>@<version>`
 bestätigen.
+
+**Ergänzung (#474):** „Keine offenen Alerts" heißt nicht „keine Schwachstelle". GitHub blendet Alerts zu Dev-Abhängigkeiten teils
+sofort selbst aus; Alert #127 (parse5, high) stand so nie in der offenen Liste und galt in #472 fälschlich als nicht vorhanden. Deshalb
+zusätzlich `pnpm audit` laufen lassen und `gh api "repos/<repo>/dependabot/alerts?state=auto_dismissed"` abfragen, bevor „kein Alert"
+irgendwo steht.

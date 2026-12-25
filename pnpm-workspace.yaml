@@ -176,6 +176,15 @@ allowBuilds:
 #            8.3.5 → 8.3.8, rolldown 1.2.15 → 1.2.19 (der Fix steckt in rolldown 1.2.17, auf npm
 #            erst ab 1.2.18 verfügbar). Den Floor hält
 #            der Floor-Guard.
+# - parse5   (#474): GHSA-wp8c-jm64-5g84 (high, Absturz durch zwei aufeinanderfolgende Low-Surrogates, betroffen
+#            >=7.0.0 <8.1.1, Fix 8.1.1; Dependabot-Alert #127, von GitHub automatisch ausgeblendet (auto_dismissed),
+#            gefunden per `pnpm audit`), via jsdom@29 (^8.0.1, Vitest-Environment, dev-Scope). Vorher 8.0.1, mit Override 8.1.1; Folgepaket entities 8.0.0 → 9.0.0
+#            (parse5 deklariert seit 8.1.0 selbst ^9.0.0, einziger Nutzer im Baum).
+#            Frisch ohne Alt-Lockfile löst der Baum mit wie ohne Override 8.1.1 auf; gegen das bestehende Lockfile
+#            wirkt der Eintrag, und die Parent-Range liegt unter dem Floor (Lage wie source-map-js, #412).
+#            Untere Schranke >=7.0.0, weil die 7er-Linie keinen eigenen Fix trägt (Ausnahme analog
+#            brace-expansion, #339); heute liegt keine 7.x-Kopie im Baum. Entfernbar, sobald jsdom selbst
+#            ^8.1.1 deklariert (ab jsdom 31.1.0).
 overrides:
   "brace-expansion@<1.1.21": "^1.1.21"
   "brace-expansion@>=2.0.0 <2.1.7": "^2.1.7"
@@ -190,3 +199,4 @@ overrides:
   "glob@<14.0.6": "^14.0.6"
   "semver@>=6.0.0 <6.3.2": "^6.3.2"
   "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "parse5@>=7.0.0 <8.1.1": "^8.1.1"

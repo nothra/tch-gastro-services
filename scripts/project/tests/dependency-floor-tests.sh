@@ -114,6 +114,8 @@ floor_cases_291=(
   "semver|5|5.7.3|Vorsorge, heute keine 5.x-Kopie im Baum, kein Override-Selektor, GHSA-rfgr-cjwv-66j6 (#472)"
   "semver|6|6.3.2|via @babel/core und eslint-plugin-*, GHSA-rfgr-cjwv-66j6 (#472)"
   "semver|7|7.8.6|runtime via sharp (next), development via @typescript-eslint/*, GHSA-rfgr-cjwv-66j6 (#472)"
+  "parse5|7|8.1.1|Vorsorge, heute keine 7.x-Kopie im Baum, Fix nur in der 8er-Linie, GHSA-wp8c-jm64-5g84 (#474)"
+  "parse5|8|8.1.1|development, via jsdom (vitest), GHSA-wp8c-jm64-5g84 (#474)"
   "source-map-js|1|1.2.2|runtime-Build + development, via postcss/css-tree/magicast, Floor aus #412"
 )
 
@@ -205,6 +207,18 @@ for pair_472 in "semver|5|5.7.3| 5.7.2" "semver|6|6.3.2| 6.3.1" "semver|7|7.8.6|
     "#472 Mutationsbeleg: ${p472}-Major-${m472}-Fall meldet auf der Fixture genau${exp472} (ist: '${got472}')"
 done
 rm -f "$mut_472"
+
+# Mutationsbeleg für die #474-Floors: 8.0.1 lag vor #474 im Baum; die 7er-Linie hat keinen eigenen Fix,
+# deshalb MUSS dort auch die neueste Version anschlagen. Die gepatchte 8.1.1 darf nicht mitzählen.
+mut_474="$(mktemp)"
+printf '  parse5@7.3.0:\n  parse5@8.0.1:\n  parse5@8.1.1:\n' > "$mut_474"
+for pair_474 in "parse5|7|8.1.1| 7.3.0" "parse5|8|8.1.1| 8.0.1"; do
+  IFS='|' read -r p474 m474 f474 exp474 <<< "$pair_474"
+  got474="$(versions_below_floor_291 "$p474" "$m474" "$f474" "$mut_474")"
+  assert_true "$([ "$got474" = "$exp474" ]; echo $?)" \
+    "#474 Mutationsbeleg: ${p474}-Major-${m474}-Fall meldet auf der Fixture genau${exp474} (ist: '${got474}')"
+done
+rm -f "$mut_474"
 
 # Mutationsbeleg für den #412-Fall source-map-js: eine 1.2.1-Kopie neben 1.2.2 MUSS anschlagen,
 # die 1.2.2-Nachbarzeile darf nicht mitzählen (sonst wäre der Ist-Lauf aus dem falschen Grund grün).
