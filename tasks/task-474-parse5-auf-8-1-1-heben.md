@@ -2,12 +2,12 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `parse5` (dev-only via jsdom) per konditionalem Override auf 8.1.1 heben (GHSA-wp8c-jm64-5g84).
@@ -27,15 +27,19 @@ Spec: `docs/specs/spec-474-parse5-auf-8-1-1-heben.md`.
 - Lockfile-Diff: nur `parse5` 8.0.1 → 8.1.1 und dessen Abhängigkeit `entities` 8.0.0 → 9.0.0.
 - Abweichung vom Issue-Text: Selektor ab `>=7.0.0` statt `>=8.0.0`, weil die 7er-Linie betroffen ist und keinen eigenen Fix hat.
 - Gates (2026-12-26): Lint, Typecheck, Format, Build grün; 1911 Tests inkl. DB-Integration grün (Coverage 98,7 %); Projekt-Suite 457 grün; `pnpm audit` ohne Fund.
+- Security-Review: PASSED (`tasks/security-474.md`).
+
+## Nach dem Merge zu prüfen (kein Merge-Blocker)
+- Alert #127 (derzeit `auto_dismissed`) sollte auf `main` zu `fixed` wechseln.
 
 ## Offene Fragen
 - keine
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Siehe `tasks/review-474.md` (APPROVED; 1 Textkorrektur zu Alert #127, 2 Nitpicks, alle umgesetzt).
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-474.md`.
 
 ---
 Branch: `fix/474-parse5-auf-8-1-1-heben`

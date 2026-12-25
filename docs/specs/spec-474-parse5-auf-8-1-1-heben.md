@@ -4,8 +4,9 @@
 
 `pnpm audit` meldet `parse5@8.0.1` (high): Zwei aufeinanderfolgende Low-Surrogates lösen einen nicht gefangenen
 `RangeError` aus und beenden den Node-Prozess. Betroffen >=7.0.0 <8.1.1, behoben in 8.1.1; die 7er-Linie hat keinen
-eigenen Fix. Dependabot zeigt dafür keinen Alert. Herkunft: nur dev, `jsdom@29.1.1` (`^8.0.1`), das `vitest` als
-Testumgebung nutzt.
+eigenen Fix. Dependabot hat dazu Alert #127, GitHub hat ihn aber am 2026-12-23 automatisch ausgeblendet
+(`auto_dismissed`); in der Liste offener Alerts fehlt er deshalb. Herkunft: nur dev, `jsdom@29.1.1` (`^8.0.1`), das
+`vitest` als Testumgebung nutzt.
 
 ## Scope
 
