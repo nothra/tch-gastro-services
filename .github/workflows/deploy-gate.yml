@@ -185,15 +185,8 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           SEED_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
-        run: pnpm exec playwright test
-
-      - name: Playwright-Report bei Fehler sichern
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
+        # Ohne Trace und HTML-Report, ohne Artefakt (#487): Der Lauf gegen INT hält nichts außer dem Job-Log fest.
+        run: pnpm exec playwright test --trace=off --reporter=list
 
       # Deploy-Freeze prüfen – VOR der effektbehafteten PRD-Migration (ADR-064 §3, AC4).
       # Fail-closed: nur ein eindeutiges „nicht eingefroren" (Exit 10) lässt den Promote-Pfad

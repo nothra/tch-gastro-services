@@ -1,7 +1,7 @@
 # Task 487: trace-im-deploy-gate-abschalten
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -10,17 +10,21 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Der E2E-Lauf im Deploy-Gate hält keine Laufartefakte mehr fest: kein Trace, kein HTML-Report, kein Upload. Der CI-Job `e2e` am PR bleibt unverändert.
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] GIVEN ein Lauf des Deploy-Gates WHEN die E2E-Specs gegen INT laufen THEN entsteht weder Trace noch HTML-Report
+- [x] GIVEN ein fehlgeschlagener E2E-Lauf im Deploy-Gate WHEN der Job endet THEN wird kein Artefakt hochgeladen
+- [x] GIVEN ein Pull Request WHEN der Job `e2e` scheitert THEN lädt er seinen Report wie bisher hoch
+- [x] GIVEN ein roter Gate-Lauf WHEN jemand ihn untersucht THEN beschreibt `docs/project/betrieb.md` den Weg
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Schalter stehen als CLI-Optionen im Workflow, nicht in `playwright.config.ts`: Lokale Läufe gegen INT behalten
+  Report und Trace zur Fehlersuche.
+- Geprüft durch `scripts/project/tests/ci-e2e-tests.sh`.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

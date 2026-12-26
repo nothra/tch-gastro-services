@@ -16,6 +16,12 @@ assert_absent "$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")" 'E2E_DA
 assert_absent "$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")" 'playwright.ci.config' \
   "#483 AK9: das Deploy-Gate nutzt die PR-Konfiguration nicht"
 
+# #487: Der E2E-Lauf im Gate hält keine Laufartefakte fest.
+gate_yml_487="$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")"
+assert_contains_286 "$gate_yml_487" 'run: pnpm exec playwright test --trace=off --reporter=list' \
+  "#487: der E2E-Lauf im Deploy-Gate zeichnet keinen Trace auf und schreibt keinen Report"
+assert_absent "$gate_yml_487" 'actions/upload-artifact' "#487: das Deploy-Gate lädt kein Artefakt hoch"
+
 if [ "$HAS_YQ" = 1 ]; then
   ci_query_483() { yq "$1" "$CI_YML_483"; }
   assert_equal_483() {
