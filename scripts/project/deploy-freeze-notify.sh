@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# deploy-freeze-notify.sh – Aktive Mensch-Benachrichtigung zum Deploy-Freeze (ADR-032).
+# deploy-freeze-notify.sh – Aktive Mensch-Benachrichtigung zum Deploy-Freeze (ADR-064).
 #
 # Bewusst getrennt von deploy-freeze.sh: Das Ref (deploy-freeze.sh) ist die fail-closed
 # Maschinen-Grenze; diese Benachrichtigung ist die fail-open Mensch-Signalisierung. Ein
 # Ausfall hier (Rate-Limit, fehlendes issues:write) darf die Schutzwirkung NIE untergraben –
 # das Skript endet daher IMMER mit Exit 0 und meldet Probleme nur als Warnung.
 #
-# Kanal (ADR-032 §5): ein langlebiges „Deploy-Freeze"-Tracking-Issue. GitHubs native
+# Kanal (ADR-064 §5): ein langlebiges „Deploy-Freeze"-Tracking-Issue. GitHubs native
 # Issue-Notifications erfüllen „aktiv". Beim Setzen/Blockieren wird kommentiert (bei Bedarf
 # neu geöffnet); bei Freigabe kommentiert + geschlossen.
 #

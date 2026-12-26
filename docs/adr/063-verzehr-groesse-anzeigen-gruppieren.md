@@ -1,7 +1,10 @@
-# ADR 027: Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren
+# ADR 063: Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren
 
 ## Status
 Accepted
+
+> **Nachtrag 2026-12-26:** vormals ADR-027, umnummeriert wegen Nummernkollision (#321). ADR-027 ist seitdem allein
+> [Verzehr-Zusammenfassung – drei Kategorien](027-verzehr-summen-drei-kategorien.md).
 
 ## Date
 2026-07-17

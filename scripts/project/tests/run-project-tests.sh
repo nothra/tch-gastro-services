@@ -6,12 +6,13 @@
 #
 # Hier liegt jeder Test, der eine Datei mit `project`-Besitzer (docs/factory/OWNERSHIP.md) prüft:
 #   - routes-doc-check.sh (#145) und der Erweiterungspunkt pre-push.d am echten Projekt-Check
-#   - Deploy-Freeze (#173, ADR-032): deploy-freeze.sh, deploy-freeze-notify.sh
+#   - Deploy-Freeze (#173, ADR-064): deploy-freeze.sh, deploy-freeze-notify.sh
 #   - Workflow-Tests zu deploy-gate.yml und deploy-freeze-release.yml (#66, #173)
 #   - factory-extract.sh (#427) – in factory-extract-tests.sh, unten gesourct
 #   - Dependency-Security-Floors (#291ff., #428) – in dependency-floor-tests.sh, unten gesourct
 #   - Erst-Einbindung per factory.lock (#428) – in factory-lock-einbindung-tests.sh, unten gesourct
 #   - Factory-Split T3 (#429): adr-prefix-check.sh, Projekt-Labels, Factory-Verweise – in factory-split-t3-tests.sh
+#   - App-ADR-Nummern (#321): app-adr-number-check.sh, H1 und Index in docs/adr/ – in app-adr-number-tests.sh
 # Die Prüf-Helfer kommen aus der Factory-Lib (scripts/checks/tests/lib/assert-helpers.sh, Q10).
 # Läuft in CI im Required Check `test` des projekteigenen ci.yml (AK-J3).
 
@@ -159,9 +160,9 @@ rm -rf "$TMP_RT"
 [ -x "$ROUTES_CHECK" ] && grep -q 'run_project_checks "$FACTORY_DIR/scripts/project/checks/pre-push.d"' "$CHECKS_DIR/pre-push.sh"
 assert_true "$?" "#145/#431: Routen-Doku-Drift-Check liegt ausführbar in pre-push.d und läuft über den Erweiterungspunkt"
 
-# ─── #173: Deploy-Freeze bei rotem Gate (ADR-032) ────────────────────────────
+# ─── #173: Deploy-Freeze bei rotem Gate (ADR-064) ────────────────────────────
 echo ""
-echo "#173 Deploy-Freeze (ADR-032):"
+echo "#173 Deploy-Freeze (ADR-064):"
 
 DEPLOY_FREEZE="$SCRIPTS_DIR/project/deploy-freeze.sh"
 NOTIFY="$SCRIPTS_DIR/project/deploy-freeze-notify.sh"
@@ -256,7 +257,7 @@ assert_exit 0 "$?" "release gegen unlesbaren Remote → exit 0 (permissiv/idempo
 
 rm -rf "$TMP_DF"
 
-# ─── Benachrichtigung (fail-open, ADR-032 §5) ────────────────────────────────
+# ─── Benachrichtigung (fail-open, ADR-064 §5) ────────────────────────────────
 assert_true "$([[ -f "$NOTIFY" ]]; echo $?)" "scripts/project/deploy-freeze-notify.sh vorhanden"
 
 # Fail-open: kein gh im PATH → Skript endet trotzdem grün (Marker bleibt maßgeblich).
@@ -339,7 +340,7 @@ rm -rf "$TMP_NOTIFY"
 # ─── Deploy-Gate-Verdrahtung (deploy-gate.yml) ───────────────────────────────
 assert_true "$([[ -f "$GATE_YML" ]]; echo $?)" "deploy-gate.yml vorhanden"
 
-# Step-IDs für die scharfe Trigger-Abgrenzung (nur E2E/Migration frieren, ADR-032 §4)
+# Step-IDs für die scharfe Trigger-Abgrenzung (nur E2E/Migration frieren, ADR-064 §4)
 grep -q 'id: e2e' "$GATE_YML";         assert_true "$?" "deploy-gate: E2E-Step hat id: e2e"
 grep -q 'id: migrate_int' "$GATE_YML"; assert_true "$?" "deploy-gate: db:migrate:int hat eigene id: migrate_int"
 grep -q 'id: migrate_prd' "$GATE_YML"; assert_true "$?" "deploy-gate: PRD-Migration hat id: migrate_prd"
@@ -524,6 +525,9 @@ source "$PROJECT_TESTS_DIR/factory-lock-einbindung-tests.sh"
 
 # ─── #429: Factory-Split T3 (ADR-Präfix-Check, Projekt-Labels, Verweise auf nothra/dev-factory) ───
 source "$PROJECT_TESTS_DIR/factory-split-t3-tests.sh"
+
+# ─── #321: App-ADR-Nummern (Kollisions-Check, H1, Index) ───
+source "$PROJECT_TESTS_DIR/app-adr-number-tests.sh"
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

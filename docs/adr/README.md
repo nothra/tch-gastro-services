@@ -6,13 +6,27 @@ Vorlage und Nummerierungsregel stehen in [`docs/factory/adr/README.md`](../facto
 > **Zwei Verzeichnisse, zwei Nummernfolgen (Factory-ADR-063 D8).** Entscheidungen zur **Factory** (Pipeline,
 > Skills, Gates, Konfiguration) liegen unter [`docs/factory/adr/`](../factory/adr/README.md). Wer
 > hier im Fließtext eine davon nennt, schreibt `Factory-ADR-NNN`; ein einfaches `ADR-NNN` meint
-> eine ADR aus diesem Verzeichnis. Neue App-ADRs führen die Nummer ab der höchsten hier vorhandenen
+> eine ADR aus diesem Verzeichnis. Viele Nummern (z. B. 063, 064) gibt es auf beiden Seiten: Ein vergessenes
+> `Factory-` zeigt dann auf die falsche ADR, ohne dass ein Check es meldet. Neue App-ADRs führen die Nummer ab der höchsten hier vorhandenen
 > fort. Welche Datei welcher Seite gehört, steht im [`factory.lock`](../../factory.lock) (gelistet = Seite `factory`, sonst Projekt).
+
+## Nummern bei parallelen Branches
+
+Zwei parallele Worktrees oder Branches leiten aus „höchste vorhandene + 1" dieselbe Nummer ab. Git meldet dabei
+keinen Konflikt, weil sich die Dateinamen im Slug unterscheiden (so entstanden zwei ADRs 027 und zwei ADRs 032, #321).
+
+- **Check:** `scripts/project/checks/pre-push.d/app-adr-number-check.sh` blockiert den Push bei einer mehrfach
+  vergebenen Nummer; in CI prüft dasselbe die Projekt-Suite im Required Check `test`. Zwei offene PRs sind jeder für
+  sich grün – die Kollision fällt erst auf, wenn der zweite Branch auf den neuen `main` rebast ist oder CI gegen
+  diesen Stand läuft.
+- **Vorgehen:** Die zuerst gemergte ADR behält ihre Nummer, die später gemergte rückt auf die nächste freie Nummer:
+  Datei per `git mv` umbenennen, H1, Index und alle Verweise nachziehen. War die Nummer schon auf `main`, bekommt die
+  ADR zusätzlich einen datierten Nachtrag mit der alten Nummer.
 
 ## Index
 
-Jede ADR dieses Verzeichnisses in Nummernfolge (die Testsuite prüft, dass die Liste zum Verzeichnis
-passt). Doppelte Nummern (027, 032) sind bekannt, siehe #321.
+Jede ADR dieses Verzeichnisses in Nummernfolge (die Projekt-Suite prüft, dass die Liste zum Verzeichnis
+passt).
 
 | Nr. | Titel | Status |
 |---|---|---|
@@ -27,11 +41,9 @@ passt). Doppelte Nummern (027, 032) sind bekannt, siehe #321.
 | 024 | [Lifecycle-Schnitt der Veranstaltung – Routen, Verzeichnis & Owner-Rolle](024-route-schnitt-veranstaltung-lifecycle.md) | Accepted |
 | 025 | [Verzehr-Erfassung – Datenmodell, Nebenläufigkeit, Aktualität](025-verzehr-erfassung-datenmodell.md) | Accepted |
 | 026 | [Verzehr auf soft-gelöschtem Katalogartikel – sichtbar und korrigierbar](026-verzehr-soft-geloeschter-artikel.md) | Accepted |
-| 027 | [Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren](027-verzehr-groesse-anzeigen-gruppieren.md) | Accepted |
 | 027 | [Verzehr-Zusammenfassung – drei Kategorien statt „Getränke/Sonstige"](027-verzehr-summen-drei-kategorien.md) | Accepted |
 | 028 | [Auslagenerstattung – Datenmodell, Status, Löschen](028-auslagen-datenmodell.md) | Accepted |
 | 031 | [Architektur des rollenbewussten Navigationsmenüs](031-navigationsmenue-architektur.md) | Accepted |
-| 032 | [Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)](032-deploy-freeze-bei-rotem-gate.md) | Accepted |
 | 032 | [Session-Rotation nur bei mutierenden Requests unterdrücken](032-session-rotation-nur-bei-mutationen.md) | Accepted |
 | 033 | [Kassieren & Abschluss – Erhalten/Status, Preis-Einfrieren, Abschluss-Guard, Protokoll](033-kassieren-abschluss-datenmodell.md) | Accepted |
 | 034 | [Selbstbedienung – öffentliche Token-Route, capability-basierte Verzehr-Action, QR-Erzeugung](034-selbstbedienung-token-zugang.md) | Accepted |
@@ -53,3 +65,5 @@ passt). Doppelte Nummern (027, 032) sind bekannt, siehe #321.
 | 060 | [ListenZeile als Dialog-Auslöser (Button-Variante) und Notice-Art „warnung"](060-listenzeile-dialog-ausloeser-notice-warnung.md) | Accepted |
 | 061 | [Baustein „AktionsMenue", `ListenZeile`-Slot „kennzeichen" und Auslagen-Umbau](061-aktionsmenue-baustein-listenzeile-kennzeichen-auslagen.md) | Accepted |
 | 062 | [„Katalog bearbeiten" – Mehr-Aktionen-Dialog mit Bestätigungsschritt statt Dialog über Dialog](062-katalog-bearbeiten-dialog-bestaetigungsschritt.md) | Accepted |
+| 063 | [Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren](063-verzehr-groesse-anzeigen-gruppieren.md) | Accepted |
+| 064 | [Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)](064-deploy-freeze-bei-rotem-gate.md) | Accepted |

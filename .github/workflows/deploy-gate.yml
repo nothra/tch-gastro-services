@@ -26,7 +26,7 @@ concurrency:
 
 permissions:
   contents: write
-  # issues: write für die aktive Freeze-Benachrichtigung (Tracking-Issue, ADR-032 §5,
+  # issues: write für die aktive Freeze-Benachrichtigung (Tracking-Issue, ADR-064 §5,
   # fail-open). Der fail-closed Marker (refs/factory/deploy-freeze) nutzt contents: write.
   issues: write
 
@@ -133,7 +133,7 @@ jobs:
           NEON_PRD_BRANCH_ID: ${{ secrets.NEON_PRD_BRANCH_ID }}
         run: bash scripts/project/neon-reset-int.sh
 
-      # Der Sammelschritt ist in drei Steps aufgeteilt (ADR-032 §4): nur die Migration
+      # Der Sammelschritt ist in drei Steps aufgeteilt (ADR-064 §4): nur die Migration
       # (db:migrate:int) ist ein Freeze-Trigger; Anonymisierung + Seed bleiben Infra/Safety.
       # .env.int wird EINMAL angelegt (nur hier stehen die Secrets) und am Ende per always()-Step
       # wieder entfernt – so überlebt es die drei Steps, ohne die Credentials mehrfach zu schreiben.
@@ -154,7 +154,7 @@ jobs:
       - name: INT migrieren
         id: migrate_int
         if: steps.refresh.outputs.enabled == 'true'
-        # Freeze-Trigger (ADR-032): schlägt die Schema-Migration fehl, wird die Produktion
+        # Freeze-Trigger (ADR-064): schlägt die Schema-Migration fehl, wird die Produktion
         # eingefroren. Liest die zuvor angelegte .env.int (dotenv), kein eigener env-Block nötig.
         run: pnpm db:migrate:int     # ausstehende Migrationen auf INT anwenden/testen (vor PRD)
 
@@ -179,7 +179,7 @@ jobs:
           echo "::error::Timeout – INT liefert nach ~12 min nicht Commit $SHA aus"; exit 1
 
       - name: E2E gegen INT
-        id: e2e   # Freeze-Trigger (ADR-032): flaky-/echt-rote E2E friert die Produktion ein.
+        id: e2e   # Freeze-Trigger (ADR-064): flaky-/echt-rote E2E friert die Produktion ein.
         env:
           NEXT_PUBLIC_STAGE: int
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
@@ -195,7 +195,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-      # Deploy-Freeze prüfen – VOR der effektbehafteten PRD-Migration (ADR-032 §3, AC4).
+      # Deploy-Freeze prüfen – VOR der effektbehafteten PRD-Migration (ADR-064 §3, AC4).
       # Fail-closed: nur ein eindeutiges „nicht eingefroren" (Exit 10) lässt den Promote-Pfad
       # zu; „eingefroren" (0) UND „unklar/unlesbar" (jeder andere Exit) setzen frozen=true.
       # Der Step selbst endet grün (kein exit 1), damit ein legitim zurückgehaltener Lauf
@@ -229,7 +229,7 @@ jobs:
           bash scripts/project/deploy-freeze-notify.sh blocked "$sha" "$reason" "$RUN_URL" || true
 
       # PRD-DB migrieren + Login seeden – ERST nach grünem INT-E2E (ADR-017) und nur, wenn KEIN
-      # Deploy-Freeze aktiv ist (ADR-032, AC3/AC4). Das INT-Gate hat dieselbe Migration gegen
+      # Deploy-Freeze aktiv ist (ADR-064, AC3/AC4). Das INT-Gate hat dieselbe Migration gegen
       # prod-nahe, anonymisierte Daten bewiesen. Fail-closed: schlägt Migration/Seed fehl, bricht
       # das Gate ab → KEIN Promote (Prod-Code bleibt konsistent zum alten Schema).
       - name: PRD-DB migrieren + Login seeden
@@ -279,7 +279,7 @@ jobs:
           [ "${code:-000}" = "200" ] || { echo "::error::PRD-Healthcheck fehlgeschlagen (HTTP ${code:-000}) – DB/Schema prüfen"; exit 1; }
           echo "PRD-Healthcheck OK (200)."
 
-      # Deploy-Freeze SETZEN – scharf eingegrenzt (ADR-032 §4, AC1/AC2). Läuft nur, wenn der Job
+      # Deploy-Freeze SETZEN – scharf eingegrenzt (ADR-064 §4, AC1/AC2). Läuft nur, wenn der Job
       # fehlschlägt UND der Fehlschlag aus einem verifikations-/migrationsrelevanten Step stammt
       # (E2E gegen INT, db:migrate:int, db:migrate:prd). Da ein fehlschlagender Step den Job
       # abbricht, hat höchstens einer dieser outcomes den Wert 'failure'; ein vorher gescheiterter
@@ -300,7 +300,7 @@ jobs:
           if [ "${{ steps.migrate_prd.outcome }}" = "failure" ]; then reason="db:migrate:prd rot"; fi
           echo "::warning::Verifikationsrelevanter Fehlschlag (${reason}) → Deploy-Freeze wird gesetzt (blockiert Promote bis zur Freigabe)."
           # Fail-closed: schlägt der Ref-Push fehl, endet dieser Step non-zero (sichtbar). Ein
-          # bestehender Freeze wird nicht überschrieben (deploy-freeze.sh set, ADR-032).
+          # bestehender Freeze wird nicht überschrieben (deploy-freeze.sh set, ADR-064).
           bash scripts/project/deploy-freeze.sh set "$SHA" "$reason"
           # Benachrichtigung ist fail-open – darf den Marker nie blockieren.
           bash scripts/project/deploy-freeze-notify.sh frozen "$SHA" "$reason" "$RUN_URL" || true

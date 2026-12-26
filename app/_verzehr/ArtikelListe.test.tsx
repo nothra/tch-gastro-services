@@ -66,7 +66,7 @@ function gruppe(name: string) {
 
 describe("ArtikelListe (spec-370 AK3)", () => {
   it("should_groupSameNameArtikelUnderHeadingInCatalogOrder_when_rendered", () => {
-    // AK3.1: gleichnamige Artikel bilden eine Gruppe; Reihenfolge = erstes Auftreten (ADR-027 D3).
+    // AK3.1: gleichnamige Artikel bilden eine Gruppe; Reihenfolge = erstes Auftreten (ADR-063 D3).
     renderListe();
     const ueberschriften = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(ueberschriften).toEqual(["Pils", "Cola"]);

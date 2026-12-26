@@ -36,12 +36,12 @@ Vollständige Spec: [`docs/specs/spec-207-create-issue-idempotenz-guard.md`](../
 - [x] F3 – stdout-Hygiene: nur reine Issue-Nummer auf stdout
 
 > Alle ACs sind in `scripts/checks/tests/run-tests.sh` (Sektion „Idempotenter Issue-Seam
-> (#207, ADR-040)") abgedeckt und grün. **Ausnahme bis Patch-Apply:** die drei Assertions
+> (#207, ADR-069)") abgedeckt und grün. **Ausnahme bis Patch-Apply:** die drei Assertions
 > „/codify|/review|/security-review nutzt create_issue_idempotent" sind rot, bis der unten
 > beschriebene `.claude/**`-Patch angewendet ist (siehe Blocker).
 
 ## Technische Notizen
-Entscheidung: [ADR-040](../docs/factory/adr/040-idempotenter-issue-seam-fuer-pipeline-retries.md) (erweitert ADR-018).
+Entscheidung: [ADR-069](../docs/factory/adr/069-idempotenter-issue-seam-fuer-pipeline-retries.md) (erweitert ADR-018).
 
 - **Neue Funktion** `create_issue_idempotent <title> <body> <art> [aspekt-csv]` in
   `scripts/lib/create-issue.sh` – gleiche Signatur wie `create_issue`. Sucht ein **offenes**
@@ -61,11 +61,11 @@ Entscheidung: [ADR-040](../docs/factory/adr/040-idempotenter-issue-seam-fuer-pip
   kein Treffer (AC2), geschlossen ignoriert (AC3), Teilstring ≠ Treffer (AC5), Lookup-Fehler
   fail-open (F1), stdout=nur Nummer (F3). Vgl. bestehende Seam-Test-Sektion (#82).
 - **ADR-Status:** beim Implementieren `Proposed` → `Accepted` flippen (Lesson aus #197).
-  Querverweis in ADR-018 auf ADR-040 ergänzen.
+  Querverweis in ADR-018 auf ADR-069 ergänzen.
 
 ## Offene Fragen
-- [x] Mechanismus der Scope-Begrenzung → **separate Wrapper-Funktion** (ADR-040 §2), nicht Flag/Default.
-- [x] Robuster exakter Titel-Match → **Suche verengt, clientseitiger exakter Vergleich** (ADR-040 §3).
+- [x] Mechanismus der Scope-Begrenzung → **separate Wrapper-Funktion** (ADR-069 §2), nicht Flag/Default.
+- [x] Robuster exakter Titel-Match → **Suche verengt, clientseitiger exakter Vergleich** (ADR-069 §3).
 
 ## Implementierungs-Notizen (2026-07-23)
 - **`scripts/lib/create-issue.sh`:** neue Funktion `create_issue_idempotent` + Helfer
@@ -76,7 +76,7 @@ Entscheidung: [ADR-040](../docs/factory/adr/040-idempotenter-issue-seam-fuer-pip
   belassene `create_issue`. `create_issue` selbst wurde nicht angefasst.
 - **Tests:** neue Sektion in `run-tests.sh` mit gh-Stub (`issue list`/`issue create`) – deckt
   AC1–AC6, F1, F3, die niedrigste-Nummer-Regel, die no-gh-Kaskade und `set -euo pipefail` ab.
-- **ADRs:** ADR-040 `Proposed`→`Accepted`; ADR-018 mit Querverweis auf ADR-040 ergänzt.
+- **ADRs:** ADR-069 `Proposed`→`Accepted`; ADR-018 mit Querverweis auf ADR-069 ergänzt.
 - **`.claude/**`-Snippets (Patch-Workflow #91/#94):** die drei Aufrufer-Snippets liegen als
   `tasks/patch-207.diff` (programmatisch via `difflib` erzeugt, `git apply --check` grün,
   gegen Temp-Kopien angewendet + Greps grün). `. scripts/lib/create-issue.sh` bleibt unverändert.
@@ -92,7 +92,7 @@ Entscheidung: [ADR-040](../docs/factory/adr/040-idempotenter-issue-seam-fuer-pip
 **Runde 1 (Review, 2026-07-23):** NEEDS_REWORK – keine KRITISCH, 4 WICHTIG. Report:
 [`tasks/review-207.md`](review-207.md). **Alle behoben (Rework-Iteration 1, 2026-07-23):**
 - [x] W1 – Datei-Header `create-issue.sh` sagte „stellt EINE Funktion bereit" → beide Funktionen
-  dokumentiert (inkl. `create_issue_idempotent` + ADR-040-Verweis).
+  dokumentiert (inkl. `create_issue_idempotent` + ADR-069-Verweis).
 - [x] W2 – Numerik-Guard `''|*[!0-9]*)` war ungetestet → Test „Guard: nicht-numerische Nummer-Zeile"
   erzwingt den Zweig (titelgleicher Kandidat mit nicht-numerischer Nummer wird übersprungen).
 - [x] W3 – `set -euo pipefail` nur für Treffer-Pfad getestet → zusätzlich No-Match- und

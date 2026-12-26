@@ -19,7 +19,7 @@ _Keine._
   landet **nicht** im `-q`-jq-Filter (der ist ein fixes Literal `.[] | .number, .title`). Ein Titel
   mit gh-Suchoperatoren könnte höchstens die *Kandidaten-Verengung* verzerren – der clientseitige
   **exakte** Vergleich (`[ "$cand_title" = "$title" ]`) verhindert jeden False-Positive-Treffer.
-  Kein Shell-/Command-/jq-Injection-Vektor. (Design-Stärke aus ADR-040 §3.)
+  Kein Shell-/Command-/jq-Injection-Vektor. (Design-Stärke aus ADR-069 §3.)
 - [ ] **[Logik – informativ]** Theoretische „Finding-Unterdrückung": Wer mit Repo-Schreibrechten
   vorab ein offenes Issue mit exakt dem künftigen Fund-Titel anlegt, ließe den Guard die bestehende
   Nummer zurückgeben statt neu anzulegen. Praktisch irrelevant: (a) erfordert bereits Repo-Write,

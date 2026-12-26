@@ -11,7 +11,7 @@ verifiziert (kein bash-Coverage-Tool im Stack).
 
 Vitest-Suite bleibt unberührt grün (640 passed / 59 skipped), da keine TS-Datei betroffen ist.
 
-## Akzeptanzkriterien → Test-Abdeckung (Sektion „Idempotenter Issue-Seam (#207, ADR-040)")
+## Akzeptanzkriterien → Test-Abdeckung (Sektion „Idempotenter Issue-Seam (#207, ADR-069)")
 
 | AC / F | Verhalten | Test(s) |
 |--------|-----------|---------|

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy-freeze.sh – Fail-closed Deploy-Freeze über ein Git-Sentinel-Ref (ADR-032).
+# deploy-freeze.sh – Fail-closed Deploy-Freeze über ein Git-Sentinel-Ref (ADR-064).
 #
 # Ein einmal rotes Deploy-Gate (E2E gegen INT / db:migrate:int / db:migrate:prd) setzt
 # einen persistenten Freeze-Marker. Der Promote-Schritt verweigert danach jeden weiteren
@@ -18,7 +18,7 @@
 #   bash scripts/project/deploy-freeze.sh release             # Freeze aufheben (idempotent)
 #   bash scripts/project/deploy-freeze.sh status              # blockierenden SHA ausgeben
 #
-# Exit-Codes (dokumentiert, ADR-032):
+# Exit-Codes (dokumentiert, ADR-064):
 #   check → 0  = eingefroren
 #         → 10 = nicht eingefroren
 #         → *  = unklar / Marker nicht lesbar (fail-closed: der Aufrufer promotet NICHT)
@@ -84,7 +84,7 @@ freeze_set() {
   fi
 
   # Doppel-Freeze: einen bestehenden Freeze NICHT überschreiben – der ursprünglich
-  # blockierende SHA muss nachvollziehbar bleiben (Freigabe-Voraussetzung, ADR-032).
+  # blockierende SHA muss nachvollziehbar bleiben (Freigabe-Voraussetzung, ADR-064).
   freeze_check
   case $? in
     0)

@@ -7,7 +7,7 @@ Patch an `.claude/commands/implement.md`. Alle drei Runden (Logik, Code-Qualitä
 _Keine._
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] `docs/adr/032-deploy-freeze-bei-rotem-gate.md:92` – Die ADR beschreibt den Simulations-Test im Präsens als „in `scripts/checks/tests/run-tests.sh`". Er liegt seit diesem PR in `scripts/project/tests/run-project-tests.sh`. Die ADR wurde im PR nur für den Skriptpfad angefasst, nicht für den Testort (Lesson #211: ADR-Beschreibung bei geänderter Mechanik im selben PR nachziehen).
+- [x] `docs/adr/064-deploy-freeze-bei-rotem-gate.md:92` – Die ADR beschreibt den Simulations-Test im Präsens als „in `scripts/checks/tests/run-tests.sh`". Er liegt seit diesem PR in `scripts/project/tests/run-project-tests.sh`. Die ADR wurde im PR nur für den Skriptpfad angefasst, nicht für den Testort (Lesson #211: ADR-Beschreibung bei geänderter Mechanik im selben PR nachziehen).
 - [x] `docs/project/lessons/factory-workflow.md:27` – „Route-Group-/`_private`-Fall in `run-tests.sh`": die #145-Tests (`routes-doc-check.sh`) sind in die Projekt-Suite umgezogen. Verweis läuft ins Leere (Lesson #176: Kontext-Doku im Präsens mitziehen).
 - [x] `scripts/checks/tests/run-tests.sh` (Gruppe K, Block „implement.md liegt unter .claude/**") – Der Patch-Zweig (`tasks/patch-432.diff` anwenden auf Temp-Kopie, inkl. `rm -rf`) ist nach dem Anwenden des Patches toter Code und wird mit dem Löschen der Patch-Datei nie mehr betreten. Auf den direkten `grep` gegen die Live-Datei reduzieren (Lesson #212: Endzustand der Live-Datei testen). `tasks/patch-432.diff` gehört nach dem Anwenden gelöscht (so im Blocker der Task-Datei vermerkt), ebenso der Blocker-Hinweis „Mensch muss anwenden" in der Task-Datei als erledigt markieren.
 - [x] `.claude/commands/implement.md` – die angewendete Änderung ist unkommittet; sie gehört mit dem Rework in einen Commit (Lesson #391: Rework-Ende = sauberes `git status`).
@@ -25,7 +25,7 @@ _Keine._
 - Patch-Weg für `.claude/**` eingehalten (Lesson #91), Blocker dokumentiert.
 
 ## Rework-Runde 1 (2026-10-23)
-Alle vier wichtigen Findings behoben (ADR-032 und Projekt-Lesson zeigen auf die Projekt-Suite; toter Patch-Zweig im
+Alle vier wichtigen Findings behoben (ADR-064 und Projekt-Lesson zeigen auf die Projekt-Suite; toter Patch-Zweig im
 AK-K1-Test entfernt, Patch-Datei gelöscht; `implement.md`-Änderung mit committet). Beide Suiten danach grün
 (Factory 1835, Projekt 90, 0 rot). Nitpicks bleiben für `/refactor`.
 

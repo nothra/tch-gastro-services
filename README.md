@@ -152,7 +152,7 @@ auf PRD-Build warten → `/api/health`-Check (DB-Read).**
 - Nach dem Promote verifiziert das Gate das **tatsächlich deployte** Prod via `/api/health`
   (DB-Read auf die `roles`-Spalte) – CI-grün ↔ Prod-grün (Factory-ADR-007).
 
-#### Deploy-Freeze bei rotem Gate (ADR-032)
+#### Deploy-Freeze bei rotem Gate (ADR-064)
 
 Der Promote akkumuliert (`main`-HEAD → `production`) und ist selbst-korrigierend – **solange das
 Gate verlässlich ist**. Ein einmal rotes Gate über echten Code-/Migrationsdefekt darf aber nicht

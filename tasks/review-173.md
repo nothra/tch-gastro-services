@@ -1,4 +1,4 @@
-# Review: Task 173 – Deploy-Freeze bei rotem Gate (ADR-032)
+# Review: Task 173 – Deploy-Freeze bei rotem Gate (ADR-064)
 
 Multi-Persona-Review, **Runde 3** (nach Rework von Runde 1 + Runde 2). Alle **358 Tests grün / 0 rot**
 (lokal verifiziert). Dies ist die dritte Review-Iteration – der Circuit Breaker (max. 3) ist erreicht.
@@ -7,7 +7,7 @@ Zweig + Testlücken; R2: Actions-Script-Injection im Freigabe-Workflow) – beid
 behoben. Kein wiederkehrender/ungelöster Konflikt → keine Eskalation nötig, sondern **Konvergenz**.
 
 Frischer Blick auf den reworkten Stand über alle drei Perspektiven (Logik/Korrektheit, Code-Qualität,
-Architektur): konsequent fail-closed an ADR-032 orientiert, sauber getestet, Doku vollständig. **Keine
+Architektur): konsequent fail-closed an ADR-064 orientiert, sauber getestet, Doku vollständig. **Keine
 neuen kritischen oder wichtigen Findings.** Die verbleibenden Punkte sind Nitpicks ohne Verhaltens-/
 Sicherheitsrisiko (teils schon aus R1/R2 bewusst offen gehalten).
 
@@ -69,14 +69,14 @@ Sicherheitsrisiko (teils schon aus R1/R2 bewusst offen gehalten).
   `permissions` (`contents`+`issues: write`). `refs/factory/*` korrekt außerhalb `protect-main` (ADR-029).
 - **Kein required-Check-Risiko (#155):** beide Workflows `push:main`- bzw. `workflow_dispatch`-only.
   **Routen-Doku (#145):** kein `page.tsx`/`route.ts` im Diff → zu Recht unangetastet.
-- **Doku vollständig (AC9):** ADR-032 deckt Marker-Variante + Alternativen, Trigger, Check-Position,
+- **Doku vollständig (AC9):** ADR-064 deckt Marker-Variante + Alternativen, Trigger, Check-Position,
   Freigabe, Benachrichtigung und Zusammenspiel `concurrency`/ADR-007/017 ab; README beschreibt Setzen/
   Blockieren/Benachrichtigung/Freigabe inkl. korrektem Workflow-Anzeigenamen + CLI-Fallback.
 
 ## Offener Rest-Blocker (kein Rework-Punkt, kein Merge-Stopper)
 - **`refs/factory/*`-Push mit `GITHUB_TOKEN` live verifizieren** (Task-Blocker 2026-07-19). Erst
   post-merge prüfbar (Gate läuft nur auf `push:main`); Option-B-Fallback (PAT + Repo-Variable) im
-  ADR-032 dokumentiert. Empfehlung: als eigenes Post-Merge-Todo/Issue führen, damit die Verifikation
+  ADR-064 dokumentiert. Empfehlung: als eigenes Post-Merge-Todo/Issue führen, damit die Verifikation
   nicht in der (nach Merge auf `main` liegenden) Task-Datei untergeht.
 
 ## Empfehlung

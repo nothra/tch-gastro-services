@@ -331,7 +331,7 @@ formuliert und damit ebenfalls testbar (kein `catalog_id` im Join / kein Filter 
   Signaturen `listActiveCatalog()` und `getCatalogItem(catalogItemId)` tragen seit D4 den
   Katalogbezug. Der Guard-Ablauf aus ADR-026 D2 ist davon nicht betroffen: ein Artikel aus einem
   fremden Katalog läuft in dieselbe `ITEM_NOT_FOUND`-Meldung wie ein unbekannter (spec-59 FS2).
-- **ADR-027** (Größe anzeigen/gruppieren) – die dort zitierte Duplikat-Regel `UNIQUE(name, size)`
+- **ADR-063** (Größe anzeigen/gruppieren) – die dort zitierte Duplikat-Regel `UNIQUE(name, size)`
   gilt seit D2 als `UNIQUE(catalog_id, name, size)`; die Sortierung `sortOrder, name, size` und
   die Gruppierungs-Entscheidung bleiben unverändert.
 - **ADR-033 D2** (Preis-Freeze) – ausdrücklich katalog-frei (D5).

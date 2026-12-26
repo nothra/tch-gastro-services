@@ -317,7 +317,7 @@ in 178 Dateien (157 davon Specs/Tasks).
   Aufruf); T2 ergänzt die übrigen Modi.
 - [x] **Q3 · ADR-Zuordnung:** Vorschlag in Anhang 1. Grenzfälle: ADR-029 (Ruleset, generisches
   Factory-Prinzip mit TCH-Check-Namen) → Factory; ADR-063 selbst → Factory (regelt die Verteilung);
-  ADR-015/017/032-deploy-freeze (Deploy) → Projekt.
+  ADR-015/017/064-deploy-freeze (Deploy) → Projekt.
 - [x] **Q4 · Worktree-Vorbereitung in `start-work.sh`:** `pnpm install` und der `db:seed`-Hinweis sind
   TCH-spezifisch. **Empfehlung:** optionale Schlüssel `commands.install` und
   `start_work.hint` in `factory.config.yml` (gleiches Muster wie `commands.*`).

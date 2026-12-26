@@ -251,7 +251,7 @@ nennen die alte Unique-Constraint – war ausdrücklich ohne Handlungsbedarf).
    Abschluss friert ihren Preis ein (spätere Preisänderung bleibt folgenlos). Eine
    `catalog_id`-Bedingung in einem der beiden Pfade macht den Test rot – genau der teuerste
    Fehler, den #346 machen kann, war bis hierhin unbewacht.
-4. **W4 – ADR-026/027 fortgeschrieben** (Lesson #211): ADR-050 § „Bezug zu bestehenden ADRs"
+4. **W4 – ADR-026/063 fortgeschrieben** (Lesson #211): ADR-050 § „Bezug zu bestehenden ADRs"
    nennt beide, und an den vier Fundstellen steht ein „seit ADR-050"-Nachtrag
    (`UNIQUE(name, size)` → je Katalog; `listActiveCatalog()`/`getCatalogItem()` mit
    Katalogbezug). Die historischen Aussagen bleiben stehen.
