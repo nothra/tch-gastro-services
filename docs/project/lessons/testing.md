@@ -570,3 +570,11 @@ ausgeführt).
 
 **Regel:** Bei einem Guard vor einer fremden Bibliothek deren Parser lesen, Schema und Schreibweisen als enge Allow-List
 prüfen und jeden **erlaubten** Wert einmal mit der echten Bibliothek verbinden, nicht nur die verbotenen ablehnen.
+
+## Ein Test, der `playwright test --list` aufruft, überschreibt den HTML-Report (aus #483, Review-Runde 1)
+
+**Was passiert ist:** `e2e-ci-config.test.ts` rief `playwright test --list` mit der CI-Konfiguration auf. Der Aufruf nutzte
+deren Reporter, schrieb `playwright-report/` neu und endete mit Exit 1. Der Test las nur die Ausgabe und blieb grün.
+
+**Regel:** Ruft ein Test ein Werkzeug des Projekts als Kindprozess auf, neutralisiert er dessen Schreibwirkungen (hier
+`--reporter=list`) und prüft den Exit-Code, nicht nur die Ausgabe.

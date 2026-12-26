@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -124,6 +124,7 @@ Außerhalb des Scopes: #486 (Datenschalter prüft `DATABASE_URL` nicht).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Report: [`codify-483.md`](codify-483.md). Factory-Lessons: nothra/dev-factory#151, nothra/dev-factory#152.
 
 ---
 Branch: `feature/483-e2e-am-pr-gegen-eigene-postgres-db`
