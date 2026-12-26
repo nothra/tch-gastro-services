@@ -33,6 +33,8 @@ Keine.
 Tests, Refactoring und Codify ohne eigenen Skill-Lauf in der Session erledigt: zwei Prüfungen mit Gegenprobe,
 Bereinigung im Zuge der Review-Funde, keine neue Regel in diesem PR.
 
+PR-Shepherd 2026-12-27: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
+
 ---
 Branch: `chore/487-trace-im-deploy-gate-abschalten`
 Erstellt: 2026-12-26 23:31
