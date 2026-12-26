@@ -61,6 +61,7 @@ describe("assertSafeTestDatabase", () => {
     ],
     ["kodierter Name", "postgresql://localhost/tch_dev?%68ost=db.example.com"],
     ["lokaler Wert", "postgresql://localhost/tch_dev?host=localhost"],
+    ["leerer Wert", "postgresql://localhost/tch_dev?host="],
   ])("should_reject_when_queryParameterHostIsSet (%s)", (_label, databaseUrl) => {
     expect(messageFor(databaseUrl)).toMatch(/Query-Parameter `host`/);
   });
