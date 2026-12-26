@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
@@ -79,6 +79,11 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
 - Tests: Sub-Agent factory-test
+- Tests: Sub-Agent factory-test
+
+### Befund dritter Testlauf (2026-12-26, nach der Schema-Prüfung)
+- 128/128 Testdateien, 1964/1964 Tests grün (fünfmal, eigene lokale DB); Coverage Lines 98,88 %. Kein Fehler im
+  Produktionscode, keine offene Rückfrage.
 
 ### Befund zweiter Testlauf (2026-12-26, nach dem `[::1]`-Fix)
 - 128/128 Testdateien, 1945/1945 Tests grün, keine übersprungen (eigene lokale DB); Coverage Lines 98,87 %.

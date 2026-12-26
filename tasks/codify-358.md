@@ -10,6 +10,7 @@
 
 ### Funde
 - #484 (`bug`, `test`): Guard erlaubt `[::1]`, das `pg` nicht verbinden kann; URL-Schema ungeprüft.
+  Nachtrag: beides nach Entscheidung des Nutzers in diesem PR behoben.
 - `docs/project/kleinfunde.md`: vier Einträge (`spawnSync`-Timeout, Meldung in `ci-db-tests.sh`, Grenzen in
   `betrieb.md`, Image-Digest).
 
