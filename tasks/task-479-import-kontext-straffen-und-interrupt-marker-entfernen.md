@@ -1,26 +1,27 @@
 # Task 479: import-kontext-straffen-und-interrupt-marker-entfernen
 
 ## Status
-- [ ] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] In Bearbeitung
+- [x] Fertig / PR erstellt
+
+Review-, Test-, Security-Review-, Refactoring- und Codify-Skills: nicht ausgeführt (reine Doku-Straffung und
+Entfernen zweier alter Marker-Dateien, kein Produktionscode).
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Das Factory-Update auf v0.12.0 (PR #478) scheitert am @import-Deckel (38.317 statt höchstens 38.000 Byte).
+`docs/factory/PROJECT-CONTEXT.md` straffen, ohne Regeln zu streichen, und die versehentlich getrackten
+`tasks/INTERRUPT-374.md` / `-404.md` entfernen (Release-Notes v0.12.0).
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] AK1: @import-Dauerkontext bleibt auch mit der `FACTORY.md` aus v0.12.0 unter 38.000 Byte
+- [x] AK2: keine Regel entfällt, gekürzt sind nur Einleitungstexte
+- [x] AK3: `git ls-files 'tasks/INTERRUPT-*.md'` ist leer
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- PROJECT-CONTEXT.md: 12.900 → 11.982 Byte. Deckel jetzt 36.539, mit v0.12.0 rechnerisch 37.399 Byte.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+- keine
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
