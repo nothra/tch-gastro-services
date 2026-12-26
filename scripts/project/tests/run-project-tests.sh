@@ -13,6 +13,7 @@
 #   - Erst-Einbindung per factory.lock (#428) – in factory-lock-einbindung-tests.sh, unten gesourct
 #   - Factory-Split T3 (#429): adr-prefix-check.sh, Projekt-Labels, Factory-Verweise – in factory-split-t3-tests.sh
 #   - App-ADR-Nummern (#321): app-adr-number-check.sh, H1 und Index in docs/adr/ – in app-adr-number-tests.sh
+#   - DB-Integrationstests im CI-Job test (#357): Postgres-Service, Migration vor den Tests – in ci-db-tests.sh
 # Die Prüf-Helfer kommen aus der Factory-Lib (scripts/checks/tests/lib/assert-helpers.sh, Q10).
 # Läuft in CI im Required Check `test` des projekteigenen ci.yml (AK-J3).
 
@@ -528,6 +529,9 @@ source "$PROJECT_TESTS_DIR/factory-split-t3-tests.sh"
 
 # ─── #321: App-ADR-Nummern (Kollisions-Check, H1, Index) ───
 source "$PROJECT_TESTS_DIR/app-adr-number-tests.sh"
+
+# ─── #357: DB-Integrationstests im CI-Job test (Postgres-Service, Migration) ───
+source "$PROJECT_TESTS_DIR/ci-db-tests.sh"
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

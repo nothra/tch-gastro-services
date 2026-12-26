@@ -83,6 +83,13 @@ describe("assertSafeTestDatabase", () => {
   ])("should_accept_when_urlIsMissingOutsideCi (%s)", (_label, env) => {
     expect(() => assertSafeTestDatabase(env)).not.toThrow();
   });
+
+  it.each([
+    ["nicht gesetzt", { CI: "true" }],
+    ["leer", { CI: "true", DATABASE_URL: "" }],
+  ])("should_reject_when_urlIsMissingInCi (%s)", (_label, env) => {
+    expect(() => assertSafeTestDatabase(env)).toThrow(/In CI ist keine `DATABASE_URL` gesetzt/);
+  });
 });
 
 // Belegt die Verdrahtung: Ohne `globalSetup` in vitest.config.ts bliebe der Guard wirkungslos,

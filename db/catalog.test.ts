@@ -23,9 +23,9 @@ import {
 } from "./catalog";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB. Voraussetzung:
-// `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). In CI ohne DB werden sie
-// übersprungen – die reine Logik (money.ts, Zod-Schema, Actions) ist dort mockfrei
-// abgedeckt. Die Tests räumen nur selbst angelegte Zeilen wieder ab – Artikel per id sowie
+// `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne DATABASE_URL werden sie
+// übersprungen, in CI laufen sie immer (#357).
+// Die Tests räumen nur selbst angelegte Zeilen wieder ab – Artikel per id sowie
 // generisch alle Artikel der im Lauf angelegten Kataloge (#351); der geseedete
 // Standard-Katalog steht nie in dieser Liste, der Referenzbestand bleibt unangetastet.
 // Einzige Ausnahme von „nur Zeilen": der AK9-Replay legt ein Wegwerf-Schema an und verwirft

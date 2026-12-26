@@ -33,6 +33,9 @@ auf die `DATABASE_URL` zeigt.
   `localhost`, `127.0.0.1` oder `::1` ist, nicht lesbar ist oder per Query-Parameter `host` überschrieben wird
   (`db/test-database-guard.ts`, eingebunden über `vitest.global-setup.ts`). Das gilt für die ganze Vitest-Suite, nicht
   für Playwright.
+- **In CI (#357):** Der Job `test` (`.github/workflows/ci.yml`) startet einen Postgres-Service mit dem Image aus
+  `docker-compose.yml`, migriert ihn und führt die Tests dagegen aus. Fehlt dort `DATABASE_URL`, bricht der Lauf ab,
+  statt sie zu überspringen.
 
 ## Lokale Umgebung & Oberflächentests
 

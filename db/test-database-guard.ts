@@ -10,7 +10,16 @@ const REMEDY =
 
 /** Wirft, wenn die Tests mit dieser Umgebung nicht starten dürfen. */
 export function assertSafeTestDatabase(env: Record<string, string | undefined>): void {
-  if (!env.DATABASE_URL) return;
+  if (!env.DATABASE_URL) {
+    if (env.CI) {
+      throw new Error(
+        "Testlauf abgebrochen: In CI ist keine `DATABASE_URL` gesetzt, die DB-Integrationstests " +
+          "würden still übersprungen. Abhilfe: `DATABASE_URL` im CI-Job auf dessen " +
+          "Postgres-Service setzen.",
+      );
+    }
+    return;
+  }
 
   const violation = findViolation(env.DATABASE_URL);
   if (violation) {

@@ -52,10 +52,30 @@ jobs:
   # ─── Projekt-Tests ──────────────────────────────────────────────────────────
   # Konfiguration über die Repository-Variable FACTORY_TEST_COMMAND (Q7) – lokal liest
   # scripts/checks/pre-push.sh denselben Befehl. Beide Werte müssen übereinstimmen.
+  #
+  # DB-Integrationstests (#357) laufen gegen eine frische, migrierte Wegwerf-Datenbank im Job: kein Zugriff auf
+  # INT/PRD, `trust` statt Passwort. Ohne DATABASE_URL bricht Vitest in CI ab (db/test-database-guard.ts).
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        # Gleiches Image wie docker-compose.yml (geprüft in scripts/project/tests/ci-db-tests.sh).
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: tch
+          POSTGRES_DB: tch_dev
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        # `-h`: Über den Unix-Socket meldet sich schon der temporäre Init-Server bereit, der danach neu startet.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U tch -d tch_dev"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     env:
       FACTORY_TEST_COMMAND: ${{ vars.FACTORY_TEST_COMMAND }}
+      DATABASE_URL: postgresql://tch@localhost:5432/tch_dev
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -65,6 +85,9 @@ jobs:
           cache: pnpm
       - name: Abhängigkeiten installieren
         run: pnpm install --frozen-lockfile
+      # Direkt statt `pnpm db:migrate`: Das Skript lädt .env.local, die es in CI nicht gibt.
+      - name: Datenbank migrieren
+        run: pnpm exec drizzle-kit migrate
       - name: Test-Gate (fail-closed)
         run: |
           if [ -z "${FACTORY_TEST_COMMAND:-}" ]; then

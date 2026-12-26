@@ -30,8 +30,8 @@ import {
 } from "./veranstaltung";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog catalog.test.ts).
-// Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Ohne DB in CI
-// übersprungen – die reine Logik (Zod, Actions) ist dort mockfrei abgedeckt. Nicht-destruktiv:
+// Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne
+// DATABASE_URL übersprungen, in CI immer ausgeführt (#357). Nicht-destruktiv:
 // nur selbst angelegte Zeilen per id abgeräumt (veranstaltung_zeile via ON DELETE CASCADE).
 const hasDb = Boolean(process.env.DATABASE_URL);
 

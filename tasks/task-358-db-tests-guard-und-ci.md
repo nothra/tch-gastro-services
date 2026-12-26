@@ -1,7 +1,7 @@
 # Task 358: db-tests-guard-und-ci
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -22,18 +22,18 @@ und #357 aus dem PR-Body genommen.
 
 ## Akzeptanzkriterien
 Wortlaut: [`docs/specs/spec-358-db-tests-guard-und-ci.md`](../docs/specs/spec-358-db-tests-guard-und-ci.md)
-- [ ] AK1 Nicht lokaler Host → Abbruch vor dem ersten Test
-- [ ] AK2 URL nicht parsebar oder ohne Host → Abbruch
-- [ ] AK3 Query-Parameter `host` → Abbruch
-- [ ] AK4 Meldung ohne URL und Zugangsdaten
-- [ ] AK5 Lokale URL → DB-Tests laufen
-- [ ] AK6 Keine URL außerhalb von CI → DB-Tests übersprungen wie bisher
+- [x] AK1 Nicht lokaler Host → Abbruch vor dem ersten Test
+- [x] AK2 URL nicht parsebar oder ohne Host → Abbruch
+- [x] AK3 Query-Parameter `host` → Abbruch
+- [x] AK4 Meldung ohne URL und Zugangsdaten
+- [x] AK5 Lokale URL → DB-Tests laufen
+- [x] AK6 Keine URL außerhalb von CI → DB-Tests übersprungen wie bisher
 - [ ] AK7 CI-Job `test` führt die DB-Tests gegen migriertes Postgres aus, keiner übersprungen
-- [ ] AK8 CI ohne `DATABASE_URL` → Abbruch
-- [ ] AK9 Migration rot → Job rot, Tests starten nicht
-- [ ] AK10 Job `test` ohne Secrets und ohne INT/PRD-Zugriff
-- [ ] AK11 `app/nav-consistency.test.tsx` unabhängig von der Datenbank
-- [ ] AK12 Volle Suite fünfmal grün gegen frische lokale DB
+- [x] AK8 CI ohne `DATABASE_URL` → Abbruch
+- [x] AK9 Migration rot → Job rot, Tests starten nicht
+- [x] AK10 Job `test` ohne Secrets und ohne INT/PRD-Zugriff
+- [x] AK11 `app/nav-consistency.test.tsx` unabhängig von der Datenbank
+- [x] AK12 Volle Suite fünfmal grün gegen frische lokale DB
 
 ## Technische Notizen
 - Guard als Vitest-`globalSetup`; Host aus der geparsten URL lesen, nicht per Textsuche. Test für den Guard.
@@ -52,6 +52,20 @@ Volle Vitest-Suite, fünfmal gegen einen frischen, nur migrierten `postgres:18-a
   Muss vor dem CI-Schritt behoben werden (Data-Layer mocken wie in `app/page.test.tsx`), sonst ist der
   Required Check `test` rot.
 - Der Guard muss daher für die ganze Suite gelten, nicht nur für `db/*.test.ts`.
+
+### Umsetzung (2026-12-26)
+- **AK7 offen bis zum ersten CI-Lauf am PR:** `ci.yml` läuft nur bei PR und Push auf `main`. Lokal belegt mit
+  gleichem Image, gleichen Service-Optionen (anderer Host-Port) und `CI=true`. Am PR im Log des Jobs `test` prüfen: 0 skipped.
+- **AK12:** fünf Läufe der vollen Suite gegen eine frische, migrierte DB, je 1942 Tests grün, 0 übersprungen.
+- **AK9:** `drizzle-kit migrate` endet bei SQL-Fehler und bei nicht erreichbarer DB mit Exit 1.
+- **AK8 liegt im CI-Commit**, nicht im Guard-Commit: Allein gemergt würde die Bedingung den Job `test` ohne
+  Postgres-Service rot machen.
+- **CI-URL ohne Passwort:** Der Service nutzt `POSTGRES_HOST_AUTH_METHOD=trust`. Host, Port, Benutzer und
+  Datenbank sind wie lokal, nur das Passwort fehlt. So steht kein Credential in `ci.yml`; #483 kann das übernehmen.
+- **`pg_isready -h 127.0.0.1`:** Über den Unix-Socket meldet sich schon der temporäre Init-Server des Images bereit.
+- **AK11:** Der Mock allein genügt nicht, weil der Leer-Hinweis auch auf `/veranstaltung` verlinkt. Verglichen wird
+  jetzt nur die Navigation „Bereiche".
+- Keine UI-Änderung, daher keine Oberflächentests.
 
 ## Abgrenzung
 - **#483** (E2E am PR gegen eigene Postgres-DB) ist nicht Teil dieser Task. Postgres-Service und
