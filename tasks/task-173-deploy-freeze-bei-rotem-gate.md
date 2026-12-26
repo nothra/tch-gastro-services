@@ -37,7 +37,7 @@ nicht Infra-Flakes. (2) Freeze-Check **vor** der PRD-Migration (kein Prod-DB-Sei
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
-Architektur entschieden in [ADR-032](../docs/adr/032-deploy-freeze-bei-rotem-gate.md).
+Architektur entschieden in [ADR-064](../docs/adr/064-deploy-freeze-bei-rotem-gate.md).
 
 **Umsetzungs-Bausteine (TDD-Reihenfolge):**
 1. **`scripts/deploy-freeze.sh`** (neu, testbar) – Subkommandos:
@@ -62,7 +62,7 @@ Architektur entschieden in [ADR-032](../docs/adr/032-deploy-freeze-bei-rotem-gat
 6. **Doku:** Freigabe-Weg + Freeze-Konzept in README/Runbook.
 
 **Live zu verifizieren (nicht annehmen):** `refs/factory/*`-Push mit `GITHUB_TOKEN` (`contents: write`).
-Fällt das aus → Rückfall Option B (PAT + Repo-Variable), siehe ADR-032.
+Fällt das aus → Rückfall Option B (PAT + Repo-Variable), siehe ADR-064.
 
 ## Implementierungs-Notizen (aus /implement)
 
@@ -82,7 +82,7 @@ Fällt das aus → Rückfall Option B (PAT + Repo-Variable), siehe ADR-032.
   issues: write` ergänzt (AC8).
 - `.github/workflows/deploy-freeze-release.yml` – `workflow_dispatch`-Freigabe (AC7), teilt
   `concurrency: deploy-gate` (kein Setzen/Freigeben-Race).
-- Doku: README → „Deploy-Freeze bei rotem Gate (ADR-032)" (Konzept + Freigabe-Weg). ADR-032
+- Doku: README → „Deploy-Freeze bei rotem Gate (ADR-064)" (Konzept + Freigabe-Weg). ADR-064
   lag bereits vor (/architecture).
 - Tests: neuer Abschnitt in `scripts/checks/tests/run-tests.sh` – Bare-Repo-Simulation der
   Vorfall-Sequenz #134-rot → #167-grün (AC6), Doppel-Freeze, fail-closed bei unlesbarem Marker,
@@ -93,18 +93,18 @@ die neuen Skripte werden ausschließlich via `bash scripts/…` aufgerufen (Work
 der Exec-Bit ist funktional nicht nötig. Beim Commit über `git update-index --chmod=+x` nachziehen,
 falls Konsistenz gewünscht.
 
-**Blocker [2026-07-19]: `refs/factory/*`-Push mit `GITHUB_TOKEN` live verifizieren** – ADR-032
+**Blocker [2026-07-19]: `refs/factory/*`-Push mit `GITHUB_TOKEN` live verifizieren** – ADR-064
 verlangt (Projekt-Ethos, nicht annehmen), dass ein `git push origin <sha>:refs/factory/deploy-freeze`
 aus GitHub Actions mit dem `contents: write`-`GITHUB_TOKEN` + `fetch-depth: 0` tatsächlich durchgeht.
 Das ist erst **nach dem Merge** auf `main` (Deploy-Gate läuft nur auf `push:main`) prüfbar. Mensch:
 nach Merge einen kontrollierten roten Verifikations-Lauf oder einen manuellen
 `bash scripts/deploy-freeze.sh set <sha> test` aus dem Actions-Kontext beobachten; scheitert der
-Ref-Push (Ruleset/Token-Scope), auf Option B (PAT + Repo-Variable, ADR-032) umstellen. Bis dahin
+Ref-Push (Ruleset/Token-Scope), auf Option B (PAT + Repo-Variable, ADR-064) umstellen. Bis dahin
 ist die Logik lokal (Bare-Repo) vollständig belegt, die reale Push-Berechtigung aber nicht.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
-Alle in ADR-032 entschieden: Marker = Git-Sentinel-Ref `refs/factory/deploy-freeze`;
+Alle in ADR-064 entschieden: Marker = Git-Sentinel-Ref `refs/factory/deploy-freeze`;
 Benachrichtigung = Tracking-Issue (fail-open); Freigabe = `workflow_dispatch`; Trigger = `e2e`/`migrate_int`/`migrate_prd`;
 Testbarkeit via `scripts/deploy-freeze.sh` + Bare-Repo-Test. Keine offenen Fragen mehr.
 
@@ -153,11 +153,11 @@ aussagekräftig; der maßgebliche Test-Harness ist `scripts/checks/tests/run-tes
 
 - `bash scripts/checks/tests/run-tests.sh` → **358 grün / 0 rot**.
 - AC-für-AC gegen die vorhandenen Tests verifiziert (Zeilen in `run-tests.sh`, Abschnitt
-  „#173 Deploy-Freeze (ADR-032)"): AC1 (set + Grund/SHA), AC3/AC4 (fail-closed vor PRD-Migration,
+  „#173 Deploy-Freeze (ADR-064)"): AC1 (set + Grund/SHA), AC3/AC4 (fail-closed vor PRD-Migration,
   Positions-Guard `check_freeze` vor `migrate_prd`), AC5 (Step endet immer exit 0, Log/Summary
   mit SHA+Grund), AC6 (Bare-Repo-Simulation #134-rot → #167-grün: Freeze bleibt bestehen, kein
   Promote), AC7 (release + Idempotenz + workflow_dispatch-Verdrahtung), AC8 (notify fail-open +
-  Happy-Path inkl. Existing-Issue-Pfad), AC9 (README + ADR-032 vorhanden, per Grep bestätigt).
+  Happy-Path inkl. Existing-Issue-Pfad), AC9 (README + ADR-064 vorhanden, per Grep bestätigt).
   AC2 (Infra-Fehler frieren nicht) ist strukturell durch die `if:`-Bedingung von `set_freeze`
   abgesichert (referenziert ausschließlich `e2e`/`migrate_int`/`migrate_prd`-Outcomes; ein davor
   gescheiterter Infra-Step lässt diese `skipped`, nie `failure`) – eine volle GH-Actions-Ausführung

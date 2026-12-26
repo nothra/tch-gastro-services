@@ -21,12 +21,12 @@ Token-/Permission-Scope, Injection über Ref-/Issue-Inhalt, Info-Disclosure, Rel
   Post-Merge-Blocker protokolliert. Mitigierend korrekt umgesetzt: `set_freeze` endet bei
   Push-Fehler **non-zero** (sichtbar, nicht still), und `freeze_set` bricht bei unklarer Lage
   nicht ohne Push ab. Empfehlung: den Live-Push nach Merge wie geplant verifizieren; scheitert er,
-  auf Option B (PAT + Repo-Variable, ADR-032) umstellen – nicht annehmen, dass er geht.
+  auf Option B (PAT + Repo-Variable, ADR-064) umstellen – nicht annehmen, dass er geht.
   (`deploy-gate.yml:288-304`, `deploy-freeze.sh:79-119`)
 - [ ] [Defense-in-Depth / Autorisierung der Entblock-Richtung] Der Freigabe-Workflow
   (`deploy-freeze-release.yml`) hebt die Sicherheitssperre auf und ist per `workflow_dispatch`
   für **jede** Person mit Repo-Schreibrecht auslösbar; die Voraussetzung „Fix gemergt +
-  verifiziert" ist nur dokumentiert, nicht technisch erzwungen. Das entspricht ADR-032 §6 und ist
+  verifiziert" ist nur dokumentiert, nicht technisch erzwungen. Das entspricht ADR-064 §6 und ist
   kein Defekt. Empfehlung (optional): den Job an eine GitHub **Environment** mit *required
   reviewers* binden – dann erfordert die Entblockung ein Vier-Augen-Approval und ist auditierbar,
   ohne die Autonomie des Gate-Setzens zu berühren. (`deploy-freeze-release.yml:13-19,31-33`)

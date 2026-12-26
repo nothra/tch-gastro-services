@@ -1,7 +1,7 @@
 ## Codify-Report: Task 432
 
 ### Neue Regeln hinzugefügt
-- `docs/factory/lessons/factory-workflow.md` + Index-Zeile in `docs/factory/PROJECT-CONTEXT.md` – „Tests zwischen Suiten umziehen": Prosa-Verweise auf den alten Testort nachziehen (ADR-032 und Projekt-Lesson hatten weiter „run-tests.sh“), toter Patch-Zweig nach dem Anwenden eines `.claude/**`-Patches, Anker gegen den ursprünglichen Wortlaut statt gegen neue Zusammenfassungen. Wegen: Review-Findings W1–W3 und `/refactor`-Nachzügler (AK-K2-Anker). Rezidiv-Familie #211/#176/#212, deshalb ergänzende Lesson statt neuer Guideline.
+- `docs/factory/lessons/factory-workflow.md` + Index-Zeile in `docs/factory/PROJECT-CONTEXT.md` – „Tests zwischen Suiten umziehen": Prosa-Verweise auf den alten Testort nachziehen (ADR-064 und Projekt-Lesson hatten weiter „run-tests.sh“), toter Patch-Zweig nach dem Anwenden eines `.claude/**`-Patches, Anker gegen den ursprünglichen Wortlaut statt gegen neue Zusammenfassungen. Wegen: Review-Findings W1–W3 und `/refactor`-Nachzügler (AK-K2-Anker). Rezidiv-Familie #211/#176/#212, deshalb ergänzende Lesson statt neuer Guideline.
 
 ### Keine Änderungen nötig
 - Kein neuer Check: die Fehlerklasse (Prosa-Drift nach Umzug) ist durch Grep im Review auffindbar, ein Gate würde die Menge an Prosa-Mustern nicht sinnvoll abdecken.

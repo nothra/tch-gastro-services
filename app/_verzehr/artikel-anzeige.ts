@@ -1,6 +1,6 @@
 import type { CatalogCategory } from "@/db/schema";
 
-// Route-neutraler Helfer (ADR-027 D3): DB-frei und ohne Feature-Imports (ADR-025 D5),
+// Route-neutraler Helfer (ADR-063 D3): DB-frei und ohne Feature-Imports (ADR-025 D5),
 // damit Gruppierung/Label-Ableitung unabhängig von der Render-Komponente testbar bleiben.
 
 export type VerzehrArtikel = {
@@ -26,7 +26,7 @@ export function groessenLabel(size: string): string {
 
 // Stabiles group-by `name`: Gruppen erscheinen in der Reihenfolge des ersten Auftretens ihres
 // Namens, Varianten in Eingabereihenfolge – kein Re-Sort, damit die sortOrder-Kuratierung des
-// Katalogs (bereits sortiert übergeben) erhalten bleibt (ADR-027 D3).
+// Katalogs (bereits sortiert übergeben) erhalten bleibt (ADR-063 D3).
 export function gruppiereArtikel(artikel: readonly VerzehrArtikel[]): VerzehrArtikelGruppe[] {
   const indexByName = new Map<string, number>();
   const gruppen: { name: string; varianten: VerzehrArtikel[] }[] = [];

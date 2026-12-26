@@ -1,7 +1,10 @@
-# ADR 032: Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)
+# ADR 064: Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)
 
 ## Status
 Accepted
+
+> **Nachtrag 2026-12-26:** vormals ADR-032, umnummeriert wegen Nummernkollision (#321). ADR-032 ist seitdem allein
+> [Session-Rotation nur bei mutierenden Requests](032-session-rotation-nur-bei-mutationen.md).
 
 ## Date
 2026-07-19

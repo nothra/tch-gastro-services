@@ -79,7 +79,7 @@ Freigabe des Entwicklers im Chat.
 | #321 | doppelte ADR-Nummern | in TCH belassen | App-ADRs 027/032; Factory-ADR 040 → neues dev-factory-Issue (E2) | nothra/dev-factory#123 (neu) |
 | #454 | Actions in TCH-Workflows auf Node 24 | in TCH, `build-pipeline` | TCH-eigene Workflows | – |
 | #357 | DB-Integrationstests in CI | in TCH, `build-pipeline` | TCH-Testdatenbank, Fix im TCH-eigenen `ci.yml` | – |
-| #178 | `refs/factory/*`-Push live verifizieren | in TCH, `build-pipeline` | TCH-Deploy-Gate/Deploy-Freeze (ADR-032) | – |
+| #178 | `refs/factory/*`-Push live verifizieren | in TCH, `build-pipeline` | TCH-Deploy-Gate/Deploy-Freeze (ADR-064) | – |
 | #396 | braces-Override | in TCH, ohne Aspekt-Label | App-Abhängigkeit (Lint), keine Pipeline | – |
 | #424 | Epic Factory-Split | in TCH | Epic dieses Umzugs | – |
 | #429 | T3 (diese Task) | in TCH | Task dieses Umzugs | – |

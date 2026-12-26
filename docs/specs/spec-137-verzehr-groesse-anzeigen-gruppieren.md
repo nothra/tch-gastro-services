@@ -85,11 +85,11 @@ Data-Layer-Vertrag (`VerzehrPositionRow` / `listPositionen`, [db/verzehr.ts](../
 
 ## Offene Fragen (für /architecture)
 
-> **Erledigt durch [ADR-027](../adr/027-verzehr-groesse-anzeigen-gruppieren.md) (2026-07-17).**
+> **Erledigt durch [ADR-063](../adr/063-verzehr-groesse-anzeigen-gruppieren.md) (2026-07-17).**
 
 - [x] **Exakte Gruppierungs-Darstellung** → Namens-Untergruppe (Überschrift + eingerückte
-      Varianten); genau eine Variante bleibt eine flache Zeile (ADR-027 D2).
+      Varianten); genau eine Variante bleibt eine flache Zeile (ADR-063 D2).
 - [x] **Sortierung der Varianten/Gruppen** → stabiles group-by, das die Katalog-Reihenfolge
-      (`sortOrder, name, size`) bewahrt; kein alphabetisches Re-Sort (ADR-027 D3).
+      (`sortOrder, name, size`) bewahrt; kein alphabetisches Re-Sort (ADR-063 D3).
 - [x] **Verortung der Logik** → route-neutraler, DB-freier Helfer `app/_verzehr/artikel-anzeige.ts`
-      (`gruppiereArtikel`, `groessenSuffix`), 100 % unit-testbar (ADR-027 D3).
+      (`gruppiereArtikel`, `groessenSuffix`), 100 % unit-testbar (ADR-063 D3).

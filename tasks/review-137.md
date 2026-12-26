@@ -1,7 +1,7 @@
 # Review: Task 137
 
 Multi-Persona-Review (Backend/Logik · Code-Qualität · Architektur) des Diffs `main...HEAD`.
-Grundlage: spec-137, ADR-027, ADR-025 (D5), Codify-Regeln #52/#105.
+Grundlage: spec-137, ADR-063, ADR-025 (D5), Codify-Regeln #52/#105.
 
 > **Runde 2 (2026-07-18).** Die drei kritischen/wichtigen Findings aus Runde 1 wurden in
 > Commit `1f80657` behoben; dieser Report verifiziert die Fixes und prüft den Diff erneut
@@ -52,7 +52,7 @@ _Keine._
 - **Alle blockierenden Runde-1-Findings sauber adressiert** – jeweils mit begleitendem Test
   (`should_showFallback_when_variantSizeEmptyInGroup`) statt nur punktuellem Fix.
 - **ADR-treue Umsetzung:** `gruppiereArtikel` als stabiles group-by (Bucket am Erstauftreten des
-  Namens via `indexByName`-Map, kein Re-Sort) setzt ADR-027 D3 exakt um – inkl. Test für
+  Namens via `indexByName`-Map, kein Re-Sort) setzt ADR-063 D3 exakt um – inkl. Test für
   **nicht benachbarte** gleichnamige Varianten.
 - **Route-Neutralität eingehalten (Codify #52):** `grep -r 'from "@/app/[^_]' app/_verzehr/` ist
   leer; `artikel-anzeige.ts` importiert nur den Data-Layer-Typ `@/db/schema`.

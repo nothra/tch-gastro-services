@@ -116,7 +116,7 @@ Entscheidungen aus `/architecture` (2026-08-11):
    (sagt die Datei selbst), und ein Grep auf den bloßen Pfad über-matcht (Einträge 1 und 2
    betreffen beide `install-hooks.sh`, sind aber verschiedene Funde). Ein Seam wäre in seiner
    Kernfunktion schwächer als das Urteil eines lesenden Agenten.
-6. **Eigene ADR statt Umschreiben von ADR-018 §5** – folgt dem Muster von ADR-040 (eigene ADR +
+6. **Eigene ADR statt Umschreiben von ADR-018 §5** – folgt dem Muster von ADR-069 (eigene ADR +
    Hinweis im Statusblock von ADR-018).
 7. **Schema-Kontrakt lebt in `kleinfunde.md` selbst**, die Schwellen-Tabelle in
    `git-workflow.md`; die drei Skill-Dokus tragen nur je eine dünne Referenz – weder Schema

@@ -126,7 +126,7 @@ frische DB ist der betroffene Test grün.
   Betreiber bis #345 legitim vornimmt. Die AK2-Namensassertion ist konsequent mitentfallen, mit
   Begründung, wo der Seed-Name stattdessen belegt ist (Migrations-Guard + AK9-Replay).
 - **Der W4/W5-Sweep ist vollständig ausgeführt** (Lesson #264: Geschwister-Stellen per Grep).
-  ADR-026/027 tragen an allen vier Fundstellen einen „seit ADR-050"-Nachtrag ohne die historische
+  ADR-026/063 tragen an allen vier Fundstellen einen „seit ADR-050"-Nachtrag ohne die historische
   Aussage zu verfälschen, ADR-050 § „Bezug zu bestehenden ADRs" nennt beide, und „Expand-only"
   ist aus ADR-050-Überschrift, ADR-050-Konsequenzen **und** dem Migrations-Kopfkommentar
   verschwunden – repo-weit kein Treffer mehr. Die D6-Präzisierung benennt das Schreib-Fenster
@@ -224,7 +224,7 @@ sind tatsächlich unangetastet.
       Regressionsguard.** Nichts schlug fehl, wenn jemand `db/verzehr.ts:74` oder die
       Freeze-Subquery um eine `catalog_id`-Bedingung ergänzt – obwohl die ADR-Begründung D5
       ausdrücklich „als Abwesenheits-Aussage formuliert und damit testbar" nennt.
-- [x] **`docs/adr/050-…:306-315` – „Bezug zu bestehenden ADRs" nennt ADR-026/027 nicht, obwohl
+- [x] **`docs/adr/050-…:306-315` – „Bezug zu bestehenden ADRs" nennt ADR-026/063 nicht, obwohl
       dieser PR die dort im Präsens beschriebene Mechanik ändert** (`UNIQUE(name, size)`,
       `listActiveCatalog()`, `getCatalogItem(catalogItemId)`). Lesson #211, triggert auch ohne
       Änderung an der ADR-Datei.

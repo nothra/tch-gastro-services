@@ -54,7 +54,7 @@ Betroffene Stellen (aus /requirements-Recherche):
 - `db/verzehr.ts` – `VerzehrPositionRow` (+`size`), `listPositionen`-Select (+`catalogItems.size`).
 - Muster-Referenz: `app/verwaltung/katalog/CatalogRow.tsx:62` (dort `· ohne Größe`; hier bewusst abweichend).
 
-### Architektur-Entscheidung: [ADR-027](../docs/adr/027-verzehr-groesse-anzeigen-gruppieren.md)
+### Architektur-Entscheidung: [ADR-063](../docs/adr/063-verzehr-groesse-anzeigen-gruppieren.md)
 
 Rein präsentational (ADR-025 D1–D4 unberührt). Umsetzungs-Reihenfolge (TDD):
 
@@ -71,12 +71,12 @@ Rein präsentational (ADR-025 D1–D4 unberührt). Umsetzungs-Reihenfolge (TDD):
 3. **UI** `app/_verzehr/VerzehrErfassung.tsx`: `VerzehrArtikel` +`size`; je Kategorie über
    `gruppiereArtikel` rendern – >1 Variante: Namens-Überschrift + eingerückte `{size} · {preis}`-
    Zeilen; genau 1 Variante: flache Zeile `{name}{groessenSuffix} · {preis}` (keine Gruppen-Chrome).
-   Inaktiv-Abschnitt: Größe via `groessenSuffix`, **keine** Gruppierung (ADR-027 D5).
+   Inaktiv-Abschnitt: Größe via `groessenSuffix`, **keine** Gruppierung (ADR-063 D5).
    `MengeControl`/Summen/Preise unverändert.
 4. **Page** `app/veranstaltung/[id]/verzehr/page.tsx`: `size: item.size` ins Mapping.
 5. **Route-Neutralität prüfen** (Codify #52): `grep -r 'from "@/app/[^_]' app/_verzehr/` = leer.
 
-Verworfen (ADR-027): Dropdown/Segment-Buttons je Name (versteckt je-Größe-Strichliste);
+Verworfen (ADR-063): Dropdown/Segment-Buttons je Name (versteckt je-Größe-Strichliste);
 alphabetisches Sortieren (ignoriert `sortOrder`).
 
 ## Offene Fragen
@@ -128,7 +128,7 @@ Deckungs-/Vollständigkeits-Check:
 - **Ergänzt:** `should_showOnlyName_when_inactivePositionSizeIsEmpty` – Runde-1/2-Fix
   (`groessenLabel`-Fallback) galt bisher nur für den Gruppen-Zweig; dieser Test belegt, dass die
   Inaktiv-Sektion bei leerer Größe weiterhin nur den Namen zeigt (kein „ohne Größe"-Fallback dort,
-  da sie nie gruppiert wird, ADR-027 D5).
+  da sie nie gruppiert wird, ADR-063 D5).
 - **Verifikations-Hinweis aus Review-Runde 2 abgearbeitet:** `pnpm build` lokal ausgeführt →
   grün (kompiliert, TypeScript-Check ohne Fehler, alle Routen generiert). Damit ist der
   Runde-1-Build-Break (fehlender `CatalogCategory`-Import) auch über das Build-Gate bestätigt,

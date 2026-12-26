@@ -1,4 +1,4 @@
-# Deploy-Freeze aufheben (Maintainer-Freigabe, ADR-032 §6).
+# Deploy-Freeze aufheben (Maintainer-Freigabe, ADR-064 §6).
 #
 # Manueller Freigabe-Weg für einen aktiven Deploy-Freeze. Voraussetzung (Runbook/README):
 # der auslösende Defekt ist gefixt UND verifiziert. Nach der Freigabe promotet der nächste
@@ -20,7 +20,7 @@ on:
 
 concurrency:
   # Teilt die Gruppe mit dem Deploy-Gate: durch cancel-in-progress:false wird die Freigabe
-  # nicht mit einem laufenden Gate verschränkt (kein Setzen/Freigeben-Race, ADR-032).
+  # nicht mit einem laufenden Gate verschränkt (kein Setzen/Freigeben-Race, ADR-064).
   group: deploy-gate
   cancel-in-progress: false
 

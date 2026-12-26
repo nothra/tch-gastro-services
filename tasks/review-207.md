@@ -6,7 +6,7 @@
 
 ## Kritische Findings (müssen behoben werden)
 
-_Keine._ Alle drei Runden bestätigen: `create_issue` byte-identisch (ADR-040 §1), Exit-Code-Kontrakt
+_Keine._ Alle drei Runden bestätigen: `create_issue` byte-identisch (ADR-069 §1), Exit-Code-Kontrakt
 0/1/2 korrekt, fail-open/fail-closed-Kaskade korrekt, stdout-Hygiene erfüllt, Scope auf 3 Aufrufer
 begrenzt, keine neue jq-Abhängigkeit, ADR-Status/-Querverweise gepflegt.
 
@@ -15,7 +15,7 @@ begrenzt, keine neue jq-Abhängigkeit, ADR-Status/-Querverweise gepflegt.
 - [x] **[scripts/lib/create-issue.sh:5] Datei-Header ist jetzt faktisch falsch** _(behoben, Rework 1)_ – der Modul-Docstring
   behauptet „stellt **EINE** Funktion bereit" und dokumentiert nur `create_issue`. Seit #207 gibt es
   zwei öffentliche Einstiegspunkte. Header um `create_issue_idempotent` (opt-in-Idempotenz-Semantik +
-  Verweis auf ADR-040) ergänzen. *Begründung: clean-code.md verlangt korrekte Kommentare; ein Header,
+  Verweis auf ADR-069) ergänzen. *Begründung: clean-code.md verlangt korrekte Kommentare; ein Header,
   der die zweite Public-Funktion verschweigt, führt jeden Erstleser der bewusst gepflegten Seam-Lib in
   die Irre.*
 - [x] **[scripts/lib/create-issue.sh:184] Numerik-Guard `''|*[!0-9]*)` ist durch keinen Test erreicht** _(behoben, Rework 1)_ –
@@ -60,14 +60,14 @@ begrenzt, keine neue jq-Abhängigkeit, ADR-Status/-Querverweise gepflegt.
 
 - **Verhaltensbasierte Testtiefe:** AC4 verankert die eigentliche Garantie („zwei Läufe, identischer
   Titel → genau EINE Anlage") statt nur Implementierungsdetails; dazu Bestandspfad-Regression + Treffer-
-  Pfad unter `set -euo pipefail`. Genau die Testtiefe, die ADR-040 „deterministisch mit gh-Stub testbar"
+  Pfad unter `set -euo pipefail`. Genau die Testtiefe, die ADR-069 „deterministisch mit gh-Stub testbar"
   verspricht.
 - **SRP sauber getrennt:** reiner Lookup (`_cri_find_open_issue_by_title`, dokumentierter 0/1/2-Exit-
   Kontrakt) vs. dünner Dispatch-Wrapper. Beide < 35 Zeilen.
 - **Korrekte Delegation statt Kopie** – `create_issue` byte-identisch; DRY der Anlage-Logik gewahrt.
 - **Bash-Robustheit:** nounset-Guard `${repo_args[@]+"…"}`, positionsbasiertes Paar-Parsing (immun gegen
   rein-numerische/Sonderzeichen-Titel), Numerik-Guard vor `-lt`, errexit-Fallen im Treffer-Pfad vermieden.
-- **ADR-040 alle 5 Decision-Punkte erfüllt**, Status auf `Accepted` geflippt (Lesson #197), ADR-018-
+- **ADR-069 alle 5 Decision-Punkte erfüllt**, Status auf `Accepted` geflippt (Lesson #197), ADR-018-
   Querverweis nicht dangling, Mechanik-Beschreibung deckt sich mit Code (Lesson #211/#55).
 - **Scope-Begrenzung negativ mitgetestet** (AC6: Bestands-Aufrufer nutzen den Wrapper NICHT); die
   bestehende #82-Skill-Doku-Assertion bleibt gültig. Keine Routen-Änderung → `docs/routes.md` unberührt.
