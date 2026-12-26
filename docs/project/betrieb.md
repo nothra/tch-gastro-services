@@ -143,8 +143,9 @@ Merge auf main
 E2E **oder** Prod-Migration rot → **kein** Promote → Production bleibt auf dem letzten Stand.
 
 **Roten E2E-Lauf im Gate untersuchen:** Das Gate zeichnet weder Trace noch Report auf und lädt kein Artefakt
-hoch (#487). Erst das Job-Log lesen, sonst den Lauf mit `pnpm test:e2e:int` lokal nachstellen; dort entstehen
-Report und Trace auf dem eigenen Rechner.
+hoch (#487), weil Artefakte dieses öffentlichen Repos nicht vertraulich sind. Erst das Job-Log lesen. Reicht
+das nicht, den Lauf mit `pnpm test:e2e:int --trace=retain-on-failure` lokal nachstellen; Report und Trace
+entstehen dann auf dem eigenen Rechner.
 
 ---
 

@@ -11,13 +11,13 @@ e2e_job_483="$(ci_job_block e2e "$CI_YML_483")"
 
 assert_contains_286 "$e2e_job_483" 'steps:' "#483: Positivkontrolle – der Job-Block e2e ist nicht leer"
 assert_absent "$e2e_job_483" 'secrets.' "#483 AK3: der Job e2e referenziert kein Repository-Secret"
-assert_absent "$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")" 'E2E_DATEN' \
+gate_yml_487="$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")"
+assert_absent "$gate_yml_487" 'E2E_DATEN' \
   "#483 AK9: das Deploy-Gate setzt den Datenschalter nicht"
-assert_absent "$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")" 'playwright.ci.config' \
+assert_absent "$gate_yml_487" 'playwright.ci.config' \
   "#483 AK9: das Deploy-Gate nutzt die PR-Konfiguration nicht"
 
 # #487: Der E2E-Lauf im Gate hält keine Laufartefakte fest.
-gate_yml_487="$(cat "$FACTORY_ROOT/.github/workflows/deploy-gate.yml")"
 assert_contains_286 "$gate_yml_487" 'run: pnpm exec playwright test --trace=off --reporter=list' \
   "#487: der E2E-Lauf im Deploy-Gate zeichnet keinen Trace auf und schreibt keinen Report"
 assert_absent "$gate_yml_487" 'actions/upload-artifact' "#487: das Deploy-Gate lädt kein Artefakt hoch"

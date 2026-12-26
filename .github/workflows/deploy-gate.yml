@@ -185,7 +185,8 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           SEED_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
-        # Ohne Trace und HTML-Report, ohne Artefakt (#487): Der Lauf gegen INT hält nichts außer dem Job-Log fest.
+        # Kein Trace, kein HTML-Report, kein Upload (#487): Artefakte dieses öffentlichen Repos sind nicht
+        # vertraulich. Nicht nach dem Vorbild von ci.yml wieder ergänzen.
         run: pnpm exec playwright test --trace=off --reporter=list
 
       # Deploy-Freeze prüfen – VOR der effektbehafteten PRD-Migration (ADR-064 §3, AC4).

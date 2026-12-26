@@ -19,8 +19,8 @@ Der E2E-Lauf im Deploy-Gate hält keine Laufartefakte mehr fest: kein Trace, kei
 - [x] GIVEN ein roter Gate-Lauf WHEN jemand ihn untersucht THEN beschreibt `docs/project/betrieb.md` den Weg
 
 ## Technische Notizen
-- Schalter stehen als CLI-Optionen im Workflow, nicht in `playwright.config.ts`: Lokale Läufe gegen INT behalten
-  Report und Trace zur Fehlersuche.
+- Schalter stehen als CLI-Optionen im Workflow, nicht in `playwright.config.ts`: Lokale Läufe gegen INT behalten den
+  Report; einen Trace gibt es dort mit `--trace=retain-on-failure`.
 - Geprüft durch `scripts/project/tests/ci-e2e-tests.sh`.
 
 ## Offene Fragen
