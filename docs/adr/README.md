@@ -7,8 +7,10 @@ Vorlage und Nummerierungsregel stehen in [`docs/factory/adr/README.md`](../facto
 > Skills, Gates, Konfiguration) liegen unter [`docs/factory/adr/`](../factory/adr/README.md). Wer
 > hier im Fließtext eine davon nennt, schreibt `Factory-ADR-NNN`; ein einfaches `ADR-NNN` meint
 > eine ADR aus diesem Verzeichnis. Viele Nummern (z. B. 063, 064) gibt es auf beiden Seiten: Ein vergessenes
-> `Factory-` zeigt dann auf die falsche ADR, ohne dass ein Check es meldet. Neue App-ADRs führen die Nummer ab der höchsten hier vorhandenen
-> fort. Welche Datei welcher Seite gehört, steht im [`factory.lock`](../../factory.lock) (gelistet = Seite `factory`, sonst Projekt).
+> `Factory-` zeigt dann auf die falsche ADR, ohne dass ein Check es meldet.
+>
+> Neue App-ADRs führen die Nummer ab der höchsten hier vorhandenen fort. Welche Datei welcher Seite gehört,
+> steht im [`factory.lock`](../../factory.lock) (gelistet = Seite `factory`, sonst Projekt).
 
 ## Nummern bei parallelen Branches
 

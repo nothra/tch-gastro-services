@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -93,6 +93,10 @@ Keine.
 
 Coverage (2026-12-26): 93,21 % Zeilen, 98,18 % Branches (`pnpm test:coverage`, 112 Tests übersprungen). Offen: Die
 Mutationsläufe zu den in `/test` ergänzten Assertions sind nicht ausgeführt (fehlende Freigabe), nur durch Lesen geprüft.
+
+## Refactoring
+Check und Tests unverändert in Code und Verhalten. Nur Lesbarkeit: Absatz in `docs/adr/README.md` umbrochen und
+geteilt, Warum-Kommentar zum Link-Check in `app-adr-number-tests.sh`. Projekt-Suite vorher und nachher 498 grün, 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

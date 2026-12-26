@@ -206,6 +206,8 @@ for renamed_321 in 063:027 064:032; do
 done
 
 # AK2/AK10: kein Verweis auf eine ADR-Datei läuft ins Leere.
+# Prüft das ganze Repo: Benennt ein Factory-Release eine ADR um, wird dessen Update-PR hier rot, bis die Verweise
+# nachgezogen sind. Der lokale Push-Gate meldet tote Links nicht.
 links_out_321="$(bash "$CHECKS_DIR/adr-links-check.sh" 2>&1)"
 links_rc_321=$?
 assert_exit 0 "$links_rc_321" "#321 AK2/AK10: adr-links-check.sh meldet keinen toten ADR-Link"
