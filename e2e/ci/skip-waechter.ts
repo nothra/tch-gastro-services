@@ -17,13 +17,15 @@ export default class SkipWaechter implements Reporter {
   }
 
   async onEnd(result: FullResult): Promise<{ status: FullResult["status"] } | undefined> {
+    // Umfasst auch nicht gestartete Tests, z. B. den Rest einer seriellen Gruppe nach einem Fehlschlag.
     const skipped = this.suite?.allTests().filter((test) => test.outcome() === "skipped") ?? [];
     if (skipped.length === 0) {
       return undefined;
     }
 
     console.error(
-      `\nSkip-Wächter: ${skipped.length} Test(s) übersprungen – am PR muss jeder Test laufen (ADR-065):`,
+      `\nSkip-Wächter: ${skipped.length} Test(s) übersprungen oder nicht gestartet – ` +
+        "am PR muss jeder Test laufen (ADR-065):",
     );
     for (const test of skipped) {
       console.error(`  ${describeTest(test)}`);

@@ -45,15 +45,20 @@ migriert und seedet eine frische Postgres-Datenbank im Job und führt alle Specs
 ist die Capture-Spec `anleitung-veranstalter.spec.ts`. Er braucht kein Secret und erreicht weder INT noch PRD.
 
 - **Was er nicht prüft:** Vercel-Build, Neon-Treiber und produktionsnahe Daten. Das bleibt beim Deploy-Gate.
-- **Übersprungener Test = roter Check:** Der Skip-Wächter (`e2e/ci/skip-waechter.ts`) nennt jeden übersprungenen Test.
+- **Übersprungener Test = roter Check:** Der Skip-Wächter (`e2e/ci/skip-waechter.ts`) nennt jeden übersprungenen
+  oder nicht gestarteten Test. Steht darüber ein Fehlschlag, ist der die Ursache.
 - **Keine Wiederholung:** Ein Test, der erst im zweiten Anlauf grün würde, macht den Check rot.
 - **Fehlschlag untersuchen:** Report und Trace liegen als Artefakt `playwright-report` am Lauf (7 Tage).
 
 **Neue Spec, die Daten anlegt:** `nurMitDatenSchalter()` aus `e2e/helpers/daten.ts` aufrufen, auf Dateiebene oder zu Beginn
 von `test.describe`. Sie läuft dann am PR mit, im Deploy-Gate und beim einfachen `pnpm test:e2e` nicht. Mehr ist nicht nötig.
 
+**Neue Spec, die nur liest:** in `scripts/project/tests/e2e-daten-schalter.test.ts` unter `OHNE_DATENSCHALTER` eintragen. Sie
+läuft auch im Deploy-Gate gegen INT. Fehlt einer neuen Spec beides, Schalter und Eintrag, ist der Check `test` rot.
+
 **Datenanlegende Specs lokal starten:** `E2E_DATEN=1 pnpm test:e2e e2e/<name>.spec.ts`. Das schreibt in die Datenbank aus
-`.env.local`. Zeigt die Ziel-URL nicht auf `localhost` oder `127.0.0.1`, bricht der Lauf ab.
+`.env.local`. Zeigt die Ziel-URL nicht auf `localhost` oder `127.0.0.1`, bricht der Lauf ab. `DATABASE_URL` prüft er nicht:
+Ein lokaler Server mit INT-Datenbank wird nicht erkannt, also vorher in `.env.local` nachsehen.
 
 **PR-Lauf lokal nachstellen:** eine leere Postgres-Datenbank starten, die Umgebungsvariablen des Jobs setzen und dessen
 Schritte ab „App bauen" ausführen. Port 3000 muss frei sein.

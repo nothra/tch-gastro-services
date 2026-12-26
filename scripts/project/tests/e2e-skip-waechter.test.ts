@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = resolve(__dirname, "../../..");
 const FIXTURE_CONFIG = "scripts/project/tests/fixtures/e2e-skip-waechter/playwright.config.ts";
-const PLAYWRIGHT_TIMEOUT_MS = 60_000;
+// Der Kindprozess endet vor dem Test, damit ein Hänger seine Ausgabe zeigt.
+const PLAYWRIGHT_TIMEOUT_MS = 50_000;
+const TEST_TIMEOUT_MS = 60_000;
 
 function runPlaywright(specFilter?: string) {
   const args = ["exec", "playwright", "test", "--config", FIXTURE_CONFIG];
@@ -29,12 +31,12 @@ describe("Skip-Wächter (#483)", () => {
 
       expect(output).toContain("1 passed");
       expect(exitCode).toBe(1);
-      expect(output).toContain("3 Test(s) übersprungen");
+      expect(output).toContain("3 Test(s) übersprungen oder nicht gestartet");
       expect(output).toMatch(/uebersprungen\.spec\.ts:\d+ › Gruppe › per Bedingung übersprungen/);
       expect(output).toMatch(/uebersprungen\.spec\.ts:\d+ › per fixme übersprungen/);
       expect(output).toMatch(/uebersprungen\.spec\.ts:\d+ › zur Laufzeit übersprungen/);
     },
-    PLAYWRIGHT_TIMEOUT_MS,
+    TEST_TIMEOUT_MS,
   );
 
   it(
@@ -46,6 +48,6 @@ describe("Skip-Wächter (#483)", () => {
       expect(exitCode).toBe(0);
       expect(output).not.toContain("übersprungen");
     },
-    PLAYWRIGHT_TIMEOUT_MS,
+    TEST_TIMEOUT_MS,
   );
 });

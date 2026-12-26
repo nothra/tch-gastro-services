@@ -81,11 +81,23 @@ Reihenfolge für `/implement`:
 - Der Abbruch bei nicht lokalem Ziel prüft die Ziel-URL (ADR-065 §6), nicht `DATABASE_URL`. Ein lokaler Server mit einer
   INT-Datenbank würde nicht erkannt.
 
+### Nacharbeit nach Review-Runde 1 (2026-12-26)
+
+- **Schalter-Test umgekehrt:** `e2e-daten-schalter.test.ts` zählt jetzt die Specs **ohne** Schalter auf. Mutationsbeleg: Eine
+  neue Spec ohne `nurMitDatenSchalter()` macht den Test rot.
+- **Report bleibt erhalten:** Der `--list`-Aufruf in `e2e-ci-config.test.ts` nutzt `--reporter=list` und prüft den Exit-Code.
+  Vorher endete er mit Exit 1 und schrieb `playwright-report/` neu; beides per Lauf bestätigt.
+- **`playwright.config.ts`** nutzt für „lokal" dieselbe Host-Prüfung wie der Datenschalter. Neu: Bei
+  `PLAYWRIGHT_BASE_URL=http://127.0.0.1:…` startet Playwright den Dev-Server. Der Standardlauf ist unverändert.
+- **Weiter offen: AK8.** Der Start der Datenbank (`docker run`) wurde in der Session erneut nicht freigegeben.
+- **Für `/refactor` übrig:** doppelte Service-Prüfungen in `ci-db-tests.sh`/`ci-e2e-tests.sh` und die gleichlautende
+  Schalter-Begründung in den Kopfkommentaren der zwölf Specs.
+
 ## Offene Fragen
 Keine.
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1: [`review-483.md`](review-483.md) – NEEDS_REWORK, keine kritischen, drei wichtige Findings (zwei behoben, AK8 offen).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

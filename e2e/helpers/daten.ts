@@ -16,13 +16,16 @@ export function nurMitDatenSchalter(): void {
   test.skip(!datenAnlegenAktiv(process.env), "legt Daten an – nur mit E2E_DATEN=1");
 }
 
-/** Wirft, wenn datenanlegende Specs gegen ein nicht lokales Ziel (INT, PRD) laufen würden. */
+export function istLokalesZiel(baseURL: string): boolean {
+  return LOKALE_HOSTS.includes(URL.parse(baseURL)?.hostname ?? "");
+}
+
+/**
+ * Wirft, wenn datenanlegende Specs gegen ein nicht lokales Ziel (INT, PRD) laufen würden. Prüft nur die
+ * Ziel-URL: Ein lokaler Server, dessen `DATABASE_URL` auf INT zeigt, wird nicht erkannt.
+ */
 export function verlangeLokalesZiel(env: Umgebung, baseURL: string): void {
-  if (!datenAnlegenAktiv(env)) {
-    return;
-  }
-  const host = URL.parse(baseURL)?.hostname ?? "";
-  if (!LOKALE_HOSTS.includes(host)) {
+  if (datenAnlegenAktiv(env) && !istLokalesZiel(baseURL)) {
     throw new Error(
       "E2E-Lauf abgebrochen: E2E_DATEN=1 legt Daten an und ist nur gegen ein lokales Ziel erlaubt " +
         `(${LOKALE_HOSTS.join(", ")}). Abhilfe: E2E_DATEN entfernen oder ein lokales Ziel wählen.`,

@@ -25,8 +25,11 @@ if [ "$HAS_YQ" = 1 ]; then
   # AK5: Ein Filter am Trigger oder am Job ließe den Check bei manchen PRs ungemeldet.
   assert_equal_483 "$(ci_query_483 '.on | has("pull_request")')" true "#483 AK1: der Workflow läuft bei pull_request"
   assert_equal_483 "$(ci_query_483 '.on.pull_request | tag')" '!!null' "#483 AK5: der Trigger pull_request hat keinen Filter"
-  assert_equal_483 "$(ci_query_483 '.jobs.e2e | keys | join(" ")')" 'runs-on timeout-minutes services env steps' \
-    "#483 AK5: der Job meldet sich immer und unter dem festen Namen e2e"
+  # `name` und `strategy` änderten den Check-Namen, `needs` hinge ihn an einen anderen Job.
+  for key_483 in if needs name strategy continue-on-error; do
+    assert_equal_483 "$(ci_query_483 ".jobs.e2e | has(\"$key_483\")")" false \
+      "#483 AK4/AK5: der Job e2e hat kein '$key_483' – er meldet sich immer, unter festem Namen und mit echtem Ergebnis"
+  done
   assert_true "$([ "$(ci_query_483 '.jobs.e2e.timeout-minutes // 0')" -gt 0 ]; echo $?)" \
     "#483 FS2: der Job hat eine Zeitgrenze"
 

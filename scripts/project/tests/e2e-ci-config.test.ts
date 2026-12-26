@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const REPO_ROOT = resolve(__dirname, "../../..");
 const CAPTURE_SPEC = "anleitung-veranstalter.spec.ts";
-const LIST_TIMEOUT_MS = 60_000;
+// Der Kindprozess endet vor dem Test, damit ein Hänger seine Ausgabe zeigt.
+const LIST_TIMEOUT_MS = 50_000;
+const TEST_TIMEOUT_MS = 60_000;
 
 async function loadConfigs() {
   const { default: base } = await import("../../../playwright.config");
@@ -61,6 +63,17 @@ describe("playwright.ci.config.ts (#483)", () => {
     expect(ci.use?.actionTimeout).toBe(base.use?.actionTimeout);
   });
 
+  it.each([
+    ["http://127.0.0.1:3000", true],
+    ["https://localhost.example.com", false],
+  ])("startet in der Basis-Konfiguration für %s einen Server: %s", async (baseURL, startet) => {
+    vi.stubEnv("PLAYWRIGHT_BASE_URL", baseURL);
+
+    const { base } = await loadConfigs();
+
+    expect(base.webServer !== undefined).toBe(startet);
+  });
+
   it("bricht beim Laden ab, wenn der Datenschalter auf INT trifft", async () => {
     vi.stubEnv("NEXT_PUBLIC_STAGE", "int");
     vi.stubEnv("E2E_DATEN", "1");
@@ -75,16 +88,21 @@ describe("playwright.ci.config.ts (#483)", () => {
         .filter((name) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(name) && name !== CAPTURE_SPEC)
         .sort();
 
-      const { stdout } = spawnSync(
+      // `--reporter=list`: Der HTML-Reporter der Konfiguration überschriebe sonst den Report eines früheren Laufs.
+      const { status, stdout, stderr } = spawnSync(
         "pnpm",
-        ["exec", "playwright", "test", "--config", "playwright.ci.config.ts", "--list"],
+        [
+          ...["exec", "playwright", "test", "--config", "playwright.ci.config.ts"],
+          ...["--list", "--reporter=list"],
+        ],
         { cwd: REPO_ROOT, encoding: "utf8", timeout: LIST_TIMEOUT_MS },
       );
       const listed = [...stdout.matchAll(/› (\S+\.(?:spec|test)\.\w+):\d+/g)].map(([, file]) => file);
 
+      expect(status, stderr).toBe(0);
       expect(expected.length).toBeGreaterThan(0);
       expect([...new Set(listed)].sort()).toEqual(expected);
     },
-    LIST_TIMEOUT_MS,
+    TEST_TIMEOUT_MS,
   );
 });

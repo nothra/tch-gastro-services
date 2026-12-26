@@ -92,6 +92,7 @@ Details und Kommandos: [`docs/project/betrieb.md`](../project/betrieb.md).
   je Akzeptanzkriterium eine Playwright-Spec unter `e2e/*.spec.ts`; `pnpm test:e2e` startet den Dev-Server über die
   `webServer`-Config selbst (`reuseExistingServer` außerhalb CI); interaktiv: Preview-Config `dev` (`pnpm dev`) durchklicken.
   Voraussetzung: `.env.local` (im Worktree über `start_work.copy_files` kopiert) und geseedete DB.
+  Legt die Spec Daten an: `nurMitDatenSchalter()` aufrufen. Am PR laufen alle Specs im Job `e2e` (ADR-065).
 - **Stage 3:** E2E nur mit laufender DB; sonst Nachtest in der Task-Datei vermerken
 
 ---

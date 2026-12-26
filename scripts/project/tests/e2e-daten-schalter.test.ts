@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { datenAnlegenAktiv, verlangeLokalesZiel } from "../../../e2e/helpers/daten";
+import { datenAnlegenAktiv, istLokalesZiel, verlangeLokalesZiel } from "../../../e2e/helpers/daten";
 
 // Gemeinsamer Schalter der datenanlegenden E2E-Specs (#483 AK9/AK10, ADR-065 §6). Der Test liegt
 // außerhalb von `e2e/`, das Vitest ausschließt.
@@ -23,6 +23,19 @@ describe("datenAnlegenAktiv", () => {
   ])("ist %s nicht aktiv", (_fall, env) => {
     expect(datenAnlegenAktiv(env)).toBe(false);
   });
+});
+
+describe("istLokalesZiel", () => {
+  it.each(["http://localhost:3000", "http://127.0.0.1:3000"])("erkennt %s als lokal", (baseURL) => {
+    expect(istLokalesZiel(baseURL)).toBe(true);
+  });
+
+  it.each([INT_URL, "https://localhost.example.com", "https://localhost@example.com", ""])(
+    "erkennt „%s“ als nicht lokal",
+    (baseURL) => {
+      expect(istLokalesZiel(baseURL)).toBe(false);
+    },
+  );
 });
 
 describe("verlangeLokalesZiel", () => {
@@ -50,29 +63,33 @@ describe("verlangeLokalesZiel", () => {
 });
 
 describe("Specs unter e2e/", () => {
-  const specs = readdirSync(E2E_DIR).filter((name) => name.endsWith(".spec.ts"));
+  const specs = readdirSync(E2E_DIR, { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(name))
+    .sort();
   const inhalt = (name: string) => readFileSync(resolve(E2E_DIR, name), "utf8");
 
-  it("nutzen den gemeinsamen Schalter in genau den zwölf datenanlegenden Specs", () => {
-    const mitSchalter = specs.filter((name) => /^\s*nurMitDatenSchalter\(\);$/m.test(inhalt(name)));
+  // Aufgezählt sind die Ausnahmen, nicht die geschalteten Specs: Eine neue Spec ohne Schalter liefe im
+  // Deploy-Gate gegen INT. Hier nur eintragen, was keine Daten anlegt (die Capture-Spec hat einen eigenen Schalter).
+  const OHNE_DATENSCHALTER = [
+    "anleitung-veranstalter.spec.ts",
+    "auth.spec.ts",
+    "header-startseite.spec.ts",
+    "navigation.spec.ts",
+  ];
 
-    expect(mitSchalter).toEqual([
-      "auslagen.spec.ts",
-      "bausteine-listenzeile-aufklapper.spec.ts",
-      "bestaetigen-rueckmelden.spec.ts",
-      "kassieren-summe-abschluss.spec.ts",
-      "listenseiten.spec.ts",
-      "teilnehmer-anlegen.spec.ts",
-      "teilnehmer-entfernen-sperren.spec.ts",
-      "teilnehmer-verwaltung.spec.ts",
-      "veranstaltung-bearbeiten-loeschen.spec.ts",
-      "veranstaltung-detailseite.spec.ts",
-      "verzehr-einzelansicht.spec.ts",
-      "wechsel-verzehr-kassieren.spec.ts",
-    ]);
+  it("rufen den gemeinsamen Schalter auf, ausgenommen allein die aufgezählten Specs", () => {
+    const ohneSchalter = specs.filter(
+      (name) => !/^\s*nurMitDatenSchalter\(\);$/m.test(inhalt(name)),
+    );
+
+    expect(
+      ohneSchalter,
+      "Spec legt Daten an? Dann nurMitDatenSchalter() aufrufen, sonst in OHNE_DATENSCHALTER eintragen.",
+    ).toEqual(OHNE_DATENSCHALTER);
   });
 
   it("nennen keinen der alten Einzelschalter mehr", () => {
+    // `*_SUFFIX` bleibt erlaubt: Diese Variablen setzen nur das Namens-Suffix eines Laufs und schalten nichts frei.
     const alterSchalter = /\bE2E_(?!DATEN\b)[A-Z0-9_]+(?<!_SUFFIX)\b/;
 
     expect(specs.filter((name) => alterSchalter.test(inhalt(name)))).toEqual([]);
