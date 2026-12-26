@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { Session } from "next-auth";
 import type { UserRole } from "@/db/schema";
 import { auth } from "@/auth";
+import { listOffeneVeranstaltungen } from "@/db/veranstaltung";
 import { AppHeader } from "@/app/components/AppHeader";
 import Home from "@/app/page";
 
@@ -11,6 +12,8 @@ import Home from "@/app/page";
 vi.mock("@/auth", () => ({ auth: vi.fn(), signOut: vi.fn() }));
 const authMock = vi.mocked(auth as unknown as () => Promise<Session | null>);
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+// Ohne Mock läse die Startseite aus der Datenbank, und das Ergebnis hinge an deren Inhalt (#358).
+vi.mock("@/db/veranstaltung", () => ({ listOffeneVeranstaltungen: vi.fn() }));
 
 function loginWithRoles(roles: UserRole[]) {
   authMock.mockResolvedValue({
@@ -26,7 +29,8 @@ const AREA_HREFS = [
   "/verwaltung/theke",
 ];
 
-function areaHrefsWithin(container: HTMLElement): string[] {
+function areaHrefsWithin(container: HTMLElement | null): string[] {
+  if (!container) return [];
   return within(container)
     .queryAllByRole("link")
     .map((link) => link.getAttribute("href"))
@@ -42,7 +46,10 @@ describe.each<{ label: string; roles: UserRole[] }>([
 ])("Header und Dashboard nutzen dieselbe Definition ($label)", ({ roles }) => {
   // resetAllMocks (nicht clearAllMocks): jeder Test setzt eine eigene authMock-Implementierung
   // (mockResolvedValue) – die muss zwischen Tests zurückgesetzt werden, sonst leakt sie (#51).
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(listOffeneVeranstaltungen).mockResolvedValue([]);
+  });
 
   it("should_showIdenticalAreaSet_when_sameRoles", async () => {
     loginWithRoles(roles);
@@ -51,8 +58,10 @@ describe.each<{ label: string; roles: UserRole[] }>([
     header.unmount();
 
     loginWithRoles(roles);
-    const home = render(await Home());
-    const homeHrefs = areaHrefsWithin(home.container);
+    render(await Home());
+    // Nur die Bereichs-Kacheln: Der Leer-Hinweis der offenen Veranstaltungen verlinkt ebenfalls
+    // auf `/veranstaltung`, gehört aber nicht zur Menü-Definition. Ohne Bereiche fehlt die Navigation.
+    const homeHrefs = areaHrefsWithin(screen.queryByRole("navigation", { name: "Bereiche" }));
 
     expect(headerHrefs).toEqual(homeHrefs);
   });
