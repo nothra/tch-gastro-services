@@ -16,10 +16,13 @@ Grundlage: Issue #321 samt den Kommentaren vom 2026-12-13 (Scope nach dem Factor
 - Umnummerierung der je später auf `main` gelandeten ADR, Verweis-Sweep, datierter Nachtrag
 - Kollisions-Check für `docs/adr/` als Projekt-Check, mit Tests
 - `docs/adr/README.md`: Index und Nummerierungsregel
+- Projekteigene Verweise auf den Idempotenz-Seam: Factory-ADR 040 → 069 (Entscheidung Entwickler 2026-12-26,
+  Erweiterung gegenüber dem Issue-Kommentar vom 2026-12-13, weil es derselbe Verweis-Sweep ist)
 
 **Nicht inbegriffen:**
 
-- Factory-ADR 040 und alles unter `docs/factory/` (→ nothra/dev-factory#123); Dateien aus `factory.lock` bleiben unverändert
+- Die Factory-ADRs selbst und alles unter `docs/factory/` (erledigt in nothra/dev-factory#123); Dateien aus
+  `factory.lock` bleiben unverändert
 - Inhaltliche Änderungen an den ADRs, neues App-Verhalten
 - Schließen von Lücken in der Nummernfolge
 - Alte PR-/Issue-Kommentare und Commit-Messages auf GitHub (dafür der Nachtrag, AK4)
@@ -44,6 +47,7 @@ Nummern auf `main`, rücken die neuen Nummern auf die dann nächsten freien.
 |---|---|---|
 | ADR-027 | `app/_verzehr/ArtikelListe.test.tsx`, `app/_verzehr/artikel-anzeige.ts`, ADR-050, `spec-137`, `tasks/*-137*`, `tasks/review-59.md` und `tasks/task-59-*` (Form `ADR-026/027`) | `app/_verzehr/summen*.ts`, `app/veranstaltung/kassierSummen.ts`, ADR-025, ADR-033, `tasks/*-138*` |
 | ADR-032 | `deploy-gate.yml`, `deploy-freeze-release.yml`, `README.md`, `scripts/project/deploy-freeze*.sh`, `run-project-tests.sh`, `spec-426` (Form `ADR-015/017/032-deploy-freeze`), `spec-429` (Zeile #178), `tasks/*-173*`, `tasks/*-432*` | `proxy.ts`, `lib/prefetch-session.ts` (je mit Test), `docs/project/lessons/next-auth.md`, `spec-297`, `tasks/*-170*`, `tasks/task-297-*` |
+| ADR-040 (Factory) | `tasks/*-207*`, `tasks/task-286-*` → 069 | alle übrigen: `spec-212/-239/-261/-298/-334`, `tasks/*-212*`, `-214`, `-261`, `-298`, `-310`, `-312`, `-319`, `-365`; ebenso Texte über die Dublette (`spec-426`, `spec-429`, `spec-461`, `tasks/task-429-*`) |
 
 ## Akzeptanzkriterien
 
@@ -74,6 +78,10 @@ Nummern auf `main`, rücken die neuen Nummern auf die dann nächsten freien.
 - [ ] **AK9 – Regel und Index:** GIVEN `docs/adr/README.md` WHEN jemand eine ADR anlegt THEN benennt die Datei die
       Kollisionsgefahr bei parallelen Worktrees, den Check und das Vorgehen (die später gemergte ADR rückt auf die
       nächste freie Nummer). Der Index führt 063 und 064 in Nummernfolge, der Hinweis auf bekannte Dubletten entfällt.
+- [ ] **AK10 – Factory-ADR 040 → 069:** GIVEN Verweise in projekteigenen Dateien auf den Idempotenz-Seam, den die
+      Factory seit v0.12.0 als 069 führt WHEN die Task umgesetzt ist THEN nennen sie 069, Verweise auf die
+      Endzustands-Verifikation bleiben bei 040, und `scripts/checks/adr-links-check.sh` meldet keinen toten Link
+      (heute zwei, beide in `tasks/task-207-*`, Zeile 44). Keine Datei aus `factory.lock` ändert sich.
 
 ## Fehlerszenarien
 

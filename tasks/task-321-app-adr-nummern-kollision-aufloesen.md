@@ -11,7 +11,8 @@
 
 ## Beschreibung
 Die doppelt vergebenen App-ADR-Nummern 027 und 032 auflösen (→ 063, 064), alle Verweise nachziehen und eine
-Wiederholung per Projekt-Check verhindern. Kein neues App-Verhalten.
+Wiederholung per Projekt-Check verhindern. Dazu projekteigene Verweise auf den Idempotenz-Seam von Factory-ADR 040
+auf 069 nachziehen. Kein neues App-Verhalten.
 
 Spec: [spec-321](../docs/specs/spec-321-app-adr-nummern-kollision-aufloesen.md) – dort auch die Zuordnung alter und
 neuer Nummern und die Bedeutung jedes vorhandenen Verweises.
@@ -44,6 +45,10 @@ neuer Nummern und die Bedeutung jedes vorhandenen Verweises.
 - [ ] **AK9 – Regel und Index:** GIVEN `docs/adr/README.md` WHEN jemand eine ADR anlegt THEN benennt die Datei die
       Kollisionsgefahr bei parallelen Worktrees, den Check und das Vorgehen (die später gemergte ADR rückt auf die
       nächste freie Nummer). Der Index führt 063 und 064 in Nummernfolge, der Hinweis auf bekannte Dubletten entfällt.
+- [ ] **AK10 – Factory-ADR 040 → 069:** GIVEN Verweise in projekteigenen Dateien auf den Idempotenz-Seam, den die
+      Factory seit v0.12.0 als 069 führt WHEN die Task umgesetzt ist THEN nennen sie 069, Verweise auf die
+      Endzustands-Verifikation bleiben bei 040, und `scripts/checks/adr-links-check.sh` meldet keinen toten Link
+      (heute zwei, beide in `tasks/task-207-*`, Zeile 44). Keine Datei aus `factory.lock` ändert sich.
 
 ### Fehlerszenarien
 
