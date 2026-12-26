@@ -23,7 +23,6 @@ describe("assertSafeTestDatabase", () => {
     ["localhost", "postgresql://localhost:5432/tch_dev"],
     ["localhost mit Zugangsdaten", `postgresql://${CREDENTIALS}@localhost:5432/tch_dev`],
     ["127.0.0.1", "postgres://127.0.0.1/tch_dev"],
-    ["::1", "postgresql://[::1]:5432/tch_dev"],
     ["anderer Query-Parameter", "postgresql://localhost/tch_dev?sslmode=disable"],
   ])("should_accept_when_hostIsLocal (%s)", (_label, databaseUrl) => {
     expect(() => assertSafeTestDatabase({ DATABASE_URL: databaseUrl })).not.toThrow();
@@ -37,6 +36,8 @@ describe("assertSafeTestDatabase", () => {
     ["localhost als Datenbankname", "postgresql://db.example.com/localhost"],
     ["localhost im Query-Parameter", "postgresql://db.example.com/tch_dev?x=@localhost"],
     ["127.0.0.1 als Präfix", "postgresql://127.0.0.1.example.com/tch_dev"],
+    // `pg` reicht die Klammern an die Namensauflösung weiter und scheitert mit ENOTFOUND (#484).
+    ["IPv6-Loopback, den pg nicht auflöst", "postgresql://[::1]:5432/tch_dev"],
   ])("should_reject_when_hostIsNotLocal (%s)", (_label, databaseUrl) => {
     expect(messageFor(databaseUrl)).toMatch(/nicht auf eine lokale Datenbank/);
   });

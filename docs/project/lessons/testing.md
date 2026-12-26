@@ -562,7 +562,7 @@ echte DB schaltet (CI), lässt sie vorher mehrmals gegen eine frische Datenbank 
 
 **Was passiert ist:** Der Test-DB-Guard liest den Host mit `URL.parse`, verbunden wird aber mit `pg`. Beides weicht ab:
 `pg` nimmt den Host aus dem Query-Parameter `host` (im Guard abgefangen), liest `[::1]` als Hostnamen und scheitert mit
-`ENOTFOUND` (Guard erlaubt es), und kodiert URLs mit Leerzeichen vor dem Parsen um (aus dem Quelltext abgeleitet, nicht
+`ENOTFOUND` (der Guard erlaubte es zunächst), und kodiert URLs mit Leerzeichen vor dem Parsen um (aus dem Quelltext abgeleitet, nicht
 ausgeführt).
 
 **Regel:** Bei einem Guard vor einer fremden Bibliothek deren Parser lesen, Schema und Schreibweisen als enge Allow-List

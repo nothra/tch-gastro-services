@@ -38,9 +38,9 @@ hängt davon ab, ob gerade eine offene Veranstaltung existiert.
 ## Akzeptanzkriterien
 
 **Schutz (#358)**
-- [ ] **AK1** GIVEN eine `DATABASE_URL`, deren Host nicht `localhost`, `127.0.0.1` oder `::1` ist WHEN Vitest
+- [ ] **AK1** GIVEN eine `DATABASE_URL`, deren Host nicht `localhost` oder `127.0.0.1` ist WHEN Vitest
       startet THEN bricht der Lauf vor dem ersten Test mit Exit-Code ≠ 0 ab, und die Meldung nennt Grund und
-      Abhilfe.
+      Abhilfe. (`::1` gehört nicht dazu: `pg` kann sich mit `[::1]` in der URL nicht verbinden, #484.)
 - [ ] **AK2** GIVEN eine `DATABASE_URL`, die nicht parsebar ist oder keinen Host enthält WHEN Vitest startet THEN
       bricht der Lauf ebenso ab.
 - [ ] **AK3** GIVEN eine `DATABASE_URL` mit lokalem Host und einem Query-Parameter `host` WHEN Vitest startet THEN

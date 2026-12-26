@@ -2,7 +2,8 @@
 // schreiben und löschen auf der Datenbank, auf die `DATABASE_URL` zeigt – das darf nie INT oder PRD
 // sein. Eingebunden als `globalSetup` (vitest.global-setup.ts), gilt also für die ganze Suite.
 
-const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+// Ohne `[::1]`: `pg` reicht die Klammern an die Namensauflösung weiter (ENOTFOUND, #484).
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 const REMEDY =
   "Abhilfe: `DATABASE_URL` auf die lokale Datenbank setzen (`pnpm db:up`, siehe .env.example) " +
@@ -39,7 +40,7 @@ function findViolation(databaseUrl: string): string | undefined {
     return "`DATABASE_URL` enthält den Query-Parameter `host`, der den Host der URL überschreibt.";
   }
   if (!LOCAL_HOSTS.includes(url.hostname)) {
-    return "`DATABASE_URL` zeigt nicht auf eine lokale Datenbank (localhost, 127.0.0.1, ::1).";
+    return "`DATABASE_URL` zeigt nicht auf eine lokale Datenbank (localhost, 127.0.0.1).";
   }
   return undefined;
 }

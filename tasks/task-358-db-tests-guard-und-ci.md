@@ -84,7 +84,8 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
   1942/1942 Tests grün, keine übersprungen.
 - **`[::1]`:** Der Guard lässt die Schreibweise wie in AK1 vorgesehen durch, `pg` verbindet sich damit aber nicht
   (`ENOTFOUND [::1]`, vom Test-Agenten nachgestellt). Die DB-Tests schlagen dann laut fehl; eine fremde Datenbank
-  wird nicht erreicht. Nicht behoben.
+  wird nicht erreicht. **Behoben** nach Entscheidung des Nutzers: Der Guard lehnt `[::1]` ab, AK1 ist angepasst.
+  Die Schema-Prüfung aus #484 bleibt offen.
 
 ### Refactoring (2026-12-26)
 - Guard-Test: Muster der Vitest-Zusammenfassung als Konstante `PASSED_TESTS_SUMMARY`.
