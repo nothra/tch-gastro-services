@@ -1,10 +1,6 @@
 # Projekt-Kontext
 
-> **Initialisierung:** Diese Datei wird durch `scripts/init-factory.sh` angelegt (Basis)
-> und durch `/setup-project` in Claude Code vervollständigt (Tech-Stack-Analyse).
->
-> Halte sie aktuell – sie ist das Projekt-Gedächtnis der Factory.
-> Agenten haben kein Langzeitgedächtnis. Diese Datei ist ihr Onboarding-Dokument.
+> Projekt-Gedächtnis der Factory und Onboarding-Dokument der Agenten – aktuell halten.
 
 ---
 
@@ -164,10 +160,9 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 
 ## Bekannte Stolpersteine
 
-> Wird durch `/codify` befüllt (Dinge, die Claude wiederholt falsch gemacht hat). Volltext liegt thematisch in
-> [`docs/factory/lessons/`](lessons/) (Factory) und [`docs/project/lessons/`](../project/lessons/) (TCH), **nicht**
-> `@import`-geladen (Factory-ADR-037). **Bedarfsgesteuert laden:** beim Start eines Skills nur die Lessons öffnen, deren
-> „Laden bei"-Trigger zum laufenden Skill und zur Domäne der Task passt – nicht alle vorsorglich lesen.
+> Befüllt durch `/codify`. Volltext thematisch in [`docs/factory/lessons/`](lessons/) (Factory) und
+> [`docs/project/lessons/`](../project/lessons/) (TCH), nicht `@import`-geladen (Factory-ADR-037): beim Skill-Start
+> nur die Lessons öffnen, deren „Laden bei"-Trigger zu Skill und Task-Domäne passt.
 
 ### Kern-Kurzregeln (immer geladen)
 
@@ -181,13 +176,9 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 
 ### Index der ausgelagerten Learnings
 
-> Hier steht nur der **Index der Projekt-Lessons** (`docs/project/lessons/`, TCH-spezifisch): eine Zeile je Learning
-> (Titel + Herkunfts-Issue), gruppiert nach Ziel-Lesson-Datei, je Gruppe mit **„Laden bei"-Trigger** (Skill +
-> Situation); wo eine Datei gemischte Auslöser hat (`factory-workflow.md`), steht der Trigger `→ …` je Zeile.
-> Die **Factory-Lessons** (`docs/factory/lessons/`, generisch) werden mit der Factory ausgeliefert; ihre Einzelliste steht
-> in `docs/factory/lessons/INDEX.md`, die Trigger je Lesson-Datei in `docs/factory/FACTORY.md`. Danach entscheiden,
-> welche Lesson der aktuelle Skill wirklich braucht. Wohin ein neues Learning oder ein Fund gehört, regelt allein
-> `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" (TCH ist Konsument: Factory-Seite → Issue ins Factory-Repo).
+> Hier nur die **Projekt-Lessons** je Datei. Factory-Lessons: Einzelliste in `docs/factory/lessons/INDEX.md`, Trigger in
+> `docs/factory/FACTORY.md`. Wohin ein neues Learning oder ein Fund gehört, regelt allein
+> `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" (TCH ist Konsument).
 
 #### Projekt-Lessons (`docs/project/lessons/`)
 
