@@ -88,6 +88,22 @@ describe("Specs unter e2e/", () => {
     ).toEqual(OHNE_DATENSCHALTER);
   });
 
+  // Ein Aufruf in nur einer von mehreren Gruppen ließe die übrigen Tests der Datei im Deploy-Gate laufen.
+  it("schalten jeden ihrer Tests, nicht nur eine von mehreren Gruppen", () => {
+    const ungeschuetzt = specs
+      .filter((name) => !OHNE_DATENSCHALTER.includes(name))
+      .filter((name) => !/^nurMitDatenSchalter\(\);$/m.test(inhalt(name)))
+      .filter((name) =>
+        inhalt(name)
+          // Blöcke ab jedem Aufruf auf Dateiebene; nur Tests und Gruppen brauchen den Schalter.
+          .split(/^(?=test[.(])/m)
+          .filter((block) => /^test(\.describe(\.\w+)*)?\(/.test(block))
+          .some((block) => !/^ {2}nurMitDatenSchalter\(\);$/m.test(block)),
+      );
+
+    expect(ungeschuetzt).toEqual([]);
+  });
+
   it("nennen keinen der alten Einzelschalter mehr", () => {
     // `*_SUFFIX` bleibt erlaubt: Diese Variablen setzen nur das Namens-Suffix eines Laufs und schalten nichts frei.
     const alterSchalter = /\bE2E_(?!DATEN\b)[A-Z0-9_]+(?<!_SUFFIX)\b/;

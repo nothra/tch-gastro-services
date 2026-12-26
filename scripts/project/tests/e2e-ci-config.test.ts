@@ -51,6 +51,13 @@ describe("playwright.ci.config.ts (#483)", () => {
     expect(ci.reporter).toEqual([...(base.reporter as unknown[]), ["./e2e/ci/skip-waechter.ts"]]);
   });
 
+  it("schreibt den HTML-Report in den Ordner, den der Job als Artefakt hochlädt (FS3)", async () => {
+    const { ci } = await loadConfigs();
+
+    // Ohne `outputFolder` ist das `playwright-report/`, der Pfad des Upload-Schritts in ci.yml.
+    expect(ci.reporter).toContainEqual(["html", { open: "never" }]);
+  });
+
   it("übernimmt die übrigen Einstellungen der Basis-Konfiguration", async () => {
     const { base, ci } = await loadConfigs();
 

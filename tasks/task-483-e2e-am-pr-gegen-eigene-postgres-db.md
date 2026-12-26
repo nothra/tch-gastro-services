@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -105,8 +105,11 @@ Reihenfolge für `/implement`:
 Keine.
 
 ## Review-Findings
-Runde 1: [`review-483.md`](review-483.md) – NEEDS_REWORK, keine kritischen, drei wichtige Findings, zwei
-behoben, das dritte (fehlende Nachweise) am PR #485 belegt.
+Runde 1: NEEDS_REWORK, keine kritischen, drei wichtige Findings, zwei behoben, das dritte (fehlende Nachweise) am PR #485
+belegt.
+
+Runde 2: [`review-483.md`](review-483.md) – APPROVED, keine kritischen oder wichtigen Findings im Scope, 13 Nitpicks.
+Außerhalb des Scopes: #486 (Datenschalter prüft `DATABASE_URL` nicht).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

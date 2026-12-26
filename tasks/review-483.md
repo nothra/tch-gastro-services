@@ -1,5 +1,7 @@
 # Review: Task 483
 
+Runde 2, geprüfter Stand `5475f10`. Runde 1 (NEEDS_REWORK) steht in der Git-Historie dieser Datei.
+
 ## Isolation
 - Perspektive logik: Sub-Agent factory-review-logik
 - Perspektive qualitaet: Sub-Agent factory-review-qualitaet
@@ -10,29 +12,34 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [qualitaet, architektur] `scripts/project/tests/e2e-daten-schalter.test.ts:56-73` – Der Test vergleicht die Specs mit `nurMitDatenSchalter()` per `toEqual` mit einer festen Liste von zwölf Dateinamen. Eine neue, korrekt geschaltete Spec macht damit den Check `test` rot, obwohl `docs/project/betrieb.md:53` sagt „Mehr ist nicht nötig“. Vergisst eine neue datenanlegende Spec den Schalter, bleibt der Test dagegen grün, und sie schreibt nach dem Merge im Deploy-Gate gegen INT. Vorschlag: umkehren und nur die Specs ohne Schalter aufzählen (`auth`, `header-startseite`, `navigation`, Capture-Spec); jede andere muss ihn aufrufen. – Wichtig, weil genau der Fall ungeschützt ist, den AK9 ausschließt. Nachgeprüft am Testcode und an der Spec-Liste.
-- [x] [logik] `scripts/project/tests/e2e-ci-config.test.ts:78-82` – `playwright test --list` läuft mit den Reportern der CI-Konfiguration, also auch mit dem HTML-Reporter. Dessen `onEnd` löscht `playwright-report/` und schreibt einen Report ohne Testergebnisse. Jeder `pnpm test` vernichtet so den Report eines früheren lokalen E2E-Laufs samt Traces. Vorschlag: `--reporter=list` übergeben. – Wichtig, weil ein Unit-Test unbemerkt Diagnosedaten außerhalb seines Bereichs löscht. Am Quelltext von Playwright 1.62.1 bestätigt (`lib/runner/index.js:3430-3443`, `4893-4918`, `6646-6662`); per Lauf nicht nachgeprüft (Aufruf nicht freigegeben).
-- [x] [logik] `tasks/task-483-e2e-am-pr-gegen-eigene-postgres-db.md:76-80` – AK1, AK2, AK5, AK6, AK8 und FS3 sind noch nicht belegt. Laut Task-Notiz lief seit dem Umbau der Schalter keine datenanlegende Spec; die grünen Probeläufe stammen von davor. Fünf Läufe auf je frischer Datenbank mit zwei Workern nachholen (lokal mit Freigabe für den Datenbank-Start oder am PR), die übrigen Punkte am PR belegen. – Wichtig, weil `e2e` Required Check werden soll und ohne Wiederholung jeder wackelige Test den Merge blockiert. Kein Codefehler gefunden; eine weitere `/implement`-Runde ohne Datenbank oder PR kann den Punkt nicht schließen.
+
+Keine im Scope dieser Task.
+
+Außerhalb des Scopes, als #486 angelegt: Die Perspektive architektur stufte als wichtig ein, dass `verlangeLokalesZiel` (`e2e/helpers/daten.ts:27`) nur die Ziel-URL prüft und nicht `DATABASE_URL`. Ein lokaler Server mit INT-Datenbank bleibt damit unerkannt. Am Code bestätigt, per Lauf nicht nachgeprüft (Aufruf nicht freigegeben). Zählt hier nicht als offenes Finding, weil ADR-065 §6 nur die Zielprüfung verlangt, die Lücke schon mit den alten Einzelschaltern bestand und `docs/project/betrieb.md:59-61` sie nennt. Die Perspektive selbst hält Folgearbeit für vertretbar.
 
 ## Nitpicks (optional)
-- [x] [logik, qualitaet] `scripts/project/tests/e2e-ci-config.test.ts:78-87` – `status` und `stderr` des `--list`-Aufrufs bleiben ungeprüft. Scheitert Playwright beim Laden, zeigt der Test nur eine leere Liste. Nach Codelage endet der Aufruf derzeit mit Exit 1, weil der Skip-Wächter im List-Modus jeden Test als übersprungen zählt. Mit `--reporter=list` entfällt das, danach `expect(status, stderr).toBe(0)` ergänzen.
-- [x] [logik, qualitaet] `e2e/ci/skip-waechter.ts:20` – `outcome() === "skipped"` umfasst auch nicht gestartete oder unterbrochene Tests, etwa die Folgetests einer seriellen Gruppe nach einem Fehlschlag (`verzehr-einzelansicht.spec.ts`). Der Check ist zu Recht rot, die Meldung „übersprungen“ lenkt aber von der Ursache ab. Vorschlag: „übersprungen oder nicht gestartet“ schreiben oder getrennt ausweisen.
-- [x] [logik, architektur] `docs/project/betrieb.md:55-56` – Der Abbruch prüft nur die Ziel-URL (`e2e/helpers/daten.ts:20`), nicht `DATABASE_URL`. Ein lokaler Server mit INT-Datenbank wird nicht erkannt. Das entspricht ADR-065 §6, die Grenze steht aber nur in der Task-Datei und gehört in die Betriebsdoku.
-- [x] [qualitaet, architektur] `playwright.config.ts:13-15` – Zwei Definitionen von „lokal“ stehen direkt untereinander: `verlangeLokalesZiel` erlaubt auch `127.0.0.1`, `isLocal` ist ein `includes("localhost")`. Mit `127.0.0.1` besteht der Lauf die Prüfung, startet aber keinen Server. Ein gemeinsamer Host-Helfer löst das auf.
-- [x] [architektur] `.github/workflows/ci.yml:4-5` – Der Kopfkommentar sagt, die Required Checks von `protect-main` blieben gleich; Zeile 109 führt `e2e` als künftigen Check-Namen ein. Den Satz auf `lint`/`test` und #431 eingrenzen.
-- [x] [architektur] `docs/factory/PROJECT-CONTEXT.md:91-94` – Der immer geladene Abschnitt „Oberflächentests“ nennt weder `nurMitDatenSchalter()` noch den Job `e2e`. Ein kurzer Hinweis macht vergessene Schalter seltener (Import-Deckel beachten).
-- [ ] [qualitaet] `scripts/project/tests/ci-e2e-tests.sh:33-39` – Die Prüfungen für Image, Health-Check und `DATABASE_URL` sind fast wörtlich aus `ci-db-tests.sh:18-28` kopiert. Ein Helfer mit dem Job-Namen als Parameter bedient beide.
-- [x] [qualitaet] `scripts/project/tests/ci-e2e-tests.sh:28` – Der Vergleich der Job-Schlüssel hängt an ihrer Reihenfolge; auch ein harmloses `permissions:` macht ihn rot, ohne dass die Meldung den Grund nennt. Klarer: gezielt das Fehlen von `if`, `name`, `strategy` und `continue-on-error` prüfen.
-- [x] [qualitaet] `scripts/project/tests/e2e-ci-config.test.ts:11,81,88` und `scripts/project/tests/e2e-skip-waechter.test.ts:12,19,37,49` – `spawnSync` und Vitest haben dieselbe Zeitgrenze von 60 s. Die des Kindprozesses sollte kleiner sein, damit ein Hänger seine Ursache zeigt.
-- [x] [qualitaet] `scripts/project/tests/e2e-daten-schalter.test.ts:76` – Der Regex fehlt ein kurzer Kommentar, dass die `*_SUFFIX`-Variablen bewusst bleiben.
-- [ ] [qualitaet] `e2e/*.spec.ts` (Kopfkommentare) – Die Begründung für den Schalter steht in fast allen zwölf Specs und zusätzlich in `e2e/helpers/daten.ts`. Ein Verweis auf den Helfer genügt.
+- [ ] [logik] `.github/workflows/ci.yml:166` – Der Report-Upload hängt an `failure()`. Greift `timeout-minutes: 20`, bricht GitHub den Job ab, und es gibt keinen Report. Ein `globalTimeout` unter dem Job-Limit in `playwright.ci.config.ts` ließe Playwright selbst rot enden und den Report schreiben. FS2 ist auch so erfüllt.
+- [ ] [logik] `scripts/project/tests/e2e-daten-schalter.test.ts:82` – Der Test prüft nur, ob `nurMitDatenSchalter();` irgendwo in der Datei steht. Eine zweite, ungeschützte `test.describe`-Gruppe bliebe unbemerkt und liefe gegen INT. Heute gibt es keinen solchen Fall. Aufruf auf Dateiebene verlangen oder die Grenze im Kommentar nennen.
+- [ ] [logik, qualitaet] `playwright.config.ts:15` und `:45` – `127.0.0.1` gilt jetzt als lokal, `webServer.url` bleibt aber fest `http://localhost:3000`; bei anderem Port startet zusätzlich ein Dev-Server. Außerdem rät `docs/project/lessons/testing.md:491` von `127.0.0.1` ab, weil die Seite unter `next dev` nicht hydriert. Ein Hinweis an `LOKALE_HOSTS` oder in `betrieb.md` genügt. Standardlauf, Deploy-Gate und PR-Lauf sind nicht betroffen.
+- [ ] [qualitaet] `e2e/auslagen.spec.ts:20` und die Kopfkommentare der übrigen elf datenanlegenden Specs – Die Begründung für den Schalter steht vielfach wiederholt, teils als Verweiskette. Einmal in `e2e/helpers/daten.ts` reicht. Für `/refactor` vorgemerkt.
+- [ ] [qualitaet] `scripts/project/tests/ci-e2e-tests.sh:36-42` – Die Prüfungen zu Image, Health-Check und `DATABASE_URL` wiederholen `ci-db-tests.sh:18-28`. Ein Helfer mit dem Job-Namen als Parameter bedient beide. Für `/refactor` vorgemerkt.
+- [ ] [qualitaet] `scripts/project/tests/e2e-skip-waechter.test.ts:27` – Zwei Zweige des Wächters sind ungetestet: „nicht gestartet“ und das Beibehalten eines schon roten Status (`e2e/ci/skip-waechter.ts:33`). Eine serielle Fixture mit Fehlschlag und Folgetest deckt beide ab. Kandidat für `/test`.
+- [ ] [qualitaet] `scripts/project/tests/e2e-ci-config.test.ts:29-46` – Die ersten beiden Tests wiederholen Konfigurationswerte wörtlich (`timeout`, `command`). Für FS2 reicht, dass `timeout` gesetzt und größer als 0 ist; `workers` und `retries` sind durch ADR-065 begründet.
+- [ ] [qualitaet] `scripts/project/tests/e2e-daten-schalter.test.ts:91` – Der Testname spricht von den alten Einzelschaltern, der Regex verbietet jede `E2E_*`-Variable außer `E2E_DATEN` und `*_SUFFIX`. Namen anpassen.
+- [ ] [qualitaet] `scripts/project/tests/e2e-ci-config.test.ts:88` und `scripts/project/tests/e2e-daten-schalter.test.ts:67` – Das Auflisten der Specs samt Regex ist doppelt; ein Test-Helfer hält beide zusammen.
+- [ ] [architektur] `docs/adr/065-e2e-am-pr-gegen-wegwerf-postgres.md:41` – „bleiben unverändert“ stimmt für `playwright.config.ts` nicht mehr (Abbruch aus §6, neue Host-Erkennung). Besser: „Standardläufe verhalten sich unverändert“.
+- [ ] [architektur] `docs/adr/065-e2e-am-pr-gegen-wegwerf-postgres.md:32-39` – Die Tabelle der Überschreibungen nennt `forbidOnly: true` und die feste `baseURL` nicht (`playwright.ci.config.ts:13`, `:18`).
+- [ ] [architektur] `e2e/helpers/daten.ts:8` – `LOKALE_HOSTS` und die Prüfung per `URL.parse` gibt es gleichlautend in `db/test-database-guard.ts:6`. Eine gemeinsame Quelle passt zu #486.
+- [ ] [architektur] `e2e/helpers/daten.ts:1` – `playwright.config.ts` lädt über diese Datei auch `test` aus `@playwright/test`, braucht aber nur die URL- und Env-Funktionen. Trennen wäre sauberer, der heutige Zustand funktioniert.
 
 ## Positives
-- Build, Migration, Seed und E2E sind getrennte Schritte ohne `continue-on-error`; der Verdrahtungstest prüft exakte Befehle und Reihenfolge (FS1).
-- Der Skip-Wächter ist klein und wird mit einem echten Playwright-Lauf samt Exit-Code getestet, einschließlich des grünen Gegenfalls.
-- Ein sprechend benannter Helfer ersetzt zwölf Einzelschalter. Die Host-Prüfung ist gegen täuschende URLs wie `localhost@example.com` getestet.
-- `playwright.ci.config.ts` überschreibt nur Abweichungen und begründet sie; `reuseExistingServer: false` verhindert Tests gegen einen fremden Server.
-- Die Umsetzung folgt ADR-065 und dem Muster des Jobs `test` (#357). Dass der PR-Lauf den Neon-Treiber nicht belegt, steht offen in ADR, README und Betriebsdoku.
+- Build, Migration, Seed und E2E sind getrennte Schritte ohne `if` oder `continue-on-error`; der Job braucht kein Secret und hat keinen Filter. Der Check `e2e` ist am PR #485 grün.
+- Der Skip-Wächter wertet den Endzustand aller Tests aus und wird mit einem echten Playwright-Lauf samt Exit-Code geprüft.
+- `OHNE_DATENSCHALTER` zählt die Ausnahmen auf: Eine neue Spec ohne Schalter und ohne Eintrag macht den Test rot, bevor sie das Deploy-Gate erreicht.
+- Ein Schalter ersetzt zwölf; die Host-Prüfung liest die geparste URL und hält täuschenden Adressen wie `localhost@example.com` stand.
+- ADR, README und Betriebsdoku sagen offen, dass der Lauf weder Neon-Treiber noch Vercel-Build prüft.
+
+Prüfumfang: Die Perspektiven haben gelesen, aber keine Vitest-, Projekt- oder E2E-Suite selbst ausgeführt. Die fünf Läufe zu AK8 und der rote Nachweislauf zu AK4, AK7 und FS3 sind aus der Task-Datei übernommen.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
