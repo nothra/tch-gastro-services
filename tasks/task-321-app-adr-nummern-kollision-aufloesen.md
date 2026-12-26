@@ -10,17 +10,57 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Die doppelt vergebenen App-ADR-Nummern 027 und 032 auflösen (→ 063, 064), alle Verweise nachziehen und eine
+Wiederholung per Projekt-Check verhindern. Kein neues App-Verhalten.
+
+Spec: [spec-321](../docs/specs/spec-321-app-adr-nummern-kollision-aufloesen.md) – dort auch die Zuordnung alter und
+neuer Nummern und die Bedeutung jedes vorhandenen Verweises.
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] **AK1 – Nummern eindeutig:** GIVEN die doppelten Nummern 027 und 032 WHEN die Task umgesetzt ist THEN trägt
+      jede ADR in `docs/adr/` eine eigene Nummer gemäß Tabelle „Zuordnung", Dateiname und H1 stimmen überein, und
+      die Git-Historie der umbenannten Dateien bleibt nachverfolgbar (als Umbenennung erkannt).
+- [ ] **AK2 – Verweise richtig:** GIVEN Verweise auf eine umnummerierte ADR (Pfad-Link, `ADR-NNN`, `ADR NNN`,
+      Sammelform `ADR-NNN/NNN`) in getrackten Projektdateien, auch in Code, Workflows und Tests WHEN die Task
+      umgesetzt ist THEN nennen sie die neue Nummer, Verweise auf die behaltene ADR sowie `Factory-ADR-NNN` sind
+      unverändert, und kein Link ist verwaist. Nachweis: Grep-Belege im PR-Body, jeder verbliebene Treffer zu
+      027/032 ist zugeordnet.
+- [ ] **AK3 – Historie bleibt lesbar:** GIVEN Dokumente zu abgeschlossenen Vorgängen (`tasks/**`, `docs/specs/**`)
+      WHEN dort eine umnummerierte ADR gemeint ist THEN ändert sich nur die Nummer, nicht der beschriebene Vorgang.
+      Stellen, die die Dublette selbst beschreiben (`spec-426` Bestandsaufnahme und Seitentabelle, `spec-429` zu
+      #321), bleiben unverändert.
+- [ ] **AK4 – Nachtrag:** GIVEN eine umnummerierte ADR WHEN jemand über einen alten PR-Kommentar kommt THEN steht
+      in der ADR ein datierter Nachtrag „vormals ADR-0NN, umnummeriert wegen Nummernkollision (#321)". Der übrige
+      Inhalt ist bis auf H1 und Verweise unverändert.
+- [ ] **AK5 – Gate rot bei Kollision:** GIVEN zwei getrackte ADRs mit derselben Nummer in `docs/adr/` WHEN der
+      Push-Gate läuft THEN schlägt er fehl und nennt die Nummer und alle betroffenen Dateien.
+- [ ] **AK6 – Gate grün ohne Kollision:** GIVEN eindeutige Nummern, auch mit Lücken WHEN der Push-Gate läuft THEN
+      besteht der Check. Dieselbe Nummer in `docs/adr/` und `docs/factory/adr/` ist keine Kollision
+      (Factory-ADR-063 D8).
+- [ ] **AK7 – Auch in CI wirksam:** GIVEN der Hook wurde umgangen (`--no-verify`) WHEN CI für einen PR mit doppelter
+      Nummer in `docs/adr/` läuft THEN wird der Required Check `test` rot.
+- [ ] **AK8 – Tests mit Mutationsbeleg:** GIVEN die Projekt-Suite WHEN sie läuft THEN deckt sie AK5, AK6 und die
+      Fehlerszenarien ab, und ein testweise angelegtes Duplikat macht sie nachweislich rot.
+- [ ] **AK9 – Regel und Index:** GIVEN `docs/adr/README.md` WHEN jemand eine ADR anlegt THEN benennt die Datei die
+      Kollisionsgefahr bei parallelen Worktrees, den Check und das Vorgehen (die später gemergte ADR rückt auf die
+      nächste freie Nummer). Der Index führt 063 und 064 in Nummernfolge, der Hinweis auf bekannte Dubletten entfällt.
+
+### Fehlerszenarien
+
+- [ ] **FS1:** Die ADR-Dateien sind nicht bestimmbar (kein Git-Repo, Verzeichnis fehlt, keine ADR gefunden) → Check
+      schlägt fehl (fail-closed), kein „0 ADRs, alles gut".
+- [ ] **FS2:** Eine Nummer ist mehr als zweimal vergeben oder mehrere Nummern kollidieren → alle werden in einem
+      Lauf gemeldet.
+- [ ] **FS3:** Dateien ohne Nummernpräfix (`README.md`) und ungetrackte Entwürfe lösen keinen Fehler aus.
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Kein ADR-Trigger: Umbenennung plus Check nach vorhandenem Muster, `/architecture` entfällt.
+- Ablageorte laut Issue-Kommentar 2026-12-13: Check unter `scripts/project/checks/pre-push.d/`, Tests unter
+  `scripts/project/tests/`. Vorbild: `scripts/checks/adr-number-collision-check.sh` (Factory, prüft fest nur
+  `docs/factory/adr/`, hier nicht änderbar).
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
