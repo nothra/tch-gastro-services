@@ -1018,3 +1018,59 @@ prüft seine **Vorbedingung** (Mutante ≠ Original, Zielkonstante kommt im Quel
 treffen: `_CG_FMT_PRIVATE_KEY='…'` blockierte den eigenen Commit (Schlüsselwort-Zuweisung) – neutral benennen (`…_PEM_KEY`).
 
 → `/implement`, `/test`, `/review` – bei Mutationsbelegen auf Muster-Konstanten und beim Erweitern einer Regel um einen Zweig
+
+### Neues Gate über getrackte Pfade: `-z` und Test-Fixtures ohne literale Doku-Pfade (aus Factory-Task #123, Review-Runde 1 + `/codify`)
+
+Das Kollisions-Gate für ADR-Nummern las zuerst `git ls-files` ohne Besonderheiten, die Review-Runde ergänzte `core.quotePath=false`
+(deckt nur Bytes > 0x7F), erst `/codify` stellte auf `ls-files -z` mit fail-closed bei Zeilenumbruch um – dieselbe Lücke, die eine
+vorhandene Lesson (Task #63) beschreibt. Zwei Nebenfunde: (1) Ein Test, der eine ADR-Datei im Wegwerf-Repo mit
+`git rm` mit dem vollen Repo-Pfad der ADR-Datei entfernte, ließ `adr-links-check.sh` im Repo „toter ADR-Link“ melden (es scannt auch
+`run-tests.sh`) und färbte einen fremden #426-Test rot. (2) Ein neuer Testblock, mitten in einen Nachbarblock gesetzt und an dessen
+Fixture-Variable (`ADR_DIR_426`) gekoppelt, zerriss dessen Ausgabe und brach bei jeder Änderung dort.
+
+**Regel:** (a) Ein neues Gate, das getrackte Pfade liest, startet mit `ls-files -z` + Zeilenumbruch-Pfad → Exit 2, nicht mit
+`core.quotePath=false`; Tests: Umlaut, `"`, Zeilenumbruch, kaputter Index. (b) Testcode nennt ADR-Dateien nie mit
+vollem Repo-Pfad als Literal, sondern relativ zu einer Fixture-Variablen (`git -C "$FIXTURE_DIR" rm 040-x.md`).
+(c) Neuer Testblock hinter das Ende des Nachbarblocks, mit `echo ""` davor und eigenen Fixture-Variablen.
+
+→ `/implement`, `/review`, `/test` – beim Neubau eines Gates über `git ls-files` und bei Testblöcken, die ADR-/Doku-Pfade als Fixtures anlegen
+
+### Fake-CLI muss die Ausgabeströme des echten Werkzeugs trennen (aus Factory-Task #110, Review-Runde 2)
+
+Die Wartestufe der Release-Prüfung sollte die Ursache eines `gh`-Fehlers (etwa `HTTP 403`) aus dessen stderr melden. Der
+Fake-`gh` schrieb bei jedem Exit-Code auf stdout. Deshalb blieb der Test „Meldung nennt die Ursache“ auch dann grün, als
+das Skript stderr nach `/dev/null` warf. Er prüfte nicht den behaupteten Pfad, sondern ein Artefakt des Fakes. Erst die
+zweite Review-Runde fand das.
+
+**Regel:** Ein Fake für ein externes CLI bildet dessen Strom-Vertrag nach: Nutzdaten bei Exit 0 auf stdout, Fehlertext bei
+Exit ≠ 0 auf stderr, eine Warnung bei Exit 0 auf stderr als eigener Planfall. Jede Assertion auf eine weitergereichte
+Ursache bekommt einen Mutationsbeleg am Strom (`2>"$err"` → `2>/dev/null` muss rot werden).
+
+→ `/implement`, `/test`, `/review` – beim Bau eines Fakes für `gh`/`git`/`docker` u. ä. und bei Tests auf weitergereichte Fehlerursachen
+
+## Skip-Meldung eines Hooks darf nur behaupten, was der Hook selbst garantiert – Signal und Wirkung trennen (aus Factory-Task #101, Review-Runde 2)
+
+`pre-push.sh` exportiert bei einem reinen Tag-Push `FACTORY_PUSH_TAGS_ONLY=1` an `pre-push.d/*` und meldete dazu „Projekt-Suiten
+(pre-push.d): übersprungen". Ob eine Suite übersprungen wird, entscheidet aber das jeweilige Skript: Im Factory-Repo wertet
+`10-project-tests.sh` das Signal aus, ein bestehendes Konsumenten-Skript kennt es nicht und läuft weiter. Die Meldung sagte dort das
+Gegenteil der Wirklichkeit, und die Fixture zementierte den Widerspruch: `10-protokoll.sh` ignorierte das Signal und lief, die
+Assertion erwartete trotzdem „übersprungen". Zusätzlich war eine Assertion („nennt den gelöschten Haupt-Branch") zu schwach: Ihr
+Suchtext stand auch in der Grün-Meldung („kein main/master"); erst der Mutationsbeleg (Mutante „Löschen nicht gezählt") deckte das auf.
+
+**Regel:** (1) Eine Meldung beschreibt nur, was der Absender selbst tut („Projekt-Checks erhalten `FACTORY_PUSH_TAGS_ONLY=1`"), nie,
+was ein fremdes Skript daraus macht („übersprungen"). (2) Der Test belegt beides getrennt: das Signal kommt an (Stub protokolliert
+den Wert) und die Wirkung beim auswertenden Skript (eigener Test dort). Eine Fixture, die das Signal ignoriert, darf keine
+Wirkungs-Meldung zementieren. (3) Das Suchmuster einer Fehler-Assertion muss in der Grün-Ausgabe desselben Skripts fehlen; der
+Mutationsbeleg belegt das.
+
+→ `/implement`, `/test`, `/review` – bei Signalen oder Umgebungsvariablen, die ein Gate an `pre-push.d/`- oder andere Fremd-Skripte weitergibt, und bei Skip-Meldungen dazu
+
+## Wert steht doppelt (Default-Datei und Code-Fallback): der Test muss den Fallback erzwingen (aus Factory-Task #141, `/review` und `/test`)
+
+Die Modell-IDs stehen in `factory.defaults.yml` und als yq-Fallback in `run-pipeline.sh`. Alle Dry-Run-Tests liefen mit
+gefüllter Defaults-Datei; der Fallback wurde nie ausgeführt. Ein Modellwechsel, der nur eine der beiden Stellen
+anfasst, wäre grün geblieben.
+
+**Regel:** Steht ein Wert als Default in einer Datei und noch einmal als Fallback im Code, braucht es einen Test, der den
+Datei-Wert leert (Schlüssel bleibt stehen, sonst greift ein Schema-Gate) und das Ergebnis mit dem Wert der **echten**
+Default-Datei vergleicht, nicht mit einem Literal. Mutationsbeleg: nur den Fallback ändern, genau diese Assertion wird rot.

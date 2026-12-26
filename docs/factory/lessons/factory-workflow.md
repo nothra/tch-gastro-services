@@ -1378,6 +1378,13 @@ betroffen“, Pfade mit führendem `-` liefen sauber durch. Ein Standalone-Repro
 Auch „nicht betroffen“-Aussagen über Sprachverhalten sind Tatsachenbehauptungen: für die **eine** Angriffsfläche des Tasks (hier: Fremdwerte in `echo`/Zählern) die Gegenprobe
 selbst fahren, nicht nur die gemeldeten Funde prüfen; drei Review-Runden und der Security-Lauf hatten den Fehler vorher nicht gesehen.
 
+**Nachtrag: Nachprüfung ist fail-closed (aus Factory-Task #134, Review-Runde 4):** Als Factory-ADR-071 die Nachprüfung zur
+Pflicht des Koordinators machte, lautete der erste Wortlaut „bestätigt sich die Behauptung nicht, wird der Fund
+gestrichen“. Das ist fail-open: Ein Fund, den der Koordinator mangels Werkzeug, Zeit oder Repro nicht nachstellen kann,
+verschwindet sonst still. Gestrichen wird nur ein **widerlegter** Fund (das eigene Repro zeigt das Gegenteil); ein
+**nicht nachprüfbarer** bleibt in seiner Stufe mit dem Vermerk „nicht nachgeprüft“. Die Regel oben („gehört nicht in
+den Report“) gilt nur für den widerlegten Fall.
+
 ### AK mit Pflichtinhalt in der PR-Beschreibung wird vom Standard-Draft-Body nicht erfüllt (aus nothra/tch-gastro-services#233)
 
 Ein Akzeptanzkriterium der Form „WHEN der PR zum Merge freigegeben wird THEN ist der manuelle
@@ -2010,3 +2017,105 @@ Historie ab; die Aufzählung ist nicht abschließend“) und nur die Stellen mit
 behaltenen Teil des Features prüfen, welche Konsequenz die Entfernung für ihn hat (hier: Prozess-Metriken nur noch lokal).
 
 → `/architecture`, `/requirements`, `/review` – bei ADR/Spec, das ein Feature entfernt, ablöst oder abschaltet
+
+## Gate, das einen CI-Lauf als Freigabe liest: Name und App genügen nicht, die Herkunft des Commits zählt (aus Factory-Task #110, `/security-review`)
+
+Die Release-Bedingung „`factory-self-test` grün auf dem Tag-Commit“ filterte die Check-Runs nach Name und App
+(`github-actions`), um fremde Apps auszuschließen. Implementierung und zwei Review-Runden hielten das für ausreichend. Erst
+`/security-review` sah das Problem: Derselbe Workflow läuft auch bei `pull_request`. Dort stammt die Workflow-Definition aus
+dem PR, auch aus einem Fork, und der grüne Lauf hängt am PR-Head-SHA. Ein Tag auf diesen SHA hätte ohne die volle Suite
+von `main` freigegeben.
+
+**Regel:** Ein Gate, das ein CI-Ergebnis als Freigabe liest, bindet es an die Herkunft. Der geprüfte Commit liegt auf dem
+geschützten Branch (`git merge-base --is-ancestor <sha> origin/main`, Checkout mit `fetch-depth: 0`, fehlender Ref → Exit 2).
+Zustände, die den Lauf abschwächen (hier eine `factory.lock`, die die Suite auf die Teilmenge umschaltet), sind am Commit
+ausgeschlossen. Beides wird vor der ersten Abfrage geprüft und mit einem Fixture-Commit außerhalb von `main` getestet.
+
+→ `/architecture`, `/implement`, `/security-review` – bei Gates/Releases, die Check-Runs oder Workflow-Ergebnisse als Freigabe auswerten
+
+## Semantik eines Config-Schlüssels geändert: jede Stelle, die ihn erklärt, im ersten Wurf mitziehen (aus Factory-Task #112, Circuit Breaker nach Review-Runde 3)
+
+Task #112 machte `max_turns` zur Untergrenze der Turn-Staffelung. Code, Tests, `factory.defaults.yml`, `OPERATING.md` und ADR
+waren früh angeglichen; die Kommentare in `factory.config.yml.example` (Z. 40–50) nannten `max_turns` weiter nur als Basis.
+Die Spec führte diese Stelle (AK12), der Review meldete sie in Runde 1, 2 und 3 unverändert, bis der Circuit Breaker griff.
+Ursache: Die Doku-Stellen wurden aus dem Gedächtnis aufgezählt statt per Suche, und ein Rework behob den Code-Teil des Findings,
+nicht den Doku-Teil.
+
+**Regel:** Ändert sich die Semantik eines Config-Schlüssels, sucht `/implement` vor der ersten Checkbox per
+`git grep -n '<schlüssel>'` über Beispiel-Config, Defaults, Handbuch, Skills/Patch, ADR und Kommentare im Code und hakt jede
+Fundstelle einzeln ab. Ein Review-Finding mit Zeilenangabe wird im Rework an genau dieser Zeile behoben und per `git diff` belegt,
+bevor die nächste Runde startet.
+
+→ `/implement`, `/review` – bei Semantik- oder Default-Änderung eines Config-Schlüssels mit Doku an mehreren Orten
+
+## Isolation eines Prüfers: alle Eingangskanäle auf einmal aufzählen, nicht Runde für Runde (aus Factory-Task #134, Review-Runde 1–4)
+
+Task #134 sollte die Review- und Security-Sub-Agenten unabhängig von früheren Runden machen (kein Anchoring). Jede
+Review-Runde fand einen weiteren Weg, auf dem die alten Ergebnisse doch hineinkamen: Runde 1 den vorhandenen
+`tasks/review-<id>.md`, den der Agent selbst las; Runde 2 denselben Report im Diff `origin/main...HEAD`, weil er
+committet ist; Runde 4 den Abschnitt `## Review-Findings` der Task-Datei, ebenfalls im Diff. Offen blieb danach ein
+vierter Kanal: Unter Stage 3 hängt `run_skill()` die ganze Task-Datei an den Prompt des Koordinators, der sie nicht
+weiterreichen darf. Vier Runden für eine Liste, die man vorab hätte aufschreiben können. Der Circuit Breaker griff.
+
+**Regel:** Wer eine Isolations- oder Unabhängigkeitszusage spezifiziert, zählt in der Spec oder im ADR **alle**
+Eingangskanäle des isolierten Agenten auf und entscheidet je Kanal: Dateien, die er liest; der Diff oder das
+Arbeitsverzeichnis (auch committete Reports und Notizen darin); Prompt-Beilagen des Orchestrators (`run_skill()`);
+Gesprächsverlauf und Rückgaben anderer Agenten. Je Kanal ein Guard. Dieselbe Denkfigur wie die Rückkanal-Liste für
+Feindcode im Container, nur in Eingangsrichtung.
+
+→ `/requirements`, `/architecture`, `/implement` – bei Isolation, Unabhängigkeit oder „sieht X nicht“-Zusagen für Agenten oder Prüfschritte
+
+## Platzhalter in Skill-Texten beschreiben, nicht wörtlich nennen (aus Factory-Task #134, Review-Runde 4)
+
+Die delegierten Skills erklärten dem Sub-Agenten „`$ARGUMENTS` ist die Task-ID“. Interaktiv stimmt das. Unter Stage 3
+ersetzt `run_skill()` aber vorab jedes `$ARGUMENTS` per `sed` durch die Task-ID, und aus der Erklärung wird „`134` ist
+die Task-ID“ – ein sinnloser Satz, im Prompt kein Hinweis mehr auf einen Platzhalter.
+
+**Regel:** Ein Skill-Text, der über einen Platzhalter spricht, den der Orchestrator ersetzt, nennt ihn nicht wörtlich
+(„Den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch diese Task-ID“). Vor dem Schreiben in
+`scripts/run-pipeline.sh` → `run_skill()` nachsehen, was vor dem Agentenlauf ersetzt wird, und den Satz in beiden
+Fassungen lesen: roh und nach der Ersetzung.
+
+→ `/implement`, `/review` – bei Skill-Texten, die `$ARGUMENTS` oder andere Platzhalter erklären oder zitieren
+
+## Isolierter Reviewer sieht „bewusst nicht umgesetzt“ nicht – Entscheidungen dorthin, wo er liest (aus Factory-Task #134, Review-Runde 2–4)
+
+Seit Factory-ADR-071 lesen die Review-Sub-Agenten weder alte Reports noch den Abschnitt `## Review-Findings` der
+Task-Datei. Genau dort standen die Begründungen „bewusst nicht umgesetzt“ (Gliederung der Testdatei, Assertion-Stile,
+Wortgleichheit der Kopien). Folge: Dieselben Nitpicks kamen in jeder Runde wieder; der Gleichlauf der Kopien stieg in
+Runde 3 zu „Wichtig“ auf. Umgesetzt wurden sie am Ende doch, in Rework 3 und im `/refactor`.
+
+**Regel:** Ein Finding wird entweder behoben oder seine Ablehnung steht an einer Stelle, die der isolierte Reviewer
+liest: Kommentar an der Codestelle, ADR-Abschnitt (z. B. Konsequenzen), Issue-Verweis im Diff. Eine Notiz nur in der
+Task-Datei wirkt beim nächsten Review nicht. Reine Stil-Nitpicks an neu geschriebenem Code lieber gleich im Rework
+oder im `/refactor` erledigen, als sie über Runden mitzuschleppen.
+
+→ `/implement`, `/review` – im Rework nach einem isolierten Review, wenn ein Finding bewusst nicht umgesetzt wird
+
+## Neue Datei mit gemeinsamem Namenspräfix: Glob-Verweise mitprüfen (aus Factory-Task #138, Review-Runde 4)
+
+Mit `factory-test.md` kam eine Agent-Definition hinzu, die das Präfix `factory-` der isolierten Rollen trägt, aber eine
+andere Klasse hat. `FACTORY.md` nannte die isolierten Definitionen schon einzeln, `OPERATING.md` (Interrupt
+`SUBAGENT_UNAVAILABLE`) verwies aber noch auf `.claude/agents/factory-*.md` und traf damit auch den Test-Agenten,
+der mit diesem Interrupt nichts zu tun hat. Aufgefallen ist es erst in der letzten Review-Runde.
+
+**Regel:** Wer eine Datei anlegt, deren Name von einem bestehenden Glob erfasst wird, sucht vorher per
+`git grep -n '<präfix>-\*'` alle Stellen, die den Glob als Gruppenbezeichnung nutzen, und prüft je Treffer, ob die
+neue Datei dazugehört. Nein → Glob auf die echten Mitglieder einengen. Ausgenommen sind Auslieferungs-Globs
+(die Zuordnung der Dateien zur Factory), die bewusst alles mit dem Präfix meinen.
+
+→ `/implement`, `/review` – beim Anlegen einer Datei, die ein bestehendes Namensmuster erweitert (Agent-Definitionen, Skills, Checks)
+
+## zsh verstümmelt `$VAR:text` – Refspec und Lease immer mit `${VAR}` (aus Factory-Task #141, Force-Push nach Rebase)
+
+`git push --force-with-lease=$B:fc8da25… origin $B` wurde als Non-Fast-Forward abgelehnt, obwohl der Lease stimmte. Die
+Login-Shell auf macOS ist zsh, und dort leitet `:` nach einem Variablennamen einen Modifikator ein (`:r`, `:a`, `:e`,
+`:f` …): aus `$B:fc8da25…` wurde `<branch>8da25…`, also ein Lease auf einen Branch, den es nicht gibt. In bash
+geschieht das nicht, deshalb fällt es in Skripten nie auf. Der Fehler kam erst nach dem vollen pre-push-Lauf.
+
+**Regel:** In direkt eingegebenen Befehlen vor einem `:` immer `${VAR}` schreiben (`"--force-with-lease=${B}:${SHA}"`,
+`"${SHA}:refs/heads/${B}"`). Vor einem Force-Push den Aufruf mit `git push --dry-run --no-verify …` prüfen: Er
+überträgt nichts und zeigt in Sekunden `(forced update)` oder die Ablehnung. Der echte Push läuft danach **ohne**
+`--no-verify`, also mit Hook. Wirkt eine Option scheinbar nicht, zeigt `GIT_TRACE=1` die Argumente, die Git bekommt.
+
+→ `/pr-shepherd`, jeder Skill – bei Force-Push, Refspecs oder `$VAR:…` in direkt eingegebenen Befehlen

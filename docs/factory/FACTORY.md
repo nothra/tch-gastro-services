@@ -1,4 +1,4 @@
-# Development Factory · v0.11.0
+# Development Factory · v0.12.0
 
 > **Besitzer: Factory** (`bash scripts/checks/ownership-check.sh --list factory`). Generischer Teil der Agenten-Regeln; die
 > projekteigenen Regeln stehen in `CLAUDE.md`, die diese Datei per `@import` einbindet.
@@ -122,18 +122,23 @@ personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERA
 
 ## Agent-Rollen
 
-Beim Spawnen von Sub-Agenten die passende Persona aus `docs/factory/agents/` verwenden.
-Jeder Agent bekommt nur die Tools, die er braucht:
+Jede Rolle hat eine Persona in `docs/factory/agents/` und eine Ausführungsklasse ([Factory-ADR-071](adr/071-skills-in-isolierten-sub-agenten.md),
+[Factory-ADR-072](adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md)):
+**isoliert** = eigene Agent-Definition `.claude/agents/factory-review-*.md` bzw. `factory-security.md` ohne `Edit`/`Write` (`Bash` begrenzt allein die Anweisung)
+und ohne Sitzungsverlauf, ohne Sub-Agent kein Report; **unabhängig** = eigene Agent-Definition mit Schreibwerkzeugen, ohne
+Sitzungsverlauf, ohne Sub-Agent arbeitet die Session mit Vermerk; **delegiert** = Sub-Agent mit der Persona, ohne Sub-Agent
+arbeitet die Session selbst; **in der Session** = der Agent der Session nimmt die Rolle ein (Dialog mit dem Menschen bzw.
+ungebrochene Sicht auf die TDD-Arbeit).
 
-| Rolle            | Persona-Datei                          | Darf Dateien schreiben |
-|------------------|----------------------------------------|------------------------|
-| Requirements     | agents/requirements-agent.md           | Nur Spec-Dateien       |
-| Architektur      | agents/architect-agent.md              | Nur ADRs               |
-| Implementierung  | agents/coding-agent.md                 | Ja                     |
-| Review           | agents/review-agent.md                 | Nur Review-Output      |
-| Security         | agents/security-agent.md              | Nur Security-Report    |
-| Testing          | agents/testing-agent.md               | Nur Test-Dateien       |
-| Refactoring      | agents/refactor-agent.md               | Ja (kein neues Verhalten) |
+| Rolle            | Persona-Datei                          | Darf Dateien schreiben       | Klasse         |
+|------------------|----------------------------------------|------------------------------|----------------|
+| Requirements     | agents/requirements-agent.md           | Nur Spec-Dateien             | in der Session |
+| Architektur      | agents/architect-agent.md              | Nur ADRs                     | in der Session |
+| Implementierung  | agents/coding-agent.md                 | Ja                           | in der Session |
+| Review           | agents/review-agent.md                 | Nein (Skill schreibt Report) | isoliert       |
+| Security         | agents/security-agent.md               | Nein (Skill schreibt Report) | isoliert       |
+| Testing          | agents/testing-agent.md                | Nur Test-Dateien             | unabhängig     |
+| Refactoring      | agents/refactor-agent.md               | Ja (kein neues Verhalten)    | delegiert      |
 
 ---
 

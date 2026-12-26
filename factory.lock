@@ -1,16 +1,36 @@
 {
   "schema": 1,
   "repo": "nothra/dev-factory",
-  "version": "v0.11.0",
-  "commit": "21006e99714827e8bd9343f59ca5f785f678f96f",
+  "version": "v0.12.0",
+  "commit": "fd158e2e1e2e702b020560de039176bcd21ba3e0",
   "files": [
     {
+      "path": ".claude/agents/factory-review-architektur.md",
+      "sha256": "d76bbf0fde43310d72229d5df7ee6e43af871caff6132ecad113e027f7a7f33f"
+    },
+    {
+      "path": ".claude/agents/factory-review-logik.md",
+      "sha256": "f6b4bbebe53b5257379cdcdc6e99a327b19551aaedc48a5d1965d2ea4bf1dd93"
+    },
+    {
+      "path": ".claude/agents/factory-review-qualitaet.md",
+      "sha256": "419333998ee8d5f11d5665cbfb88d467127dfa22c6c826b0daa3b8a794ea0a71"
+    },
+    {
+      "path": ".claude/agents/factory-security.md",
+      "sha256": "ddb530f91b5638c6c87b09befc124300ef5d8407276ea2dcfe0e31c81de061b5"
+    },
+    {
+      "path": ".claude/agents/factory-test.md",
+      "sha256": "0942195ecd1d4cc82156ff715c59a9ec6ded61fdd286afb4941912ba9d6ae7a9"
+    },
+    {
       "path": ".claude/commands/architecture.md",
-      "sha256": "8a0cb3061af08430838540dfb4610a1a04686005aa29be346ade88c17bf23614"
+      "sha256": "d01a0864564dd6f99ff8bcbe990d2cfd720014c7bb095709f60cc08a3bcb30d7"
     },
     {
       "path": ".claude/commands/bug-fix.md",
-      "sha256": "65fe09857c163b139fcde821b65bc51dfd3132e723adc569f3eb73d1688ee792"
+      "sha256": "4299f28b10da1981db9cf48af3df7c96b0e0ab7bf0975422bf6a64a3f291ed69"
     },
     {
       "path": ".claude/commands/codify.md",
@@ -26,7 +46,7 @@
     },
     {
       "path": ".claude/commands/implement.md",
-      "sha256": "9e9f2958aeb5f1eac3b7bc741160c2596c29afdabfb48513381cdd465d3dacc4"
+      "sha256": "e464918520c3709e5eceb068608ee549262933c3b19429e64d2940c7310cf04f"
     },
     {
       "path": ".claude/commands/pipeline.md",
@@ -42,7 +62,7 @@
     },
     {
       "path": ".claude/commands/refactor.md",
-      "sha256": "0e07ecd41b9fa8f9821158b784c2d51f4c38e17fc6c101c8f1137f401437afd7"
+      "sha256": "b21bb4627effd114b9075c579475f5a88425878756dfef8201b7b40471ca0c28"
     },
     {
       "path": ".claude/commands/release-notes.md",
@@ -50,23 +70,23 @@
     },
     {
       "path": ".claude/commands/requirements.md",
-      "sha256": "4c765d539b83945d4316ab7b1a9faab6046f5656aad03c4aa51a50b1d16939d9"
+      "sha256": "c9fc1af694d95de0a71549fe9e068e66f651a58075078df9ed35730a8fb5c7b5"
     },
     {
       "path": ".claude/commands/review.md",
-      "sha256": "82bcc1573eb5045124ebbbbb77f1cf68410a19a1c64ddee38596d45fe60a8b79"
+      "sha256": "e76133255f24c83cc67608683ea7efdbb82a69189abbef65fb773a2a9b4da432"
     },
     {
       "path": ".claude/commands/security-review.md",
-      "sha256": "b520e691ba82dd6eb5fd18031a328b9e61bb6cd0294c55bc8ec82c9288d5a118"
+      "sha256": "efb127b5d0bda42d85e5130cbf9dae4b52f869ae1048933cfd482d109bc5a0ce"
     },
     {
       "path": ".claude/commands/setup-project.md",
-      "sha256": "b93845539bf4bbb339650e9a9c7c2191059099d5ae8bc423331b223e95aa42e3"
+      "sha256": "86de6431a942e19fbb4d065873328be14a3e6f1c1ae91cad4b3d9a1f38e69bcf"
     },
     {
       "path": ".claude/commands/test.md",
-      "sha256": "0bcfcaad936d4a0e44ad4c3374ce435a87c02a31ef094634ce775b5009b62fc5"
+      "sha256": "8bb6021d2a5a2a603118fb03cfc97611781f19885aa296d393f9bd66316ce46a"
     },
     {
       "path": ".claude/settings.factory.json",
@@ -74,7 +94,7 @@
     },
     {
       "path": ".github/workflows/factory-ci.yml",
-      "sha256": "db0661d601be51f12e180b365031df84bf31c9efde6815919a2da150c94a2df3"
+      "sha256": "b3eb1c50d6d9d8ad71bad6c39bddeb0a73b8674eaeb13dfeb63ee64c0ab8c8e6"
     },
     {
       "path": ".github/workflows/factory-task-checkboxes.yml",
@@ -90,7 +110,7 @@
     },
     {
       "path": "docs/factory/FACTORY.md",
-      "sha256": "65606c9c840925da8f883139bc59a7940a580d5daa95633631cd0ad979cc0489"
+      "sha256": "ee77941f5e9f0feb2ed3ef2e763ec222c189dedbd02ad30c126b6230714ddabe"
     },
     {
       "path": "docs/factory/NEW-PROJECT.md",
@@ -98,7 +118,7 @@
     },
     {
       "path": "docs/factory/OPERATING.md",
-      "sha256": "121e27d1d1e67eeb1101cb0d7f4370dca2332076ca72caa57f491dd38a90d4ec"
+      "sha256": "66e988d580145291c5b777aedaa52f13efc89af019cbbf068f8e92e00ac6f3b1"
     },
     {
       "path": "docs/factory/adr/001-dynamic-workflows-complementary-orchestration.md",
@@ -154,7 +174,7 @@
     },
     {
       "path": "docs/factory/adr/018-central-issue-seam.md",
-      "sha256": "ded222547d78be9cef3ea2f5c1d29c9490ea88adf7de1eb422beb7a0db855c19"
+      "sha256": "8f960ca0ec5efe1784c6c8d47fcf703195d3be9eccf9c430f52d6213a202cc6b"
     },
     {
       "path": "docs/factory/adr/019-stage3-commit-seam-report-guard.md",
@@ -162,7 +182,7 @@
     },
     {
       "path": "docs/factory/adr/029-branch-protection-main-ruleset.md",
-      "sha256": "2169b4cf280c0c2e5ec5117fc78eb8b34c2ea09bc2f820299e5e0230ac385d50"
+      "sha256": "ffee0820ffae9b30236f8897d54e0973a1fb7434d392e23a212474cdf52811f4"
     },
     {
       "path": "docs/factory/adr/030-pr-shepherd-direct-merge-fallback.md",
@@ -175,10 +195,6 @@
     {
       "path": "docs/factory/adr/038-groessenabhaengige-modell-tier-wahl.md",
       "sha256": "ffd1a4724f74862efef5addb0c17651eef8e41fb74147672814bec86c5dc2803"
-    },
-    {
-      "path": "docs/factory/adr/040-idempotenter-issue-seam-fuer-pipeline-retries.md",
-      "sha256": "7401080caa23fb1be69d448bbf25a6967213380d04bec356dc416f3fc8cf0fb9"
     },
     {
       "path": "docs/factory/adr/040-pipeline-endzustands-verifikation.md",
@@ -194,7 +210,7 @@
     },
     {
       "path": "docs/factory/adr/043-schwelle-fuer-autonome-issue-anlage.md",
-      "sha256": "83a73b180682d4d71f099815db7359aa3503c4309a1f4b0465a8e247a8a1697c"
+      "sha256": "55a9011f6746aa5336c1a271dbb8493097201d1522bd27dd1e8eff6f8d73cb84"
     },
     {
       "path": "docs/factory/adr/045-prozess-messung-je-pipeline-lauf.md",
@@ -214,7 +230,7 @@
     },
     {
       "path": "docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md",
-      "sha256": "19f81b02eb286645eda18ab82fc7f8b60422c2d4607124a1455a2d4dcaab2447"
+      "sha256": "5c6feb5f372ff3e3c7a8cbc3621883250c53137be006afbe658e0eb832d49939"
     },
     {
       "path": "docs/factory/adr/064-konsumenten-vertrag-lock-als-ownership-quelle.md",
@@ -222,7 +238,7 @@
     },
     {
       "path": "docs/factory/adr/065-turn-budget-nach-ak-zahl.md",
-      "sha256": "b1feabb6d765582b093e1f2623342d170de44970de8871b152de78e18275e75a"
+      "sha256": "aa1c80c4961d03327363d5dc00dd9494039c19c254e72bb287aae78fa0adef49"
     },
     {
       "path": "docs/factory/adr/066-self-test-gruppen-parallel.md",
@@ -234,11 +250,27 @@
     },
     {
       "path": "docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md",
-      "sha256": "f129e964c187e0af1154822e669a0c23f638aa2fa7ce8777748335e795e424bc"
+      "sha256": "169090cf75351ff298ea2a129b952bfe9f22d1f740e8321fedb5b2803bb97f6f"
+    },
+    {
+      "path": "docs/factory/adr/069-idempotenter-issue-seam-fuer-pipeline-retries.md",
+      "sha256": "daa90cab1923999c0a6101f7d99185cb6825ede8f1592ed6537599c9d48167ed"
+    },
+    {
+      "path": "docs/factory/adr/070-pre-push-ziel-refs-statt-aktuellem-branch.md",
+      "sha256": "4f28036b421f33042eecbe74be933052cb6d4f5b60e7e378907b1b218d861a75"
+    },
+    {
+      "path": "docs/factory/adr/071-skills-in-isolierten-sub-agenten.md",
+      "sha256": "ce6d0e3addf53c33f6faf1363bc4ddcaf7f2e99110c4a95b3cc48fc135c20c52"
+    },
+    {
+      "path": "docs/factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md",
+      "sha256": "551fd5bc04d3b5076df05f62ef79811e139ff02be11db640ea886e22274efc44"
     },
     {
       "path": "docs/factory/adr/README.md",
-      "sha256": "3e31d92dab1eea521c56a7c29eb33c7c4167ae8c6fc0160366068880b1122ca5"
+      "sha256": "237c070ab9618b86ea3ed1f653169f9ae7c58ffc526d21a7446e0ec0d09b88f9"
     },
     {
       "path": "docs/factory/agents/architect-agent.md",
@@ -246,7 +278,7 @@
     },
     {
       "path": "docs/factory/agents/coding-agent.md",
-      "sha256": "5dee45f5b12759ad7b1f51ab902e20688b5b2748340a9020caed6edfeae1d4dc"
+      "sha256": "68ccfec7cab0646545042ec6ac1f78cbcd08963148f68e1bdb8cbecf0c7fcb4c"
     },
     {
       "path": "docs/factory/agents/refactor-agent.md",
@@ -258,19 +290,19 @@
     },
     {
       "path": "docs/factory/agents/review-agent.md",
-      "sha256": "4fc4a8ca83d945798d462a572496b84d52b57b4f6fc1183878335a04a5fb224c"
+      "sha256": "afaffffd41c0ca0a9093616c2cd8bb0d6d5d9f843439971e04002d1dd56d6f5e"
     },
     {
       "path": "docs/factory/agents/security-agent.md",
-      "sha256": "8fbfc3ac3f5570a558aeb3c5fbda58ec7b37129020ae314236c4ee5b5ef5f655"
+      "sha256": "b074ad3d4a1f9fa2f731e73aa6190de8147b81358a42662abcf061e850958636"
     },
     {
       "path": "docs/factory/agents/testing-agent.md",
-      "sha256": "6845de45c94eed0266a6ab5309e8df8d189bf845eee65804730f663f0fdc7396"
+      "sha256": "f20cbe0b742466db173fe0cb6b9d658e234e338967b80a19e6e142ffd0ebc8ae"
     },
     {
       "path": "docs/factory/gitignore.factory",
-      "sha256": "26f2d6c421a9700ad3aa6a65072a97de98b486e84224fda9756f359efa0b6cbd"
+      "sha256": "6e9270639d7224f8c57ff802cb4320946cdabe44511acd97a0d5ead9016b6e82"
     },
     {
       "path": "docs/factory/guidelines/architecture-principles.md",
@@ -278,7 +310,7 @@
     },
     {
       "path": "docs/factory/guidelines/bash-gotchas.md",
-      "sha256": "5d538526a5d085dcd775c9577e7ee430afb4142d853e310af20b71913727dcac"
+      "sha256": "c9d2ba40f33f5a293a50921424879b9a959fad97223450f4809daf4e14b1c1fc"
     },
     {
       "path": "docs/factory/guidelines/clean-code.md",
@@ -286,7 +318,7 @@
     },
     {
       "path": "docs/factory/guidelines/git-workflow.md",
-      "sha256": "4e4e52ce5248fa6a8c4fa0eb8644b042f6fac1aa947fd1a2c9ec4771fc6647de"
+      "sha256": "ab058e418ed730d0fa4fa67f2fcb3055a6ecfbb9c7b23c4d7ab3df71c19040b1"
     },
     {
       "path": "docs/factory/guidelines/tdd-principles.md",
@@ -302,39 +334,43 @@
     },
     {
       "path": "docs/factory/kleinfunde.md",
-      "sha256": "64c156b80bde48fd90afa825101f7062210d87bbb1b64b42c20240596958ed1f"
+      "sha256": "3900dd41f37d0fb20701e856e6fab55621f59b85495592030998818d47a31f95"
     },
     {
       "path": "docs/factory/lessons/INDEX.md",
-      "sha256": "df71af40535e6ad7a10590043afc22fc2ba6ca554af95d88f013137be6641cd9"
+      "sha256": "dce50fe0d8280fcddcb8cf7eec2bea64465c996c46bc947bbac948cb835a4e83"
     },
     {
       "path": "docs/factory/lessons/build-tooling.md",
-      "sha256": "2c03164dc770288667de214754549316fb1aa33e9f2f40a772e4c3453773e862"
+      "sha256": "98236d993d960f3b81112e83f0a09bbbb32dc994423c1de52e73e38fd1eca3ae"
     },
     {
       "path": "docs/factory/lessons/code-style.md",
-      "sha256": "61bf1e2be0614acd482c84491e6b790761ddafd6e67285740e19763477aa679f"
+      "sha256": "77c435dba4f96ae1feb50189220b3709ac033bbd6d839fbf80b25f057a840709"
     },
     {
       "path": "docs/factory/lessons/factory-workflow.md",
-      "sha256": "0e1aed60f650dbd94d45f599936f37cc2a3f6d92f20963e989689de5d14762f1"
+      "sha256": "253ede38fa4fb6ef339b6d806ec6b5c4385e0a94867df63e5178d2d44036e70e"
     },
     {
       "path": "docs/factory/lessons/testing.md",
-      "sha256": "0c164d5e5574d42b3e7c3e1886e33128bcb8286390abbcd80b635d2b84f50afe"
+      "sha256": "d2a94558a19b783ab1e7b2064d788f32d1c36beec3b27a248181e57ed12da979"
     },
     {
       "path": "factory.config.yml.example",
-      "sha256": "d9af41f0830cd85f12398d56cb32247193415c2de837447ad0a1697396cb450c"
+      "sha256": "57d6220240b00d5c8ea7d3add7639111743202943e151d09ef3b4d76d7aa5414"
     },
     {
       "path": "factory.defaults.yml",
-      "sha256": "2761376168017a414cf3f30958223f37a0f9b05642e1fc52ad20340ff196ce7e"
+      "sha256": "c888bf730507a4509ccd7caebe3fe60a75c78a3ac02b152e43161d3759972922"
     },
     {
       "path": "scripts/checks/adr-links-check.sh",
       "sha256": "8e576aa754c96801feead628d8c2260b21ae7b043cb7ac3fe2503fd2a74f6226"
+    },
+    {
+      "path": "scripts/checks/adr-number-collision-check.sh",
+      "sha256": "0a9af69d0893a6cab961d4be74635a864fdf679eee9372fddca53e19bdea3dff"
     },
     {
       "path": "scripts/checks/branch-name-check.sh",
@@ -363,6 +399,10 @@
     {
       "path": "scripts/checks/factory-integrity-check.sh",
       "sha256": "0416ca171fdc255e3051aaa5d1d164d3825b10e905ac208524137ba132878844"
+    },
+    {
+      "path": "scripts/checks/factory-self-test.sh",
+      "sha256": "9fdf0ec31c96533d0f539e2fc8a41bd3d3e85b8f296acc8d5dddc67f1dfb0f68"
     },
     {
       "path": "scripts/checks/final-state-check.sh",
@@ -402,15 +442,31 @@
     },
     {
       "path": "scripts/checks/pre-push.sh",
-      "sha256": "6fe5976ca5f18080cbc14016ec92b87e4d6fab8dbb06d8f0a1c03420f54f4e16"
+      "sha256": "55ec94cbf727d89718d64221b68b5804c480e1a2b7911fbee5bb6824858604ae"
     },
     {
       "path": "scripts/checks/task-checkboxes-check.sh",
       "sha256": "ae90243cbb6685917d7797578c9f220b9f3cf649224fcb40f1157daae71af6aa"
     },
     {
+      "path": "scripts/checks/tests/consumer-subset-tests.sh",
+      "sha256": "bb5e3db5e57ac07cac1bf7bb541fa61c4eddc958158b17b4da414000eaa71fa4"
+    },
+    {
+      "path": "scripts/checks/tests/factory-lock-101-tests.sh",
+      "sha256": "0a5ca813034c5988aaf2a345bef0bbd1efa41bebec8819ff799061508258c940"
+    },
+    {
       "path": "scripts/checks/tests/factory-lock-104-tests.sh",
       "sha256": "e6d4a6884e7ae88149baebedf122ee2da058fb2d558cf9aeb60263693a57e51f"
+    },
+    {
+      "path": "scripts/checks/tests/factory-lock-110-tests.sh",
+      "sha256": "71d99ab72974ae5cdd6805628e1bcf9b893ed6432c252c4d972c443bcebdb535"
+    },
+    {
+      "path": "scripts/checks/tests/factory-lock-134-tests.sh",
+      "sha256": "3a4903222455a2b0279c8da713092e424aa175d4da9abe267e15ba65fe4f4304"
     },
     {
       "path": "scripts/checks/tests/factory-lock-23-tests.sh",
@@ -466,7 +522,11 @@
     },
     {
       "path": "scripts/checks/tests/lib/assert-helpers.sh",
-      "sha256": "803a9c31bfec73ba20dc98c946a7cc209af65e8f85d3081c9884fc9445fbcdaf"
+      "sha256": "efcd8ce75068546dca37862abba2d1b9b1b747f6551442f95d7e3104af25e947"
+    },
+    {
+      "path": "scripts/checks/tests/lib/consumer-smoke.sh",
+      "sha256": "3f919200392e82919f777d3ff9ae6a3826fea42ca57afa22048df47fb0268366"
     },
     {
       "path": "scripts/checks/tests/lib/factory-lock-fixtures.sh",
@@ -478,7 +538,7 @@
     },
     {
       "path": "scripts/checks/tests/run-tests.sh",
-      "sha256": "1fa3a36e9c091f50eb1febe66fd37f78194548496d13921af802b5046db86220"
+      "sha256": "b695a39b06ee9c1e811e2b03823a5f9640a0cdad2afce0f78b1e37eb766e1c1c"
     },
     {
       "path": "scripts/factory-commit.sh",
@@ -486,7 +546,7 @@
     },
     {
       "path": "scripts/factory-release-check.sh",
-      "sha256": "1d6fae31750440ebadd10094b310475791f3ebd674f4f3d613a7ed9f54b95704"
+      "sha256": "7ed92b2826fc33d81f6aa5d0f262aea004919037e05e1acfb1403d22ddfd8aa2"
     },
     {
       "path": "scripts/factory-release-manifest.sh",
@@ -502,7 +562,7 @@
     },
     {
       "path": "scripts/install-hooks.sh",
-      "sha256": "bfc249d34f8c61e5356e554fb5ae733a67baa3a9a661cedf3e7244e42cbcbf5f"
+      "sha256": "67c9c1857439a919b43dff06fb5bccff4185594b0b7afbc0cc6067f7f0042a15"
     },
     {
       "path": "scripts/install-yq.sh",
@@ -514,7 +574,7 @@
     },
     {
       "path": "scripts/lib/create-issue.sh",
-      "sha256": "594182b852ebc67889b9977f9e37eda4f944669a3809edbabf8ea0537b16c178"
+      "sha256": "bf2d6ae0323da3c2f8cba5b5b759f4c61efd4a0abe77d3ba35ce435db4714124"
     },
     {
       "path": "scripts/lib/factory-lock.sh",
@@ -534,7 +594,7 @@
     },
     {
       "path": "scripts/lib/tier-select.sh",
-      "sha256": "e8b46e1900ebe58bad368ec2a00b5edd75a3fe21f540133972d3b512e160e4f6"
+      "sha256": "b7372d26446676543206aeb9d59da506094634d74f3ab03399abf436072d545b"
     },
     {
       "path": "scripts/lib/verify-final-state.sh",
@@ -554,7 +614,7 @@
     },
     {
       "path": "scripts/run-pipeline.sh",
-      "sha256": "73352c9d02e2d0607bf8f9692410e57376ff0e5c2fece1fd2524b241a31fcdf9"
+      "sha256": "c0f05d0aa6ce820471443df73e011d1a64ab323b9abf68f9fd7120cdb6141105"
     },
     {
       "path": "scripts/start-work.sh",

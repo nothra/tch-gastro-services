@@ -43,6 +43,9 @@ TEST_GROUP_FILES_52=("$CHECKS_DIR"/tests/factory-lock-*-tests.sh)
 for group_52 in "${TEST_GROUP_FILES_52[@]}"; do
   test_group_start "$(basename "$group_52" -tests.sh)" "$group_52"
 done
+# Die Konsumenten-Teilmenge (Factory-ADR-068 E-B2) ist eine eigene Datei, die beim Konsumenten allein läuft; hier läuft sie
+# als Gruppe mit. Der Drift-Guard in factory-lock-110-tests.sh prüft diese Zeile wörtlich.
+test_group_start consumer-subset "$CHECKS_DIR/tests/consumer-subset-tests.sh"
 
 # ─── branch-name-check.sh: direkter Aufruf mit Befehls-String ────────────────
 echo "branch-name-check.sh (Befehls-String als \$1):"
@@ -663,9 +666,9 @@ assert_true "$(! grep -q 'reserviert' "$ERR"; echo $?)" "Seam #109 AK109.3: kein
 
 rm -rf "$TMP_SEAM"
 
-# ─── Idempotenz-Wrapper create_issue_idempotent (nothra/tch-gastro-services#207, ADR-040) ──────────────
+# ─── Idempotenz-Wrapper create_issue_idempotent (nothra/tch-gastro-services#207, ADR-069) ──────────────
 echo ""
-echo "Idempotenter Issue-Seam (#207, ADR-040):"
+echo "Idempotenter Issue-Seam (#207, ADR-069):"
 
 TMP_IDEM="$(mktemp -d)"; mkdir -p "$TMP_IDEM/bin"
 # gh-Stub: 'issue list' liefert die in FAKE_OPEN vorkonfigurierten OFFENEN Kandidaten
@@ -1119,89 +1122,8 @@ else
   skip_yq "#67 AK1-AK3: Summary-Titel aus task-<id>-<slug>.md"
 fi
 
-# ─── Stufe-2.5: Factory-Config Phase 1b – run-pipeline liest die Config (nothra/tch-gastro-services#25) ─
-echo ""
-echo "Factory-Config Phase 1b (#25, ADR-009):"
-
-DEFAULTS="$FACTORY_ROOT/factory.defaults.yml"
-assert_true "$([[ -f "$DEFAULTS" ]]; echo $?)" "factory.defaults.yml vorhanden"
-grep -q '^schemaVersion:' "$DEFAULTS"; assert_true "$?" "factory.defaults.yml hat schemaVersion"
-
-# Struktur-Checks (yq-frei): run-pipeline.sh liest die Config statt Hardcode-case.
-grep -q 'load_config' "$PIPELINE"; assert_true "$?" "run-pipeline.sh ruft load_config (Phase 1b)"
-grep -q 'cfg_skill_field' "$PIPELINE"; assert_true "$?" "run-pipeline.sh löst Tier/Turns aus der Config auf"
-# Hardcode-case ist WEG (Config ist die einzige Quelle – kein Drift mehr)
-! grep -qE 'implement\|refactor\|test\|bug-fix\) +echo 20' "$PIPELINE"
-assert_true "$?" "alter Hardcode-case ist entfernt (Config = Single Source of Truth)"
-
-# yq-abhängige Checks: nur wo yq vorhanden ist (siehe HAS_YQ oben, ADR-009). Die echte
-# Resolution wird dort getestet, wo yq da ist; run-pipeline.sh selbst bricht ohne yq
-# laut ab (Prerequisite, kein Fallback) – das wird hier bewusst nicht erzwungen.
-if [ "$HAS_YQ" = 1 ]; then
-  yq eval '.' "$DEFAULTS" >/dev/null 2>&1; assert_true "$?" "factory.defaults.yml parst als valides YAML (yq)"
-
-  # Kanonische Werte (= heutiges Verhalten, via Config)
-  [ "$(yq '.skills.implement.tier' "$DEFAULTS")" = "heavy" ] && [ "$(yq '.skills.implement.max_turns' "$DEFAULTS")" = "20" ]
-  assert_true "$?" "Config: implement = heavy/20"
-  [ "$(yq '.skills.codify.tier' "$DEFAULTS")" = "light" ] && [ "$(yq '.skills.codify.max_turns' "$DEFAULTS")" = "8" ]
-  assert_true "$?" "Config: codify = light/8"
-  [ "$(yq '.default.max_turns' "$DEFAULTS")" = "10" ]
-  assert_true "$?" "Config: default max_turns = 10 (unbekannte Skills)"
-
-  # Behavioral end-to-end: run-pipeline --dry-run löst implement aus der Config zu opus/20 auf
-  TMP_CFG="$(mktemp -d)"; mkdir -p "$TMP_CFG/scripts/checks" "$TMP_CFG/scripts/lib" "$TMP_CFG/tasks" "$TMP_CFG/docs/factory"
-  cp "$PIPELINE" "$TMP_CFG/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_CFG/scripts/checks/"; cp "$DEFAULTS" "$TMP_CFG/"
-  cp_pipeline_libs "$TMP_CFG"
-  echo "# ctx" > "$TMP_CFG/docs/factory/PROJECT-CONTEXT.md"; echo "# Task 1: x" > "$TMP_CFG/tasks/task-1-x.md"
-  mk_spec_fixture "$TMP_CFG" 1   # 3 AK → Tier light, unterste Turn-Stufe (Factory-ADR-065)
-  git -C "$TMP_CFG" init -q; git -C "$TMP_CFG" add .
-  git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m init
-  cfg_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  grep_in "$cfg_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 20 turns)'
-  assert_true "$?" "Phase 1b: run-pipeline löst implement (3 AK) aus der Config zu sonnet/20 auf (end-to-end)"
-  # Team-Override greift: factory.config.yml setzt implement auf 5 Turns → 5 statt 20
-  printf 'skills:\n  implement: { max_turns: 5 }\n' > "$TMP_CFG/factory.config.yml"
-  git -C "$TMP_CFG" add .; git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m override
-  ovr_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  grep_in "$ovr_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 5 turns)'
-  assert_true "$?" "Phase 1b: Team-Override (factory.config.yml) übersteuert Defaults (Turns 20→5)"
-
-  rm -rf "$TMP_CFG"
-
-  # nothra/tch-gastro-services#91 Turn-Budget-Dry-Run: review + security-review zeigen max 30 turns im Output (AC Lücke 2).
-  # Bestehender mock review-2.md (APPROVED) sorgt dafür, dass Review-Loop sofort endet und
-  # die Pipeline bis Phase 5 (security-review) läuft – beide "Starte:"-Zeilen erscheinen.
-  TMP_DRY91="$(mktemp -d)"; mkdir -p "$TMP_DRY91/scripts/checks" "$TMP_DRY91/scripts/lib" "$TMP_DRY91/tasks" "$TMP_DRY91/docs/factory"
-  cp "$PIPELINE" "$TMP_DRY91/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_DRY91/scripts/checks/"; cp "$DEFAULTS" "$TMP_DRY91/"
-  cp_pipeline_libs "$TMP_DRY91"
-  echo "# ctx" > "$TMP_DRY91/docs/factory/PROJECT-CONTEXT.md"
-  echo "# Task 2: budget-dry" > "$TMP_DRY91/tasks/task-2-budget-dry.md"
-  mk_spec_fixture "$TMP_DRY91" 2
-  printf '## Empfehlung\nAPPROVED\n' > "$TMP_DRY91/tasks/review-2.md"
-  git -C "$TMP_DRY91" init -q; git -C "$TMP_DRY91" add .
-  git -C "$TMP_DRY91" -c user.email="t@t.com" -c user.name="t" commit -q -m init
-  dry91_out=$(bash "$TMP_DRY91/scripts/run-pipeline.sh" 2 --dry-run 2>&1 || true)
-  grep_in "$dry91_out" -q '/review 2 (model: claude-opus-5-5, max 30 turns)'
-  assert_true "$?" "#91: dry-run zeigt /review mit max 30 turns (Turn-Budget, Lücke 2)"
-  grep_in "$dry91_out" -q '/security-review 2 (model: claude-opus-5-5, max 30 turns)'
-  assert_true "$?" "#91: dry-run zeigt /security-review mit max 30 turns (Turn-Budget, Lücke 2)"
-  # nothra/tch-gastro-services#212 F4: --dry-run läuft bis zum Ende (APPROVED-Review) und markiert die Endzustands-
-  # Verifikation als übersprungen, statt sie auszuführen/abzubrechen.
-  grep_in "$dry91_out" -q 'DRY-RUN.*Endzustands-Verifikation übersprungen'
-  assert_true "$?" "#212 F4: --dry-run markiert Endzustands-Verifikation als übersprungen (kein Abbruch)"
-  # nothra/tch-gastro-services#312: dieselbe Dry-Run-Ausnahme für das jetzt fail-closed Security-Gate. Ohne sie blockierte
-  # jeder --dry-run ab Phase 5 – dort läuft kein Skill, also entsteht nie ein Security-Report.
-  # Direkte Assertion statt bloß transitiver Absicherung über die Erfolgs-Ausgabe darunter.
-  grep_in "$dry91_out" -q 'DRY-RUN.*Security-Gate übersprungen'
-  assert_true "$?" "#312: --dry-run markiert das Security-Gate als übersprungen (kein Abbruch)"
-  grep_in "$dry91_out" -q 'Pipeline erfolgreich abgeschlossen'
-  assert_true "$?" "#212 F4: --dry-run erreicht die Erfolgs-Ausgabe (Verifikation blockiert nicht)"
-  rm -rf "$TMP_DRY91"
-else
-  skip_yq "YAML-Parse, Config-Werte (implement/codify/default) und End-to-End-Resolution"
-fi
-
 # ─── Stufe-2.6: Config-Validierungs-Gate (nothra/tch-gastro-services#36, ADR-010) ──────────────────────
+DEFAULTS="$FACTORY_ROOT/factory.defaults.yml"
 echo ""
 echo "Config-Validierungs-Gate (#36, ADR-010):"
 
@@ -3233,69 +3155,6 @@ else
   skip_yq "#101: Verhaltens-Test rotes Lint-Gate (non-dry-run)"
 fi
 
-# ─── nothra/tch-gastro-services#431 AK-H3/H4/F-6: run-pipeline.sh liest die Gate-Kommandos aus der Config (Verhalten) ───
-# Der Struktur-Grep oben belegt nur die Verdrahtung. Hier beide Richtungen am echten Konsumenten
-# (Lesson nothra/tch-gastro-services#348: „Wert gültig" ≠ „Wert angewendet"): (a) ohne Env gewinnt commands.* aus der Config,
-# (b) fehlt ein Pflicht-Kommando in Config UND Env, bricht der Lauf VOR dem ersten Agenten-Schritt ab.
-echo ""
-echo "#431 AK-H3/H4: run-pipeline.sh – Gate-Kommandos aus factory.config.yml, fail-closed:"
-if [ "$HAS_YQ" = 1 ]; then
-  TMP_H431="$(mktemp -d)"
-  mkdir -p "$TMP_H431/scripts/checks" "$TMP_H431/scripts/lib" "$TMP_H431/tasks" \
-           "$TMP_H431/docs/factory" "$TMP_H431/.claude/commands" "$TMP_H431/bin"
-  cp "$PIPELINE" "$TMP_H431/scripts/"
-  cp "$CHECKS_DIR/config-validation-check.sh" "$CHECKS_DIR/interrupt-check.sh" "$TMP_H431/scripts/checks/"
-  cp_pipeline_libs "$TMP_H431"
-  cp "$DEFAULTS_YML" "$TMP_H431/"
-  echo "# ctx" > "$TMP_H431/docs/factory/PROJECT-CONTEXT.md"
-  echo "# implement mock" > "$TMP_H431/.claude/commands/implement.md"
-  echo "# Task 431: gate" > "$TMP_H431/tasks/task-431-gate.md"
-  mk_spec_fixture "$TMP_H431" 431
-  CLAUDE_CALLED_H431="$TMP_H431/claude-called.marker"
-  printf '#!/bin/sh\ntouch "%s"\nexit 0\n' "$CLAUDE_CALLED_H431" > "$TMP_H431/bin/claude"; chmod +x "$TMP_H431/bin/claude"
-  git -C "$TMP_H431" init -q
-  # run_pipe_h431 <env-Zuweisungen…> – alle drei Gate-Variablen vorab entfernen (die Suite exportiert sie global).
-  run_pipe_h431() {
-    ( cd "$TMP_H431" && PATH="$TMP_H431/bin:$PATH" \
-        env -u PR_SHEPHERD -u FACTORY_STAGE \
-            -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_COVERAGE_COMMAND "$@" \
-        bash "$TMP_H431/scripts/run-pipeline.sh" 431 2>&1 )
-  }
-
-  # (b) weder Config noch Env: Abbruch mit Schlüsselname, ohne dass /implement je startet.
-  out_h431="$(run_pipe_h431)"; rc_h431=$?
-  assert_exit 1 "$rc_h431" "#431 AK-H4/F-6: Pipeline ohne Lint-Kommando bricht mit exit 1 ab"
-  assert_contains_286 "$out_h431" 'commands.lint' "#431 AK-H4/F-6: Pipeline ohne Lint-Kommando nennt den Schlüssel commands.lint"
-  assert_true "$([ ! -f "$CLAUDE_CALLED_H431" ]; echo $?)" "#431 AK-H4/F-6: der Abbruch erfolgt vor dem ersten Agenten-Schritt (claude nie aufgerufen)"
-  # Je Pflicht-Kommando ein eigener Fall: nur das fehlende wird genannt, die gesetzten nicht.
-  out_h431="$(run_pipe_h431 FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true)"; rc_h431=$?
-  assert_exit 1 "$rc_h431" "#431 AK-H4/F-6: Pipeline ohne Coverage-Kommando bricht mit exit 1 ab"
-  assert_contains_286 "$out_h431" 'commands.coverage' "#431 AK-H4/F-6: fehlendes Coverage-Kommando wird mit commands.coverage genannt"
-  assert_absent "$out_h431" 'commands.lint' "#431 AK-H4: das gesetzte Lint-Kommando wird nicht als fehlend gemeldet"
-  assert_true "$([ ! -f "$CLAUDE_CALLED_H431" ]; echo $?)" "#431 AK-H4/F-6: auch bei fehlendem Coverage-Kommando startet kein Agent"
-
-  # (a) Config-Kommandos werden angewendet: rotes Lint aus der Config stoppt den Lauf, Marker beweist die Ausführung.
-  MARKER_H431="$TMP_H431/cfg-lint-ran.marker"
-  cat > "$TMP_H431/factory.config.yml" <<CFG
-commands:
-  lint: "touch '$MARKER_H431'; false"
-  test: "true"
-  coverage: "true"
-CFG
-  out_h431="$(run_pipe_h431)"; rc_h431=$?
-  assert_exit 1 "$rc_h431" "#431 AK-H3: rotes commands.lint aus der Config beendet den Lauf mit exit 1"
-  assert_contains_286 "$out_h431" 'Gate fehlgeschlagen: Lint' "#431 AK-H3: rotes commands.lint aus der Config stoppt die Pipeline am Lint-Gate"
-  assert_true "$([ -f "$MARKER_H431" ]; echo $?)" "#431 AK-H3: das Lint-Gate führt das Kommando aus der Config tatsächlich aus (Marker)"
-  # Env-Override hat Vorrang vor der Config.
-  rm -f "$MARKER_H431"
-  out_h431="$(run_pipe_h431 FACTORY_LINT_COMMAND=false)"
-  assert_contains_286 "$out_h431" 'Gate fehlgeschlagen: Lint' "#431 AK-H3: der Lauf scheitert mit dem Env-Kommando (false)"
-  assert_true "$([ ! -f "$MARKER_H431" ]; echo $?)" "#431 AK-H3: FACTORY_LINT_COMMAND hat Vorrang – das Config-Kommando läuft nicht"
-  rm -rf "$TMP_H431"
-else
-  skip_yq "#431 AK-H3/H4: run-pipeline.sh liest Gate-Kommandos aus der Config"
-fi
-
 # ─── nothra/tch-gastro-services#112: pr-closes-keyword-check.sh (CI-Gate für Closing-Keyword) ──────────
 # Verhalten: PR-Body mit Closing-Keyword+#<nr> → exit 0, sonst fail-closed exit 1.
 # Positiv- UND Negativfälle, damit ein stilles Nicht-Greifen des Musters auffällt
@@ -3464,6 +3323,32 @@ SPF49="$(mktemp -d)"; mk_spec_fixture "$SPF49" 7 4
 assert_true "$([[ "$(msize proxy 7 "$SPF49")" = "4" ]]; echo $?)" "#49: mk_spec_fixture legt genau die verlangte AK-Zahl an (4)"
 rm -rf "$SPF49"
 
+# ─── #112: Stufen-Budget senkt das Grundbudget nie (max(Grundbudget, Stufe), Factory-ADR-065 Nachtrag) ─
+echo ""
+echo "#112 select_max_turns: Grundbudget ist Untergrenze jeder Stufe:"
+for sz_112 in 1 5 6 11 12 18; do
+  assert_true "$([[ "$(tturns "$sz_112" 80 6 40 12 60)" = "80" ]]; echo $?)" \
+    "#112 AK1: Grundbudget 80, $sz_112 AK → 80 (Stufen 6:40/12:60 senken nicht)"
+done
+for case_112 in "1:20" "5:20" "6:40" "11:40" "12:60" "18:60"; do
+  assert_true "$([[ "$(tturns "${case_112%%:*}" 20 6 40 12 60)" = "${case_112#*:}" ]]; echo $?)" \
+    "#112 AK2: Defaults 20/6:40/12:60, ${case_112%%:*} AK → ${case_112#*:} unverändert"
+done
+for case_112 in "3:50" "8:50" "15:70"; do
+  assert_true "$([[ "$(tturns "${case_112%%:*}" 50 6 40 12 70)" = "${case_112#*:}" ]]; echo $?)" \
+    "#112 AK3: Grundbudget 50, Stufen 6:40/12:70, ${case_112%%:*} AK → ${case_112#*:} (Maximum je Stufe)"
+done
+assert_true "$([[ "$(tturns 8 40 6 40 12 60)" = "40" ]]; echo $?)" "#112 AK4: Grundbudget = Stufen-Budget (40) → 40"
+assert_true "$([[ "$(tturns '' 80 6 40 12 60)" = "80" ]]; echo $?)" "#112 AK5: leere Größe, Grundbudget 80 → max(80, 60) = 80"
+assert_true "$([[ "$(tturns abc 80 6 40 12 60)" = "80" ]]; echo $?)" "#112 AK5: nicht-numerische Größe, Grundbudget 80 → 80"
+assert_true "$([[ "$(tturns '' 20 6 40 12 60)" = "60" ]]; echo $?)" "#112 AK5: leere Größe, Grundbudget 20 → weiterhin 60"
+# F1: nicht-numerisches Grundbudget → Stufen-Budget, kein stderr, Exit 0 (kein [ -gt ] mit Text).
+for case_112 in "8:40" "15:60" "x:60"; do
+  res_112="$( ( source "$TIER_LIB"; select_max_turns "${case_112%%:*}" viele 6 40 12 60 ) 2>&1; echo "rc=$?" )"
+  assert_true "$([[ "$res_112" = "${case_112#*:}rc=0" ]]; echo $?)" \
+    "#112 F1: nicht-numerisches Grundbudget, '${case_112%%:*}' AK → ${case_112#*:}, kein stderr, Exit 0"
+done
+
 # measure_size diff: added+deleted gegen origin/main; misst NUR die Branch-eigenen Änderungen.
 DFR="$(mktemp -d)"
 git init -q --bare "$DFR/origin.git"
@@ -3523,11 +3408,11 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m small
   rv_out=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  grep_in "$rv_out" -q '/review 3 (model: claude-sonnet-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/review 3 (model: claude-sonnet-5-6, max 30 turns)'
   assert_true "$?" "#197 AK1/AK3 (E2E): kleiner Diff → /review auf light (Basis origin/main)"
-  grep_in "$rv_out" -q '/security-review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/security-review 3 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#197 AK6 (E2E): /security-review immer heavy (kein tier_by_size)"
-  grep_in "$rv_out" -q '/test 3 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$rv_out" -q '/test 3 (model: claude-sonnet-5-6, max 20 turns)'
   assert_true "$?" "#197 AK7 (E2E): übriger Skill /test bleibt light"
   rv_ovr=$(CLAUDE_MODEL=my-forced-model bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
   grep_in "$rv_ovr" -q '/review 3 (model: my-forced-model'
@@ -3537,7 +3422,7 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m big
   rv_big=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  grep_in "$rv_big" -q '/review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_big" -q '/review 3 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#197 AK2 (E2E): großer Diff (>= 150) → /review auf heavy"
   rm -rf "$RVO" "$RVW"
 
@@ -3547,7 +3432,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n## Weiter\n- [ ] x\n' > "$IMS/docs/specs/spec-4-small.md"
   git -C "$IMS" init -q; git -C "$IMS" add .; git -C "$IMS" -c user.email=t@t -c user.name=t commit -q -m init
   ims_out=$(bash "$IMS/scripts/run-pipeline.sh" 4 --dry-run 2>&1 || true)
-  grep_in "$ims_out" -q '/implement 4 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$ims_out" -q '/implement 4 (model: claude-sonnet-5-6, max 20 turns)'
   assert_true "$?" "#197 AK4 (E2E): kleiner Proxy (3 AK < 6) → /implement auf light"
   rm -rf "$IMS"
 
@@ -3556,9 +3441,40 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n- [ ] D\n- [ ] E\n- [ ] F\n- [ ] G\n- [ ] H\n' > "$IML/docs/specs/spec-5-large.md"
   git -C "$IML" init -q; git -C "$IML" add .; git -C "$IML" -c user.email=t@t -c user.name=t commit -q -m init
   iml_out=$(bash "$IML/scripts/run-pipeline.sh" 5 --dry-run 2>&1 || true)
-  grep_in "$iml_out" -q '/implement 5 (model: claude-opus-5-5, max 40 turns)'
+  grep_in "$iml_out" -q '/implement 5 (model: claude-opus-5-6, max 40 turns)'
   assert_true "$?" "#197 AK5 (E2E): großer Proxy (8 AK >= 6) → /implement auf heavy und mittlere Turn-Stufe (40)"
   rm -rf "$IML"
+
+  # #141 E2E: Die Modell-IDs stehen doppelt – in factory.defaults.yml und als Fallback in run-pipeline.sh. Die Fälle oben
+  # lösen immer über die Defaults auf; hier sind die Werte leer (Schlüssel bleibt, sonst greift Gate-Regel 4a), damit
+  # der Fallback selbst läuft. Soll-Wert ist die echte Defaults-Datei: ein nur halb vollzogener Modellwechsel wird rot.
+  # dry_run_141 <repo> – --dry-run für Task 141 ohne Modell-Variablen des Aufrufers; Ausgabe auf stdout.
+  dry_run_141() {
+    env -u CLAUDE_MODEL -u CLAUDE_MODEL_HEAVY -u CLAUDE_MODEL_LIGHT -u MAX_TURNS -u PR_SHEPHERD -u FACTORY_STAGE \
+      bash "$1/scripts/run-pipeline.sh" 141 --dry-run 2>&1 || true
+  }
+  want_heavy_141="$(yq '.model_tiers.heavy' "$DEFAULTS")"; want_light_141="$(yq '.model_tiers.light' "$DEFAULTS")"
+  R141="$(mktemp -d)"; _mk_pipe_repo "$R141"
+  echo "# Task 141: modelle" > "$R141/tasks/task-141-modelle.md"
+  mk_spec_fixture "$R141" 141   # 3 AK → /implement auf light
+  printf '## Empfehlung\nAPPROVED\n' > "$R141/tasks/review-141.md"   # Review-Loop endet sofort
+  yq -i '.model_tiers.heavy = null | .model_tiers.light = null' "$R141/factory.defaults.yml"
+  git -C "$R141" init -q; git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m init
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): ohne model_tiers.heavy-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback heavy)"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: ${want_light_141}, " \
+    "#141 (E2E): ohne model_tiers.light-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback light)"
+  # Gegenrichtung: ein eigener light-Wert gewinnt, heavy bleibt davon unberührt.
+  cp "$DEFAULTS" "$R141/factory.defaults.yml"
+  printf 'model_tiers:\n  light: my-light-model\n' > "$R141/factory.config.yml"
+  git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m override
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: my-light-model, " \
+    "#141 (E2E): eigener model_tiers.light-Wert übersteuert den Default"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): eigener light-Wert lässt das heavy-Modell unverändert"
+  rm -rf "$R141"
 
   # ─── #49 E2E: Turn-Budget von /implement nach AK-Zahl, gegen die ECHTE factory.defaults.yml ───
   # (Lesson nothra/tch-gastro-services#348: ein Gate-Test beweist nicht, dass der Konsument den Wert nutzt.)
@@ -3594,14 +3510,14 @@ if [ "$HAS_YQ" = 1 ]; then
     > "$R49/docs/specs/spec-49-mixed.md"
   git -C "$R49" init -q; git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m init
   run_dry_49 "$R49"
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 40 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 40 turns)" \
     "#49 AK7: 3 offene + 3 abgehakte AK → 6 AK, dieselbe Zählung wie die Modellwahl (heavy, 40 turns)"
   rm -rf "$R49"
 
   # AK13: MAX_TURNS aus der Umgebung sticht die Staffelung (Bestand).
   R49="$(mktemp -d)"; mk_repo_49 "$R49" 18
   run_dry_49 "$R49" MAX_TURNS=50
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 50 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 50 turns)" \
     "#49 AK13: 18 AK + MAX_TURNS=50 → max 50 turns (Umgebungsvariable vor Staffelung)"
 
   # AK17: die übrigen Skills behalten ihr Budget (review-Loop endet sofort über APPROVED-Report).
@@ -3620,9 +3536,35 @@ if [ "$HAS_YQ" = 1 ]; then
   printf 'skills:\n  implement:\n    max_turns_by_size:\n      high: { max_turns: 70 }\n' > "$R49/factory.config.yml"
   git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m override
   run_dry_49 "$R49"
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 70 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 70 turns)" \
     "#49 AK14: Stufen-Override high.max_turns=70 → /implement mit max 70 turns"
   rm -rf "$R49"
+
+  # ─── #112 E2E: Grundbudget ist Untergrenze jeder Stufe, gegen die ECHTE factory.defaults.yml ───
+  echo ""
+  echo "#112 E2E: max_turns-Override senkt das Budget großer Tasks nicht (Factory-ADR-065 Nachtrag):"
+  for case_112 in "6:AK6" "12:AK7" "18:AK7 (18 AK)"; do
+    ak_112="${case_112%%:*}"
+    R49="$(mktemp -d)"; mk_repo_49 "$R49" "$ak_112"
+    printf 'skills:\n  implement: { max_turns: 80 }\n' > "$R49/factory.config.yml"
+    git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m override
+    run_dry_49 "$R49"
+    grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max 80 turns\)"
+    assert_true "$?" "#112 ${case_112#*:}: Override max_turns=80, $ak_112 AK → max 80 turns"
+    if [ "$ak_112" = "18" ]; then
+      run_dry_49 "$R49" MAX_TURNS=10
+      grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max 10 turns\)"
+      assert_true "$?" "#112 AK9: Override 80 + MAX_TURNS=10, 18 AK → max 10 turns (Umgebungsvariable hat Vorrang)"
+    fi
+    rm -rf "$R49"
+  done
+  for case_112 in "3:20" "8:40" "18:60"; do
+    R49="$(mktemp -d)"; mk_repo_49 "$R49" "${case_112%%:*}"
+    run_dry_49 "$R49"
+    grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max ${case_112#*:} turns\)"
+    assert_true "$?" "#112 AK8: ohne Override, ${case_112%%:*} AK → max ${case_112#*:} turns (Defaults unverändert)"
+    rm -rf "$R49"
+  done
 
   # ─── #49 AK8–AK12: Preflight stoppt ohne Spec mit AK – in jedem Modus ───────────────────────
   # assert_stop_49 <label> <ursache> – Exit ≠ 0, Ursache + Task-ID + /requirements-Hinweis, kein /implement.
@@ -4376,212 +4318,7 @@ else
 fi
 chmod 644 "$TMP_CM/unreadable"
 
-echo ""
-echo "#262 install-hooks.sh (idempotente Hook-Installation, ADR-042):"
-
-# ih_repo <name> → Wegwerf-Repo mit kopiertem Installer + Check-Skript (alle
-# Laufzeit-Abhängigkeiten mitkopieren, bash-gotchas §5); gibt den Arbeitsbaum-Pfad aus.
-ih_repo() {
-  local wt="$TMP_CM/$1"
-  mkdir -p "$wt/scripts/checks"
-  git init -q -b main "$wt" >/dev/null 2>&1
-  git -C "$wt" config user.email t@t
-  git -C "$wt" config user.name t
-  cp "$INSTALL_HOOKS" "$wt/scripts/"
-  cp "$CMCHECK" "$wt/scripts/checks/"
-  printf '%s\n' "$wt"
-}
-
-WT=$(ih_repo install)
-# Veralteter Hook-Stand vor dem Lauf → der Installer muss ihn aktualisieren (Retrofit).
-printf '#!/usr/bin/env bash\necho veraltet\n' > "$WT/.git/hooks/pre-push"
-ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
-assert_exit 0 "$ih_rc" "#262 AK7: install-hooks.sh läuft im git-Repo durch (exit 0)"
-grep_in "$ih_out" -qF 'vorhandener pre-push Hook wird durch den Factory-Stand ersetzt'
-assert_true "$?" "#262: Ersetzen eines abweichenden vorhandenen Hooks wird gemeldet (kein stiller Verlust)"
-for hook in pre-commit pre-push commit-msg; do
-  [ -x "$WT/.git/hooks/$hook" ]
-  assert_true "$?" "#262 AK7: Hook '$hook' installiert und ausführbar"
-done
-grep -qF 'bash scripts/checks/pre-commit.sh' "$WT/.git/hooks/pre-commit"
-assert_true "$?" "#262 AK7: pre-commit-Hook ruft pre-commit.sh auf"
-grep -qF 'bash scripts/checks/pre-push.sh' "$WT/.git/hooks/pre-push"
-assert_true "$?" "#262 AK7: pre-push-Hook ruft pre-push.sh auf (veralteter Stand überschrieben)"
-grep -qF 'veraltet' "$WT/.git/hooks/pre-push"
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262 AK7: veralteter Hook-Inhalt bleibt nicht stehen"
-{ grep -qF 'scripts/checks/commit-msg-check.sh' "$WT/.git/hooks/commit-msg" &&
-  grep -qF 'bash "$CHECK" "$1"' "$WT/.git/hooks/commit-msg"; }
-assert_true "$?" "#262 AK7: commit-msg-Hook ruft commit-msg-check.sh mit dem Message-Pfad auf"
-
-# Idempotenz: zweiter Lauf → exit 0, unveränderte Hook-Inhalte, keine Ersetzungs-Warnung.
-hooks_before=$(cat "$WT/.git/hooks/pre-commit" "$WT/.git/hooks/pre-push" "$WT/.git/hooks/commit-msg")
-ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
-assert_exit 0 "$ih_rc" "#262 AK7: wiederholter Aufruf → exit 0 (idempotent)"
-grep_in "$ih_out" -qF 'wird durch den Factory-Stand ersetzt'
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: identischer Hook-Stand meldet keine Ersetzung (Warnung diskriminiert)"
-hooks_after=$(cat "$WT/.git/hooks/pre-commit" "$WT/.git/hooks/pre-push" "$WT/.git/hooks/commit-msg")
-[ "$hooks_before" = "$hooks_after" ]
-assert_true "$?" "#262 AK7: wiederholter Aufruf verändert die Hook-Inhalte nicht"
-
-# Kein git-Repo → fail-closed (kein stilles „nichts installiert, alles gut").
-mkdir -p "$TMP_CM/nogit/scripts"; cp "$INSTALL_HOOKS" "$TMP_CM/nogit/scripts/"
-bash "$TMP_CM/nogit/scripts/install-hooks.sh" >/dev/null 2>&1
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: install-hooks.sh ohne git-Repo → exit ≠ 0 (fail-closed)"
-
-# Gesetztes core.hooksPath (z. B. husky): Git führt NUR Hooks aus diesem Verzeichnis aus –
-# eine Installation nach .git/hooks wäre wirkungslos. Fail-closed statt Schein-Erfolg.
-WT=$(ih_repo hookspath)
-git -C "$WT" config core.hooksPath ".husky"
-ih_out=$(bash "$WT/scripts/install-hooks.sh" 2>&1); ih_rc=$?
-assert_true "$([ $ih_rc -ne 0 ]; echo $?)" "#262: gesetztes core.hooksPath → exit ≠ 0 (fail-closed, keine wirkungslose Installation)"
-grep_in "$ih_out" -qF 'core.hooksPath'
-assert_true "$?" "#262: Abbruch nennt core.hooksPath als Ursache (pfadspezifisches Signal)"
-[ -e "$WT/.git/hooks/commit-msg" ]
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: bei gesetztem core.hooksPath wird kein Hook geschrieben"
-# Gegenprobe: dieselbe Repo-Anlage OHNE die Option installiert wie gewohnt (die Ablehnung
-# hängt an der Option, nicht am Testrepo).
-git -C "$WT" config --unset core.hooksPath
-bash "$WT/scripts/install-hooks.sh" >/dev/null 2>&1
-assert_exit 0 "$?" "#262: ohne core.hooksPath läuft dasselbe Repo durch (Gegenprobe)"
-[ -x "$WT/.git/hooks/commit-msg" ]
-assert_true "$?" "#262: Gegenprobe installiert den commit-msg-Hook"
-
-# Worktree-Fall (ADR-042-Begründung): Hooks liegen im gemeinsamen git-Verzeichnis und
-# gelten damit repo-weit – ein Lauf aus dem Worktree heraus installiert in den Hauptbaum.
-WT=$(ih_repo worktreebase)
-git -C "$WT" add -A >/dev/null 2>&1
-git -C "$WT" commit -q -m "chore: init" >/dev/null 2>&1
-git -C "$WT" worktree add -q -b feature/262-probe "$TMP_CM/worktreebase-wt" >/dev/null 2>&1
-bash "$TMP_CM/worktreebase-wt/scripts/install-hooks.sh" >/dev/null 2>&1
-assert_exit 0 "$?" "#262: install-hooks.sh läuft aus einem Worktree heraus durch"
-[ -x "$WT/.git/hooks/commit-msg" ]
-assert_true "$?" "#262: aus dem Worktree installierter Hook landet im gemeinsamen .git (gilt repo-weit)"
-
-echo ""
-echo "#262 commit-msg-Hook end-to-end (echtes 'git commit' im Wegwerf-Repo):"
-
-# cm_e2e_repo <name> → Repo mit real installierten Hooks. Der pre-commit-Hook wird bewusst
-# durch einen No-op ersetzt: nur der commit-msg-Pfad darf über Erfolg/Ablehnung entscheiden
-# (pre-commit.sh ruft `pnpm lint` und ist im Wegwerf-Repo gar nicht vorhanden – sonst wäre
-# der Test rot aus dem falschen Grund, Lesson nothra/tch-gastro-services#214).
-cm_e2e_repo() {
-  local wt
-  wt=$(ih_repo "$1")
-  git -C "$wt" add -A >/dev/null 2>&1
-  git -C "$wt" commit -q -m "chore: init" >/dev/null 2>&1
-  bash "$wt/scripts/install-hooks.sh" >/dev/null 2>&1
-  # Fail-closed: ohne installierten Hook wären die folgenden Erfolgsfälle grün aus dem
-  # falschen Grund (nichts würde prüfen). Kein assert_* hier – die Ausgabe dieser Funktion
-  # wird per Kommandosubstitution gelesen.
-  if [ ! -x "$wt/.git/hooks/commit-msg" ]; then
-    echo "cm_e2e_repo: commit-msg-Hook wurde in '$wt' nicht installiert" >&2
-    return 1
-  fi
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$wt/.git/hooks/pre-commit"
-  chmod +x "$wt/.git/hooks/pre-commit"
-  printf '%s\n' "$wt"
-}
-
-WT=$(cm_e2e_repo e2e-regular)
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-git -C "$WT" commit -q -m "fix: foo" >/dev/null 2>&1
-assert_exit 0 "$?" "#262 AK1: reguläre Message wird wie bisher committet"
-[ "$(git -C "$WT" log --format=%s -1)" = "fix: foo" ]
-assert_true "$?" "#262 AK1: Commit trägt die unveränderte Message"
-
-for flag_case in "--help" "-h"; do
-  WT=$(cm_e2e_repo "e2e-${flag_case//-/}")
-  HEAD_BEFORE=$(git -C "$WT" rev-parse HEAD)
-  echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-  cm_out=$(git -C "$WT" commit -q -m "$flag_case" 2>&1); cm_rc=$?
-  assert_true "$([ $cm_rc -ne 0 ]; echo $?)" "#262 AK2: 'git commit -m $flag_case' → exit ≠ 0"
-  [ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
-  assert_true "$?" "#262 AK2: bei '$flag_case' entsteht kein Commit"
-  # Pfadspezifisches Signal: die Ablehnung stammt aus dem Flag-Guard, nicht von git selbst.
-  grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
-  assert_true "$?" "#262 AK2: Ablehnung von '$flag_case' stammt aus dem commit-msg-Guard"
-done
-
-# Editor-Pfad end-to-end (`git commit` ohne `-m`): der Editor stellt die Flag-Zeile vor das
-# Template, dessen Kommentarzeilen Git erst NACH dem Hook entfernt. Ohne eigenes Verwerfen der
-# Kommentarzeilen entstünde hier ein Commit mit der Message '--help'.
-WT=$(cm_e2e_repo e2e-editor)
-HEAD_BEFORE=$(git -C "$WT" rev-parse HEAD)
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "--help" | cat - "$1" > "$1.neu"\nmv "$1.neu" "$1"\n' > "$WT/editor.sh"
-chmod +x "$WT/editor.sh"
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-cm_out=$(GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit 2>&1); cm_rc=$?
-assert_true "$([ $cm_rc -ne 0 ]; echo $?)" "#262 AK2: 'git commit' über den Editor mit --help → exit ≠ 0"
-[ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
-assert_true "$?" "#262 AK2: über den Editor-Pfad entsteht kein '--help'-Commit"
-grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
-assert_true "$?" "#262 AK2: Ablehnung auf dem Editor-Pfad stammt aus dem commit-msg-Guard"
-# Gegenprobe: eine reguläre Message läuft über denselben Editor-Pfad durch.
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "fix: ueber den editor" | cat - "$1" > "$1.neu"\nmv "$1.neu" "$1"\n' > "$WT/editor.sh"
-GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit >/dev/null 2>&1
-assert_exit 0 "$?" "#262 AK1: reguläre Message über den Editor-Pfad wird committet (Gegenprobe)"
-[ "$(git -C "$WT" log --format=%s -1)" = "fix: ueber den editor" ]
-assert_true "$?" "#262 AK1: Editor-Commit trägt die unveränderte Message"
-
-# Verbose-Pfad (`git commit -v`/`--verbose`): Git hängt den Diff unterhalb der Scissors-Zeile
-# UNPRÄFIGIERT an – ohne den Abbruch an der Scissors-Zeile bliebe der Diff in der Message
-# stehen und der Trim-Vergleich griffe nicht mehr (empirisch mit git 2.50 belegt).
-WT=$(cm_e2e_repo e2e-verbose)
-HEAD_BEFORE=$(git -C "$WT" rev-parse HEAD)
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "--help" | cat - "$1" > "$1.neu"\nmv "$1.neu" "$1"\n' > "$WT/editor.sh"
-chmod +x "$WT/editor.sh"
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-cm_out=$(GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit -v 2>&1); cm_rc=$?
-assert_true "$([ $cm_rc -ne 0 ]; echo $?)" "#262: 'git commit -v' mit --help oberhalb des verbose-Diffs → exit ≠ 0"
-[ "$(git -C "$WT" rev-parse HEAD)" = "$HEAD_BEFORE" ]
-assert_true "$?" "#262: über den verbose-Pfad entsteht kein '--help'-Commit"
-grep_in "$cm_out" -qF 'sieht aus wie ein CLI-Flag'
-assert_true "$?" "#262: Ablehnung auf dem verbose-Pfad stammt aus dem commit-msg-Guard"
-
-# --cleanup=scissors (ohne -v): die Scissors-Zeile ist selbst kommentar-präfigiert und damit
-# schon vor dem Fix unkritisch – Gegenprobe, dass der neue Abbruch diesen Fall nicht bricht.
-WT=$(cm_e2e_repo e2e-scissors)
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "fix: mit scissors" | cat - "$1" > "$1.neu"\nmv "$1.neu" "$1"\n' > "$WT/editor.sh"
-chmod +x "$WT/editor.sh"
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-GIT_EDITOR="$WT/editor.sh" git -C "$WT" commit --cleanup=scissors >/dev/null 2>&1
-assert_exit 0 "$?" "#262: reguläre Message mit --cleanup=scissors wird committet (Gegenprobe)"
-[ "$(git -C "$WT" log --format=%s -1)" = "fix: mit scissors" ]
-assert_true "$?" "#262: --cleanup=scissors-Commit trägt die unveränderte Message"
-
-WT=$(cm_e2e_repo e2e-dashx)
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-git -C "$WT" commit -q -m "-x" >/dev/null 2>&1
-assert_exit 0 "$?" "#262 AK3: '-x' als Message bleibt erlaubt (kein zu breites Matching)"
-[ "$(git -C "$WT" log --format=%s -1)" = "-x" ]
-assert_true "$?" "#262 AK3: Commit mit Message '-x' entsteht unverändert"
-
-# Der Hook gilt repo-weit, auch auf Branches ohne das Prüfskript (ältere Feature-Branches,
-# `git bisect`, vor dem Merge angelegte Worktrees). Dort darf er nicht JEDEN Commit mit
-# „No such file or directory" blockieren → bewusste Fail-open-Ausnahme (ADR-042).
-WT=$(cm_e2e_repo e2e-nocheck)
-rm -f "$WT/scripts/checks/commit-msg-check.sh"
-echo "x" > "$WT/x.txt"; git -C "$WT" add -A
-# LC_ALL=C: die Abwesenheits-Prüfung unten sucht die englische git/bash-Meldung – unter einer
-# deutschen Locale hieße sie „Datei oder Verzeichnis nicht gefunden" und der Grep ginge ins Leere.
-cm_out=$(LC_ALL=C git -C "$WT" commit -q -m "fix: branch ohne pruefskript" 2>&1); cm_rc=$?
-assert_exit 0 "$cm_rc" "#262: fehlendes commit-msg-check.sh blockiert den Commit nicht (Fail-open-Ausnahme)"
-grep_in "$cm_out" -qF 'No such file or directory'
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: kein kryptischer 'No such file'-Fehler auf Branches ohne Prüfskript"
-[ "$(git -C "$WT" log --format=%s -1)" = "fix: branch ohne pruefskript" ]
-assert_true "$?" "#262: Commit auf einem Branch ohne Prüfskript entsteht regulär"
-# Diskriminierung: liegt das Skript wieder vor, greift der Guard unverändert (die Ausnahme
-# deckt ausschließlich den Nicht-vorhanden-Fall ab, nicht den Guard selbst).
-cp "$CMCHECK" "$WT/scripts/checks/"
-echo "y" > "$WT/y.txt"; git -C "$WT" add -A
-git -C "$WT" commit -q -m "--help" >/dev/null 2>&1
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: mit wieder vorhandenem Prüfskript lehnt der Hook '--help' weiterhin ab"
-
 rm -rf "$TMP_CM"
-
-# nothra/tch-gastro-services#262 (Hook-Installation delegiert an install-hooks.sh, fail-closed → Exit ≠ 0): seit Factory-Issue #92 am Neuprojekt-Modus
-# `factory-sync.sh --init` geprüft – Testgruppe scripts/checks/tests/factory-lock-92-tests.sh (Factory-ADR-063 E57).
-
 echo ""
 echo "#265 hooks-installed-check.sh (fail-closed Präsenz+Ausführbarkeit, ADR-042):"
 
@@ -4593,7 +4330,7 @@ TMP_HI="$(mktemp -d)"
 
 # hi_repo <name> → Wegwerf-git-Repo (nur git init, kein Factory-Setup nötig – der Check
 # selbst hat keine Laufzeit-Abhängigkeiten außer git). Lokale Identität setzen (wie
-# ih_repo() im nothra/tch-gastro-services#262-Abschnitt) – ohne globale Git-Identität in der Ausführungsumgebung
+# ih_repo() im nothra/tch-gastro-services#262-Abschnitt, seit Factory-ADR-068 E-B2 in consumer-subset-tests.sh) – ohne globale Git-Identität in der Ausführungsumgebung
 # schlägt der Worktree-Test-Commit sonst mit "empty ident name" fehl (Review-Finding nothra/tch-gastro-services#265).
 hi_repo() {
   local wt="$TMP_HI/$1"
@@ -4805,7 +4542,7 @@ assert_true "$?" "#265: factory-self-test-Job installiert die Git-Hooks (bash sc
 # eine Prosa-Erwähnung (z. B. in einem Kommentar oberhalb) wäre keine Reihenfolge-Aussage
 # über den tatsächlichen Schritt-Aufruf (Lesson nothra/tch-gastro-services#114 "Kommando ≠ Prosa-Erwähnung").
 ci_install_line="$(printf '%s\n' "$ci_selftest_block" | grep -n 'run: bash scripts/install-hooks.sh' | head -1 | cut -d: -f1)"
-ci_selftest_line="$(printf '%s\n' "$ci_selftest_block" | grep -n 'run: bash scripts/checks/tests/run-tests.sh' | head -1 | cut -d: -f1)"
+ci_selftest_line="$(printf '%s\n' "$ci_selftest_block" | grep -n 'run: bash scripts/checks/factory-self-test.sh' | head -1 | cut -d: -f1)"
 [ -n "$ci_install_line" ] && [ -n "$ci_selftest_line" ] && [ "$ci_install_line" -lt "$ci_selftest_line" ]
 assert_true "$?" "#265: Hook-Installation steht VOR der Self-Test-Suite (Reihenfolge, sonst wirkungslos)"
 
@@ -5741,7 +5478,7 @@ STUB49
   commit_310 "$R49"
   run_310 "$R49" 49
   assert_contains_286 "$OUT_310" "Phase 2b: Rework" "#49 AK6: der Lauf erreicht die Rework-Iteration"
-  assert_true "$([ "$(printf '%s\n' "$OUT_310" | grep -cF 'Starte: /implement 49 (model: claude-opus-5-5, max 40 turns)')" -eq 2 ]; echo $?)" \
+  assert_true "$([ "$(printf '%s\n' "$OUT_310" | grep -cF 'Starte: /implement 49 (model: claude-opus-5-6, max 40 turns)')" -eq 2 ]; echo $?)" \
     "#49 AK6: Erst- und Rework-/implement (8 AK) melden beide max 40 turns"
   rm -rf "$R49"
 
@@ -8006,8 +7743,8 @@ assert_exit 1 $? "#426 AK-A4 (Kontrolle): scripts/run-pipeline.sh ist NICHT 'pro
 # CI als factory-self-test fährt – ein bestehender Required Check, kein neuer Check-Name.
 assert_true "$(grep -q 'ownership-check.sh' "$CHECKS_DIR/pre-push.sh"; echo $?)" \
   "#426 AK-A6: pre-push.sh ruft ownership-check.sh auf (lokales Gate)"
-assert_true "$(grep -q 'bash scripts/checks/tests/run-tests.sh' "$FACTORY_ROOT/.github/workflows/factory-ci.yml"; echo $?)" \
-  "#426 AK-A6: factory-self-test (CI) führt diese Suite aus – damit auch den Check oben"
+assert_true "$(grep -q 'bash scripts/checks/factory-self-test.sh' "$FACTORY_ROOT/.github/workflows/factory-ci.yml"; echo $?)" \
+  "#426 AK-A6: factory-self-test (CI) führt im Factory-Repo diese Suite aus (factory-self-test.sh, Factory-ADR-068 E-B1) – damit auch den Check oben"
 # ── Factory-Issue #22 · Konsumenten-Vertrag: ownership-check.sh im Lock-Modus (AK2.15a/b, F-22.1/3/4) ─────────────────
 # Mit `factory.lock` im Repo-Wurzelverzeichnis gilt allein der Lock (ADR 064 D2/D3); ohne Lock bleibt der Tabellenmodus
 # oben unverändert. Der Lock ist das Release-Manifest (JSON); gelesen wird nur die Pfadmenge.
@@ -8485,7 +8222,7 @@ assert_exit 0 "$adr_links_rc_426" "#426 AK-B3: im ganzen Repo zeigt kein ADR-Lin
 [ "$adr_links_rc_426" -eq 0 ] || echo "$out_426" | grep '^✗' | head -20 | sed 's/^/      /'
 
 # AK-B1/B2: Zuordnung der ADR-Dateien (Anhang 1 der Spec, final in ADR-063 Nachtrag Q3)
-FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067 068"
+FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067 068 069 070 071 072"
 adr_nums_426() { # $1 = Verzeichnis → Nummern der ADR-Dateien, eindeutig sortiert
   local f; for f in "$1"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && basename "$f" | cut -c1-3; done | sort -u
 }
@@ -8649,6 +8386,103 @@ TMP_FR_91="$(mktemp)"
 sed "s/^$FUND_RULE_HDR_91\$/### Umbenannt/" "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md" > "$TMP_FR_91"
 assert_true "$([ -z "$(fund_rule_flat_91 "$TMP_FR_91")" ]; echo $?)" "#91 AK2.12 (Mutation): umbenannter Abschnitt → fund_rule_flat_91 leer (fail-closed)"
 rm -f "$TMP_FR_91"
+
+# ── Factory-Issue #123 · Kollisions-Gate: keine ADR-Nummer doppelt in docs/factory/adr/ ─────────────────────────────
+echo ""
+echo "Factory-Issue #123 adr-number-collision-check.sh:"
+ADR_COLLISION_123="$CHECKS_DIR/adr-number-collision-check.sh"
+TMP_ADR_123="$(mktemp -d)"
+ADR_FIXTURE_DIR_123="$TMP_ADR_123/docs/factory/adr"
+mkdir -p "$ADR_FIXTURE_DIR_123"
+git -C "$TMP_ADR_123" init -q
+: > "$ADR_FIXTURE_DIR_123/README.md"
+: > "$ADR_FIXTURE_DIR_123/039-eins.md"
+: > "$ADR_FIXTURE_DIR_123/040-zwei.md"
+git -C "$TMP_ADR_123" add -A
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #123: jede Nummer einmal (README ohne Nummer zählt nicht) → Exit 0"
+
+: > "$ADR_FIXTURE_DIR_123/040-drei.md"
+git -C "$TMP_ADR_123" add -A
+out_123="$(FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #123: zwei ADRs mit Nummer 040 → Exit 1"
+assert_contains_286 "$out_123" "ADR-Nummer 040 doppelt vergeben: 040-drei.md 040-zwei.md" \
+  "Factory-Issue #123: Meldung nennt die Nummer und beide Dateien"
+
+: > "$ADR_FIXTURE_DIR_123/040-vier.md"
+git -C "$TMP_ADR_123" add -A
+out_123="$(FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" 2>&1)"
+assert_contains_286 "$out_123" "040-drei.md 040-vier.md 040-zwei.md" \
+  "Factory-Issue #123: bei drei ADRs mit derselben Nummer nennt die Meldung alle drei"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f "040-vier.md"
+
+# Nicht-ASCII-Dateinamen: git quotet sie standardmäßig (core.quotePath) – das Gate darf sie nicht übersehen
+: > "$ADR_FIXTURE_DIR_123/040-prüfung.md"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f "040-drei.md"
+git -C "$TMP_ADR_123" add -A
+out_123="$(FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #123: Dublette mit Umlaut im Dateinamen wird erkannt → Exit 1"
+assert_contains_286 "$out_123" "040-prüfung.md" "Factory-Issue #123: Meldung nennt die Datei mit Umlaut unverändert"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f "040-prüfung.md"
+
+# Weitere Sonderzeichen, die git trotz core.quotePath=false quotet: Anführungszeichen im Namen
+: > "$ADR_FIXTURE_DIR_123/040-\"zitat\".md"
+git -C "$TMP_ADR_123" add -A
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #123: Dublette mit Anführungszeichen im Dateinamen wird erkannt → Exit 1"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f '040-"zitat".md'
+
+# Zeilenumbruch im getrackten Namen: nicht zeilenweise vergleichbar → fail-closed Exit 2
+: > "$ADR_FIXTURE_DIR_123/"$'041-a\n042-b.md'
+git -C "$TMP_ADR_123" add -A
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #123 fail-closed: Zeilenumbruch im ADR-Dateinamen → Exit 2"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f $'041-a\n042-b.md'
+
+# Nur getrackte Dateien zählen: ein ungetrackter Entwurf blockiert den Push nicht
+: > "$ADR_FIXTURE_DIR_123/040-entwurf.md"
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #123: ungetrackte Datei mit gleicher Nummer zählt nicht → Exit 0"
+
+# fail-closed: die MESSUNG scheitert (kaputter Index) → Exit 2, kein stilles „✓ 0 ADRs“
+printf 'kaputt' > "$TMP_ADR_123/.git/index"
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #123 fail-closed: git ls-files scheitert (kaputter Index) → Exit 2"
+rm -rf "$TMP_ADR_123"
+
+TMP_NOGIT_123="$(mktemp -d)"
+FACTORY_DIR="$TMP_NOGIT_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #123 fail-closed: Verzeichnis ohne git-Repo → Exit 2 (nicht still grün)"
+rm -rf "$TMP_NOGIT_123"
+
+# Gegen den echten Baum: die Dublette 040 ist aufgelöst
+out_123="$(bash "$ADR_COLLISION_123" 2>&1)"
+adr_collision_rc_123=$?
+assert_exit 0 "$adr_collision_rc_123" "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
+[ "$adr_collision_rc_123" -eq 0 ] || echo "$out_123" | grep '^✗' | sed 's/^/      /'
+
+# Verdrahtung: pre-push.sh ruft das Gate auf und setzt bei Rot FAILED=1 (Block zwischen Aufruf und Check 6b)
+adr_wiring_123="$(sed -n '/adr-number-collision-check.sh"/,/Check 6b/p' "$CHECKS_DIR/pre-push.sh")"
+assert_contains_286 "$adr_wiring_123" 'bash "$ADR_COLLISION_CHECK"' "Factory-Issue #123: pre-push.sh ruft adr-number-collision-check.sh auf"
+assert_contains_286 "$adr_wiring_123" 'FAILED=1' "Factory-Issue #123: pre-push.sh blockiert bei Rot (FAILED=1)"
+
+# AK2: Verweise auf den Issue-Seam zeigen auf 069, die Endzustands-Verifikation bleibt 040
+ADR_DIR_123="$FACTORY_ROOT/docs/factory/adr"
+assert_true "$([ -f "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md" ] && [ ! -e "$ADR_DIR_123/040-idempotenter-issue-seam-fuer-pipeline-retries.md" ]; echo $?)" \
+  "Factory-Issue #123 AK2: Issue-Seam-ADR liegt unter 069, die alte 040-Datei ist weg"
+assert_true "$([ -f "$ADR_DIR_123/040-pipeline-endzustands-verifikation.md" ]; echo $?)" \
+  "Factory-Issue #123 AK2: die Endzustands-Verifikation bleibt ADR-040"
+seam_header_123="$(sed -n '1,30p' "$FACTORY_ROOT/scripts/lib/create-issue.sh")"
+assert_contains_286 "$seam_header_123" "create_issue_idempotent <title> <body> <art-label> [aspekt-csv]   (ADR-069" \
+  "Factory-Issue #123 AK2: create-issue.sh nennt für den idempotenten Seam ADR-069"
+assert_true "$(grep -q 'ADR-040' "$FACTORY_ROOT/scripts/lib/create-issue.sh"; echo $(( $? == 0 )))" \
+  "Factory-Issue #123 AK2: create-issue.sh verweist nicht mehr auf ADR-040"
+
+# AK5: ADR-README nennt Regel samt Gate; die umnummerierte ADR trägt den Hinweis auf die alte Nummer
+adr_readme_123="$(cat "$ADR_DIR_123/README.md")"
+assert_contains_286 "$adr_readme_123" "adr-number-collision-check.sh" "Factory-Issue #123 AK5: ADR-README nennt das Kollisions-Gate"
+adr_069_123="$(cat "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md")"
+assert_contains_286 "$adr_069_123" "bis Factory v0.11.0 als ADR-040 geführt" "Factory-Issue #123 AK5: ADR-069 nennt ihre alte Nummer 040"
 
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus
@@ -8936,104 +8770,13 @@ for wfp_431 in "$FCI_431" "$FACTORY_ROOT/.github/workflows/factory-update.yml"; 
 done
 assert_true "$([ -z "$miss_431" ]; echo $?)" "#431 AK-F4: alle in Workflows genannten Skriptpfade existieren (fehlt:${miss_431:- nichts})"
 
-# ─── nothra/tch-gastro-services#431 T1a-2 · Gruppe G: Erweiterungspunkte in den Git-Gates (AK-G1…G4, F-5) ─────────────
-echo ""
-echo "#431 AK-G: pre-commit.d / pre-push.d:"
+
+# Die Vorgabe FACTORY_*_COMMAND vom Dateikopf endet hier: bis Factory-ADR-068 E-B2 nahm sie die Gruppe G zurück, die jetzt in
+# consumer-subset-tests.sh steht. Die folgenden Abschnitte liefen schon immer ohne sie.
 unset FACTORY_LINT_COMMAND FACTORY_TEST_COMMAND FACTORY_COVERAGE_COMMAND
-GATE_LIB_431="$SCRIPTS_DIR/lib/gate-config.sh"
-
-# mk_gate_root_431 <dir> – Wegwerf-Projektwurzel mit Kopie der Gates + Lib + Defaults auf einem Feature-Branch.
-mk_gate_root_431() {
-  mkdir -p "$1/scripts/checks" "$1/scripts/lib"
-  cp "$CHECKS_DIR/pre-commit.sh" "$CHECKS_DIR/pre-push.sh" "$1/scripts/checks/"
-  cp "$GATE_LIB_431" "$SCRIPTS_DIR/lib/content-guard.sh" "$1/scripts/lib/"
-  cp "$FACTORY_ROOT/factory.defaults.yml" "$1/"
-  mk_feature_repo "$1" feature/431-gate-test
-}
-# run_gate_431 <root> <pre-commit|pre-push> [env…] – Gate mit neutralisierten Kommandos; stdout+stderr, Exit-Code via $RC_431.
-run_gate_431() {
-  local root="$1" gate="$2"; shift 2
-  GATE_OUT_431="$( cd "$root" && env FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true \
-      FACTORY_TYPECHECK_COMMAND=true FACTORY_FORMAT_COMMAND=true "$@" \
-      bash "scripts/checks/$gate.sh" 2>&1 )"
-  RC_431=$?
-}
-
-TMP_G431="$(mktemp -d)"
-mk_gate_root_431 "$TMP_G431"
-for gate_431 in pre-push pre-commit; do
-  d_431="$TMP_G431/scripts/project/checks/$gate_431.d"
-  # AK-G2: Verzeichnis fehlt → Gate läuft ohne Fehler weiter; leer → ebenso.
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 0 "$RC_431" "#431 AK-G2: $gate_431 ohne Projekt-Verzeichnis → exit 0"
-  mkdir -p "$d_431"
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 0 "$RC_431" "#431 AK-G2: $gate_431 mit leerem $gate_431.d → exit 0"
-  : > "$d_431/.gitkeep"
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 0 "$RC_431" "#431 AK-G2: $gate_431: .gitkeep zählt nicht als Projekt-Check"
-
-  # AK-G1: lexikalische Reihenfolge, Fehlschlag → rot mit Skriptname.
-  printf '#!/usr/bin/env bash\necho b >> "%s/order.log"\n' "$TMP_G431" > "$d_431/20-zweiter.sh"
-  printf '#!/usr/bin/env bash\necho a >> "%s/order.log"\n' "$TMP_G431" > "$d_431/10-erster.sh"
-  chmod +x "$d_431/20-zweiter.sh" "$d_431/10-erster.sh"
-  rm -f "$TMP_G431/order.log"
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 0 "$RC_431" "#431 AK-G1: $gate_431 führt grüne Projekt-Checks aus → exit 0"
-  assert_true "$([ "$(tr -d '\n' < "$TMP_G431/order.log")" = "ab" ]; echo $?)" "#431 AK-G1: $gate_431: Projekt-Checks laufen lexikalisch (10-erster vor 20-zweiter)"
-  printf '#!/usr/bin/env bash\necho kaputt-meldung\nexit 3\n' > "$d_431/15-rot.sh"; chmod +x "$d_431/15-rot.sh"
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 1 "$RC_431" "#431 AK-G1/F-5: $gate_431 mit fehlschlagendem Projekt-Check → exit 1"
-  assert_contains_286 "$GATE_OUT_431" '15-rot.sh' "#431 AK-G1/F-5: $gate_431 nennt das fehlgeschlagene Skript"
-  assert_contains_286 "$GATE_OUT_431" 'kaputt-meldung' "#431 AK-G1: $gate_431 zeigt die Ausgabe des fehlgeschlagenen Checks"
-  rm -f "$d_431/15-rot.sh"
-
-  # AK-G3: nicht ausführbar → rot mit Hinweis auf das Ausführbar-Bit.
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$d_431/30-nicht-ausfuehrbar.sh"
-  run_gate_431 "$TMP_G431" "$gate_431"
-  assert_exit 1 "$RC_431" "#431 AK-G3/F-5: $gate_431 mit nicht ausführbarer Datei → exit 1"
-  assert_contains_286 "$GATE_OUT_431" '30-nicht-ausfuehrbar.sh' "#431 AK-G3: $gate_431 nennt die nicht ausführbare Datei"
-  assert_contains_286 "$GATE_OUT_431" 'Ausführbar-Bit' "#431 AK-G3: $gate_431 weist auf das fehlende Ausführbar-Bit hin"
-  rm -f "$d_431/30-nicht-ausfuehrbar.sh"
-done
-rm -rf "$TMP_G431"
-
-# AK-G4 (Mechanik, neutral): ein Check im Erweiterungspunkt pre-push.d blockiert den Push, solange er rot ist;
-# pre-push.sh selbst kennt keinen Projekt-Check namentlich. Die Prüfung am echten Routen-Check steht in der Projekt-Suite.
-TMP_G4_431="$(mktemp -d)"
-mk_gate_root_431 "$TMP_G4_431"
-mkdir -p "$TMP_G4_431/scripts/project/checks/pre-push.d"
-printf '#!/usr/bin/env bash\n[ -e "%s/drift" ] && { echo "drift-gefunden"; exit 1; }\nexit 0\n' "$TMP_G4_431" > "$TMP_G4_431/scripts/project/checks/pre-push.d/10-drift-check.sh"
-chmod +x "$TMP_G4_431/scripts/project/checks/pre-push.d/10-drift-check.sh"
-run_gate_431 "$TMP_G4_431" pre-push
-assert_exit 0 "$RC_431" "#432 AK-G4 (neutral): Check im Erweiterungspunkt grün → pre-push exit 0"
-: > "$TMP_G4_431/drift"
-run_gate_431 "$TMP_G4_431" pre-push
-assert_exit 1 "$RC_431" "#432 AK-G4 (neutral): Drift im Erweiterungspunkt-Check blockiert den Push (Verhaltenstest)"
-assert_contains_286 "$GATE_OUT_431" '10-drift-check.sh' "#432 AK-G4 (neutral): die Meldung nennt den Projekt-Check"
-rm -rf "$TMP_G4_431"
-
-# mk_start_work_fixture_431 <tmp-dir> <factory.config.yml-Inhalt> – Wegwerf-Repo mit Defaults + Config + .env.local und
-# gh-Stub (<tmp>/bin/gh); gibt den Repo-Pfad aus. Für die start-work-Tests der Gruppe H (Install-Schritt, Hinweis).
-mk_start_work_fixture_431() {
-  local tmp="$1" repo="$1/repo"
-  mkdir -p "$tmp/bin" "$repo"
-  printf '#!/bin/sh\ncase "$1 $2" in "issue create") echo "https://github.com/acme/demo/issues/901";; *) exit 0;; esac\n' > "$tmp/bin/gh"
-  chmod +x "$tmp/bin/gh"
-  git -C "$repo" init -q -b main; git -C "$repo" config user.email t@t; git -C "$repo" config user.name t
-  cp "$FACTORY_ROOT/factory.defaults.yml" "$repo/"
-  printf '%s\n' "$2" > "$repo/factory.config.yml"
-  printf 'X=1\n' > "$repo/.env.local"
-  git -C "$repo" add factory.defaults.yml factory.config.yml; git -C "$repo" commit -q -m init
-  printf '%s' "$repo"
-}
-# run_start_work_431 <tmp-dir> <repo> <worktree-unterordner> <task-id> <beschreibung> – stdout+stderr; Exit-Code des Skripts.
-run_start_work_431() {
-  ( cd "$2" && PATH="$1/bin:$PATH" FACTORY_DIR="$2" FACTORY_REPO=acme/demo \
-      FACTORY_WORKTREE_BASE="$1/$3" bash "$SW" "$4" "$5" 2>&1 )
-}
 
 # ─── Factory-Issue #55 · Gruppe F: Erweiterungspunkt preflight.d – nur warnend (Factory-ADR-067, AK-F1…F7) ─────────────
+GATE_LIB_431="$SCRIPTS_DIR/lib/gate-config.sh"
 # Anders als pre-*.d (fail-closed) warnt run_project_checks_warn nur: Rückgabe immer 0, Ausgabe ungepuffert, stdin
 # /dev/null. Geprüft an der Lib direkt und an beiden Aufrufern (start-work.sh, run-pipeline.sh) – ohne Docker und ohne
 # Projektdateien dieses Repos (AK-F6).
@@ -9135,138 +8878,6 @@ else
 fi
 # AK-F6: die Gruppe setzt weder Docker noch Projektdateien dieses Repos voraus (Fixtures, keine Pfade unter scripts/project/ des Repos)
 
-# ─── nothra/tch-gastro-services#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration (AK-H1…H6, F-6) ─────────────
-echo ""
-echo "#431 AK-H: commands.* in factory.config.yml:"
-if [ "$HAS_YQ" = 1 ]; then
-  for k_431 in lint test typecheck format coverage; do
-    d_431="$(yq ".commands.$k_431 // \"\"" "$FACTORY_ROOT/factory.defaults.yml")"
-    assert_true "$([ -z "$d_431" ]; echo $?)" "#431 AK-H2: factory.defaults.yml hat keinen Default für commands.$k_431 (Ist: '$d_431')"
-  done
-  assert_true "$(! grep_in "$(yq '.commands' "$FACTORY_ROOT/factory.defaults.yml")" -q pnpm; echo $?)" "#431 AK-H2: kein pnpm im commands-Block der Defaults"
-
-  # AK-H3: die Gates lesen aus der Konfiguration; Env hat Vorrang.
-  TMP_H3="$(mktemp -d)"
-  mk_gate_root_431 "$TMP_H3"
-  cat > "$TMP_H3/factory.config.yml" <<CFG
-commands:
-  lint: "touch '$TMP_H3/cfg-lint'"
-  test: "touch '$TMP_H3/cfg-test'"
-  typecheck: "touch '$TMP_H3/cfg-typecheck'"
-  format: "touch '$TMP_H3/cfg-format'"
-CFG
-  ( cd "$TMP_H3" && env -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-      bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-  assert_exit 0 "$?" "#431 AK-H3: pre-push läuft allein mit commands.* aus der Config"
-  for k_431 in test typecheck format; do
-    assert_true "$([ -f "$TMP_H3/cfg-$k_431" ]; echo $?)" "#431 AK-H3: pre-push führt commands.$k_431 aus der Config aus"
-  done
-  ( cd "$TMP_H3" && env -u FACTORY_LINT_COMMAND bash scripts/checks/pre-commit.sh >/dev/null 2>&1 )
-  assert_exit 0 "$?" "#431 AK-H3: pre-commit läuft allein mit commands.lint aus der Config"
-  assert_true "$([ -f "$TMP_H3/cfg-lint" ]; echo $?)" "#431 AK-H3: pre-commit führt commands.lint aus der Config aus"
-  rm -f "$TMP_H3"/cfg-*
-  ( cd "$TMP_H3" && env -u FACTORY_LINT_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-      FACTORY_TEST_COMMAND="touch '$TMP_H3/env-test'" bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-  assert_true "$([ -f "$TMP_H3/env-test" ] && [ ! -f "$TMP_H3/cfg-test" ]; echo $?)" "#431 AK-H3: FACTORY_TEST_COMMAND hat Vorrang vor commands.test"
-  # Leerer Format-Wert = übersprungen: per Env (Opt-out, schlägt die Config) und per leerer Config.
-  rm -f "$TMP_H3"/cfg-* "$TMP_H3"/env-*
-  ( cd "$TMP_H3" && env -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND \
-      FACTORY_FORMAT_COMMAND="" bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-  assert_true "$([ ! -f "$TMP_H3/cfg-format" ]; echo $?)" "#431 AK-H3: leerer FACTORY_FORMAT_COMMAND überspringt das Format-Gate trotz commands.format"
-  sed -i.bak 's|^  format: .*|  format: ""|' "$TMP_H3/factory.config.yml"; rm -f "$TMP_H3/factory.config.yml.bak"
-  ( cd "$TMP_H3" && env -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-      bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-  assert_exit 0 "$?" "#431 AK-H3: leeres commands.format überspringt das Format-Gate (kein Fehler)"
-  rm -rf "$TMP_H3"
-
-  # AK-H4/F-6: Pflicht-Kommando fehlt in Config und Env → Gate bricht mit Schlüsselnamen ab (kein pnpm-Fallback).
-  TMP_H4="$(mktemp -d)"
-  mk_gate_root_431 "$TMP_H4"
-  for k_431 in test typecheck; do
-    args_431=(FACTORY_FORMAT_COMMAND=true)
-    [ "$k_431" != test ] && args_431+=(FACTORY_TEST_COMMAND=true)
-    [ "$k_431" != typecheck ] && args_431+=(FACTORY_TYPECHECK_COMMAND=true)
-    out_431="$( cd "$TMP_H4" && env -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-        "${args_431[@]}" bash scripts/checks/pre-push.sh 2>&1 )"; rc_431=$?
-    assert_exit 1 "$rc_431" "#431 AK-H4/F-6: pre-push ohne $k_431-Kommando → exit 1"
-    assert_contains_286 "$out_431" "commands.$k_431" "#431 AK-H4/F-6: die Meldung nennt den Schlüssel commands.$k_431"
-    assert_absent "$out_431" 'pnpm' "#431 AK-H4: kein stiller pnpm-Fallback für $k_431"
-  done
-  out_431="$( cd "$TMP_H4" && env -u FACTORY_LINT_COMMAND bash scripts/checks/pre-commit.sh 2>&1 )"; rc_431=$?
-  assert_exit 1 "$rc_431" "#431 AK-H4/F-6: pre-commit ohne Lint-Kommando → exit 1"
-  assert_contains_286 "$out_431" 'commands.lint' "#431 AK-H4/F-6: die Meldung nennt den Schlüssel commands.lint"
-  rm -rf "$TMP_H4"
-
-  # AK-H5: config-validation lehnt ungültigen Typ in commands.* ab (Positiv- und Negativtest).
-  TMP_H5="$(mktemp -d)"
-  CVC_431="$CHECKS_DIR/config-validation-check.sh"
-  printf 'commands:\n  lint: "pnpm lint"\n  install: ""\nstart_work:\n  hint: "x"\n' > "$TMP_H5/ok.yml"
-  bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/ok.yml" >/dev/null 2>&1
-  assert_exit 0 "$?" "#431 AK-H5: commands.* als Strings → gültig (Positivtest)"
-  bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$FACTORY_ROOT/factory.config.yml" >/dev/null 2>&1
-  assert_exit 0 "$?" "#431 AK-H5: die echte factory.config.yml ist gültig"
-  for bad_431 in "lint: 5" "lint: true" "lint:" "lint: [a, b]" "lint: {a: b}" "neu: x"; do
-    printf 'commands:\n  %s\n' "$bad_431" > "$TMP_H5/bad.yml"
-    out_431="$(bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/bad.yml" 2>&1)"; rc_431=$?
-    assert_true "$([ "$rc_431" -ne 0 ]; echo $?)" "#431 AK-H5: ungültiges commands.* '$bad_431' → abgelehnt (exit $rc_431)"
-  done
-  printf 'commands:\n  lint: 5\n' > "$TMP_H5/bad.yml"
-  out_431="$(bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/bad.yml" 2>&1)"
-  assert_contains_286 "$out_431" 'commands.lint' "#431 AK-H5: die Ablehnung nennt den Schlüssel commands.lint"
-  printf 'start_work:\n  hint: 5\n' > "$TMP_H5/bad.yml"
-  bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/bad.yml" >/dev/null 2>&1
-  assert_true "$([ "$?" -ne 0 ]; echo $?)" "#431 AK-H5: start_work.hint als Zahl → abgelehnt"
-
-  # #47 AK13/AK14: start_work.copy_files (Regel 9). Je Ablehnungsgrund ein eigener Negativtest, der Schlüssel UND
-  # Grund in der Meldung nachweist – nur der Exit-Code bewiese nicht, dass Regel 9 (und nicht eine andere) greift.
-  printf 'start_work:\n  copy_files: [".env.local", "config/local.yml"]\n' > "$TMP_H5/ok.yml"
-  bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/ok.yml" >/dev/null 2>&1
-  assert_exit 0 "$?" "#47 AK13: start_work.copy_files mit gültigen Pfaden → gültig"
-  printf 'start_work:\n  copy_files: ["mit leerzeichen/datei.conf"]\n' > "$TMP_H5/ok.yml"
-  bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/ok.yml" >/dev/null 2>&1
-  assert_exit 0 "$?" "#47 AK13: ein Pfad mit Leerzeichen ist gültig"
-  while IFS='|' read -r val_47 reason_47; do
-    printf 'start_work:\n  copy_files: %s\n' "$val_47" > "$TMP_H5/bad.yml"
-    out_431="$(bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/bad.yml" 2>&1)"; rc_431=$?
-    assert_true "$([ "$rc_431" -ne 0 ]; echo $?)" "#47 AK14: copy_files $val_47 → abgelehnt (exit $rc_431)"
-    assert_contains_286 "$out_431" 'start_work.copy_files' "#47 AK14: copy_files $val_47 – die Meldung nennt den Schlüssel"
-    assert_contains_286 "$out_431" "$reason_47" "#47 AK14: copy_files $val_47 – die Meldung nennt den Grund ($reason_47)"
-  done <<'BAD47'
-["/etc/passwd"]|absoluter Pfad
-["../x"]|'..'-Segment
-["a/../../x"]|'..'-Segment
-[""]|leerer Pfad
-[5]|vom Typ !!int
-[true]|vom Typ !!bool
-[null]|vom Typ !!null
-".env.local"|keine Liste
-["config/"]|abschließendes '/'
-["a\nb"]|Steuerzeichen
-BAD47
-  rm -rf "$TMP_H5"
-else
-  skip_yq "#431 AK-H1…H5: commands.* (Config, Gates, Validierung)"
-fi
-
-# AK-H6: start-work: Install-Schritt + Seed-Hinweis aus der Config; ohne Eintrag entfällt der Schritt still.
-if [ "$HAS_YQ" = 1 ]; then
-  TMP_H6="$(mktemp -d)"
-  REPO_H6="$(mk_start_work_fixture_431 "$TMP_H6" $'commands:\n  install: "touch install-ran.marker"\nstart_work:\n  hint: "Eigener Hinweis aus der Config"')"
-  OUT_H6="$(run_start_work_431 "$TMP_H6" "$REPO_H6" wt 931 hint-test)"
-  assert_true "$([ -f "$TMP_H6/wt/feature-931-hint-test/install-ran.marker" ]; echo $?)" "#431 AK-H6: start-work führt commands.install im Worktree aus"
-  assert_contains_286 "$OUT_H6" 'Eigener Hinweis aus der Config' "#431 AK-H6: start-work gibt start_work.hint aus (seit #47 unabhängig von einer Kopie)"
-  assert_absent "$OUT_H6" 'db:seed' "#431 AK-H6: kein hartkodierter db:seed-Hinweis mehr im Skript"
-  # Ohne Eintrag: kein Install-Schritt, kein Hinweis, kein Fehler.
-  printf 'schemaVersion: 1\n' > "$REPO_H6/factory.config.yml"
-  OUT_H6="$(run_start_work_431 "$TMP_H6" "$REPO_H6" wt2 932 ohne-eintrag)"; rc_431=$?
-  assert_exit 0 "$rc_431" "#431 AK-H6: ohne commands.install/start_work.hint läuft start-work fehlerfrei"
-  assert_true "$([ ! -f "$TMP_H6/wt2/feature-932-ohne-eintrag/install-ran.marker" ]; echo $?)" "#431 AK-H6: ohne commands.install entfällt der Install-Schritt"
-  assert_absent "$OUT_H6" 'im Worktree (FACTORY_WT_SKIP_INSTALL' "#431 AK-H6: ohne commands.install keine Install-Meldung (still)"
-  rm -rf "$TMP_H6"
-else
-  skip_yq "#431 AK-H6: start-work liest Install-Schritt und Hinweis aus der Config"
-fi
-
 # ─── nothra/tch-gastro-services#431 T1a-2 · Gruppe I: Labels aus der Konfiguration (AK-I1…I3) ─────────────────────────
 echo ""
 echo "#431 AK-I: labels.* in factory.defaults.yml / factory.config.yml:"
@@ -9347,7 +8958,7 @@ project_reads_28() {
   printf '%s' "$out"
 }
 # Libs und Testgruppen per Glob (dieselbe Liste, die oben gestartet wird): eine neue Datei entgeht dem Guard nicht
-SHIPPED_TESTS_28=("$SCRIPTS_DIR/checks/tests/run-tests.sh" "$SCRIPTS_DIR"/checks/tests/lib/*.sh "${TEST_GROUP_FILES_52[@]}")
+SHIPPED_TESTS_28=("$SCRIPTS_DIR/checks/tests/run-tests.sh" "$SCRIPTS_DIR"/checks/tests/lib/*.sh "${TEST_GROUP_FILES_52[@]}" "$SCRIPTS_DIR/checks/tests/consumer-subset-tests.sh")
 assert_true "$([ -z "$(project_reads_28 "${SHIPPED_TESTS_28[@]}")" ]; echo $?)" "#28 AK6: die ausgelieferten Test-Dateien lesen keine projekteigene Datei des echten Repos (Ausnahme: factory.config.yml)"
 TMP_28="$(mktemp -d)"; HELPERS_28="$SCRIPTS_DIR/checks/tests/lib/assert-helpers.sh"
 # mutant_28 <Pfad-nach-Variable> → Kopie der Helfer-Lib mit einem ergänzten Lesezugriff nach $TMP_28/mut.sh (Pfad auf stdout)
@@ -9376,43 +8987,6 @@ rm -rf "$TMP_28"
 grep -qE 'factory_cfg[[:space:]]+labels|labels\.(kinds|aspects)' "$SCRIPTS_DIR/lib/create-issue.sh"
 assert_exit 1 "$?" "#431 AK-I3: der Issue-Seam validiert nicht gegen labels.* (fail-open, ADR-018 §3; start-work.sh prüft seit #124)"
 
-
-# ─── nothra/tch-gastro-services#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt ───
-echo ""
-echo "#431 /test: yq defekt → Gate fail-closed; fehlgeschlagener Install-Schritt → Warnung:"
-unset FACTORY_LINT_COMMAND FACTORY_TEST_COMMAND FACTORY_COVERAGE_COMMAND
-TMP_T431="$(mktemp -d)"
-mk_gate_root_431 "$TMP_T431"
-printf 'commands:\n  test: "true"\n  typecheck: "true"\n  format: "true"\n  lint: "true"\n' > "$TMP_T431/factory.config.yml"
-mkdir -p "$TMP_T431/bin"
-printf '#!/bin/sh\nexit 1\n' > "$TMP_T431/bin/yq"; chmod +x "$TMP_T431/bin/yq"
-# Kontrolle: mit funktionierendem yq läuft dasselbe Setup grün (sonst wäre das Rot unten nicht yq-bedingt).
-( cd "$TMP_T431" && env -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-    bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-assert_exit 0 "$?" "#431 /test (Kontrolle): Config mit allen Kommandos und funktionierendem yq → pre-push exit 0"
-out_t431="$( cd "$TMP_T431" && PATH="$TMP_T431/bin:$PATH" \
-    env -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
-    bash scripts/checks/pre-push.sh 2>&1 )"; rc_t431=$?
-assert_exit 1 "$rc_t431" "#431 /test: defektes yq (Config nicht lesbar) → pre-push blockiert fail-closed"
-out_t431="$( cd "$TMP_T431" && PATH="$TMP_T431/bin:$PATH" env -u FACTORY_LINT_COMMAND bash scripts/checks/pre-commit.sh 2>&1 )"; rc_t431=$?
-assert_exit 1 "$rc_t431" "#431 /test: defektes yq → pre-commit blockiert fail-closed"
-# Env-Override braucht die Config nicht: mit allen Env-Kommandos läuft das Gate trotz defektem yq (Opt-out-Weg bleibt).
-( cd "$TMP_T431" && PATH="$TMP_T431/bin:$PATH" FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_FORMAT_COMMAND=true \
-    bash scripts/checks/pre-push.sh >/dev/null 2>&1 )
-assert_exit 0 "$?" "#431 /test: gesetzte Env-Kommandos brauchen die Config nicht – defektes yq blockiert dann nicht"
-rm -rf "$TMP_T431"
-
-if [ "$HAS_YQ" = 1 ]; then
-  TMP_T2_431="$(mktemp -d)"
-  REPO_T2_431="$(mk_start_work_fixture_431 "$TMP_T2_431" $'commands:\n  install: "false"')"
-  out_t431="$(run_start_work_431 "$TMP_T2_431" "$REPO_T2_431" wt 933 install-fehlt)"; rc_t431=$?
-  assert_exit 0 "$rc_t431" "#431 /test AK-H6: fehlgeschlagenes commands.install bricht start-work nicht ab (exit 0)"
-  assert_contains_286 "$out_t431" 'false fehlgeschlagen' "#431 /test AK-H6: der fehlgeschlagene Install-Schritt erzeugt eine Warnung mit dem Kommando"
-  assert_true "$([ -d "$TMP_T2_431/wt/feature-933-install-fehlt" ]; echo $?)" "#431 /test AK-H6: der Worktree besteht trotz fehlgeschlagenem Install"
-  rm -rf "$TMP_T2_431"
-else
-  skip_yq "#431 /test AK-H6: fehlgeschlagener Install-Schritt"
-fi
 
 # ─── nothra/tch-gastro-services#432 T1a-3 · Gruppe K: Factory-Texte generisch (AK-K1, K1a, K2) ─────────────────────────
 echo ""
@@ -9539,24 +9113,6 @@ if [ -f "$RC_SCRIPT_10" ]; then
   rm -rf "$TMP_RC_10"
 fi
 
-
-# ─── Hook-Umgebung: GIT_DIR & Co. schlagen nicht in Wegwerf-Repos durch (Factory-Issue #6) ───────
-# Läuft die Suite als commands.test aus dem pre-push-Hook eines Worktrees, exportiert Git GIT_DIR/GIT_WORK_TREE/
-# GIT_INDEX_FILE – ohne Neutralisierung ändern die Wegwerf-Repos der Tests den echten Worktree (Branch, Remote, Dateien).
-echo ""
-echo "Hook-Umgebung (Factory-Issue #6): Suite-Helfer neutralisieren repo-lokale Git-Variablen:"
-TMP_ENV_6="$(mktemp -d)"
-git init -q "$TMP_ENV_6/decoy"
-git init -q "$TMP_ENV_6/probe"
-env_toplevel_6="$(GIT_DIR="$TMP_ENV_6/decoy/.git" GIT_WORK_TREE="$TMP_ENV_6/decoy" GIT_INDEX_FILE="$TMP_ENV_6/decoy/.git/index" \
-  bash -c 'source "$1/tests/lib/assert-helpers.sh"; cd "$2" && git rev-parse --show-toplevel' _ "$CHECKS_DIR" "$TMP_ENV_6/probe")"
-assert_true "$([ "$(cd "$env_toplevel_6" && pwd -P)" = "$(cd "$TMP_ENV_6/probe" && pwd -P)" ]; echo $?)" \
-  "Hook-Umgebung: mit gesetztem GIT_DIR löst git nach dem Sourcen der Helfer das Wegwerf-Repo auf, nicht das Original"
-for var_env_6 in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY; do
-  left_env_6="$(env "$var_env_6=/nicht/da" bash -c 'source "$1/tests/lib/assert-helpers.sh"; printf %s "${!2-unset}"' _ "$CHECKS_DIR" "$var_env_6")"
-  assert_true "$([ "$left_env_6" = unset ]; echo $?)" "Hook-Umgebung: $var_env_6 ist nach dem Sourcen der Helfer nicht mehr gesetzt"
-done
-rm -rf "$TMP_ENV_6"
 
 # ─── Factory-Issue #52: Testgruppen als Teilprozesse (Factory-ADR-066) ───────────────────────────
 # Stub-Gruppen in einem eigenen Treiber-Prozess (sonst zählten ihre Assertions in diese Suite): Ergebnisvertrag D3,
@@ -10346,8 +9902,47 @@ stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
 assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
 rm -rf "$TMP_81"
 
+# ─── Factory-Issue #122: Interrupt-Sentinel tasks/INTERRUPT-<id>.md im Factory-Anteil der .gitignore ───────────
+# Das Sentinel ist ein transientes Signal (Factory-ADR-004); breites Staging trug es in einen Task-PR
+# (nothra/tch-gastro-services#351). Geprüft wird das ausgelieferte Fragment, die zusammengesetzte .gitignore dieses
+# Repos prüft die Projekt-Suite.
+echo ""
+echo "#122 Interrupt-Sentinel im Factory-Anteil der .gitignore:"
+GI_FRAGMENT_122="$FACTORY_ROOT/docs/factory/gitignore.factory"
+TMP_122="$(mktemp -d)"; git -C "$TMP_122" init -q; cp "$GI_FRAGMENT_122" "$TMP_122/.gitignore"
+# git init setzt auf macOS core.ignorecase=true – dann träfe das Muster auch tasks/interrupt-122.md (AK3); fest aus
+git -C "$TMP_122" config core.ignorecase false
+for pr_122 in tasks/INTERRUPT-122.md tasks/INTERRUPT-1.md; do
+  git -C "$TMP_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 0 "$?" "#122 AK1: Fragment ignoriert $pr_122"
+done
+for pr_122 in tasks/interrupt-log.jsonl tasks/task-122-interrupt-sentinel-gitignoren.md tasks/interrupt-122.md; do
+  git -C "$TMP_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 1 "$?" "#122 AK3: Fragment ignoriert $pr_122 nicht"
+done
+# AK4: der Kommentar direkt über dem Muster grenzt Sentinel und Audit-Spur ab
+comment_122="$(awk '/^#/{c=c $0 "\n"; next} /^tasks\/INTERRUPT-/{printf "%s", c; exit} {c=""}' "$GI_FRAGMENT_122")"
+assert_true "$(grep_in "$comment_122" -qiF 'transient' && grep_in "$comment_122" -qF 'tasks/interrupt-log.jsonl'; echo $?)" \
+  "#122 AK4: Kommentar über dem Muster nennt das Sentinel transient und grenzt tasks/interrupt-log.jsonl ab"
+# AK5: breites Staging nimmt ein vorhandenes Sentinel nicht in den Index, die Nachbar-Artefakte schon
+mkdir -p "$TMP_122/tasks"
+printf 'interrupt\n' > "$TMP_122/tasks/INTERRUPT-122.md"
+printf '{}\n' > "$TMP_122/tasks/interrupt-log.jsonl"
+printf '# Task\n' > "$TMP_122/tasks/task-122-x.md"
+git -C "$TMP_122" add -A
+staged_122="$(git -C "$TMP_122" diff --cached --name-only)"
+assert_true "$(! grep_in "$staged_122" -qxF 'tasks/INTERRUPT-122.md'; echo $?)" "#122 AK5: git add -A staged das Sentinel nicht"
+assert_true "$(grep_in "$staged_122" -qxF 'tasks/interrupt-log.jsonl' && grep_in "$staged_122" -qxF 'tasks/task-122-x.md'; echo $?)" \
+  "#122 AK5: git add -A staged interrupt-log.jsonl und die Task-Datei"
+git -C "$TMP_122" reset -q
+git -C "$TMP_122" add tasks/
+staged_122="$(git -C "$TMP_122" diff --cached --name-only)"
+assert_true "$(! grep_in "$staged_122" -qxF 'tasks/INTERRUPT-122.md' && grep_in "$staged_122" -qxF 'tasks/task-122-x.md'; echo $?)" \
+  "#122 AK5: git add tasks/ staged das Sentinel nicht"
+rm -rf "$TMP_122"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
-# Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
+# Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh, dazu consumer-subset-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────

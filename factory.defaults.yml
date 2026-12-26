@@ -41,8 +41,8 @@ schemaVersion: 1
 # künftig ausschließlich hier (Template-Update). model_tiers.light bleibt frei
 # override-bar.
 model_tiers:
-  heavy: claude-opus-5-5   # CLAUDE_MODEL_HEAVY
-  light: claude-sonnet-5-5 # CLAUDE_MODEL_LIGHT
+  heavy: claude-opus-5-6   # CLAUDE_MODEL_HEAVY
+  light: claude-sonnet-5-6 # CLAUDE_MODEL_LIGHT
 
 # Pro Skill: Tier (→ Modell) + max_turns (Kosten-Deckel). Jeder Wert hat eine
 # Begründung am Knopf — das ist der Sinn von YAML statt JSON (ADR-009 #2).
@@ -68,7 +68,9 @@ skills:
     tier_by_size: { signal: proxy, threshold: 6 }  # @reason: AK-Zahl der Spec als Aufwand-Proxy; < 6 → light, >= 6 → heavy. @tradeoff: misst Spec-Detailtiefe, nicht garantiert Implementierungsaufwand (kalibrierbar, ADR-038).
     max_turns: 20                                  # @reason: Basis für kleine Tasks (unterhalb der ersten Stufe, 1–5 AK): TDD-Zyklen, schreibt Code.
     # Turn-Budget nach AK-Zahl der Spec (Factory-ADR-065): 1–5 AK → max_turns, ab mid.from → mid,
-    # ab high.from → high. Gleiche Messung wie tier_by_size (signal proxy), eigene Schwellen.
+    # ab high.from → high. max_turns ist Grundbudget und Untergrenze jeder Stufe (Budget = max(max_turns,
+    # Stufe), #112), keine Obergrenze: die harte Obergrenze ist 80 (Gate), ein festes Budget für alle
+    # Größen setzt MAX_TURNS. Gleiche Messung wie tier_by_size (signal proxy), eigene Schwellen.
     # @reason: Ein festes Budget von 20 Turns riss bei großen Tasks wiederholt (Task 47 mit 18 AK
     #   dreimal in Folge, Lesson „Turn-Limit"); die Pipeline brach ab und die Teilarbeit lag uncommittet.
     # @tradeoff: Kosten – ein /implement-Lauf darf ab 6 AK bis zum Doppelten, ab 12 AK bis zum
