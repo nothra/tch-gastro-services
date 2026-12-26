@@ -1,0 +1,36 @@
+// Schutz der Vitest-Suite vor einer nicht lokalen Datenbank (#358). Die DB-Integrationstests
+// schreiben und löschen auf der Datenbank, auf die `DATABASE_URL` zeigt – das darf nie INT oder PRD
+// sein. Eingebunden als `globalSetup` (vitest.global-setup.ts), gilt also für die ganze Suite.
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
+const REMEDY =
+  "Abhilfe: `DATABASE_URL` auf die lokale Datenbank setzen (`pnpm db:up`, siehe .env.example) " +
+  "oder die Variable entfernen – dann werden die DB-Integrationstests übersprungen.";
+
+/** Wirft, wenn die Tests mit dieser Umgebung nicht starten dürfen. */
+export function assertSafeTestDatabase(env: Record<string, string | undefined>): void {
+  if (!env.DATABASE_URL) return;
+
+  const violation = findViolation(env.DATABASE_URL);
+  if (violation) {
+    throw new Error(`Testlauf abgebrochen: ${violation} ${REMEDY}`);
+  }
+}
+
+// Die Meldungen nennen bewusst weder URL noch Host: Beides landet in Logs, und die URL enthält
+// Zugangsdaten. `URL.parse` statt `new URL`, weil dessen Fehler die Eingabe als `input` mitführt.
+function findViolation(databaseUrl: string): string | undefined {
+  const url = URL.parse(databaseUrl);
+  if (!url?.hostname) {
+    return "`DATABASE_URL` enthält keinen lesbaren Host.";
+  }
+  // `pg` verbindet sich mit dem Host aus diesem Parameter, nicht mit dem aus der URL.
+  if (url.searchParams.has("host")) {
+    return "`DATABASE_URL` enthält den Query-Parameter `host`, der den Host der URL überschreibt.";
+  }
+  if (!LOCAL_HOSTS.includes(url.hostname)) {
+    return "`DATABASE_URL` zeigt nicht auf eine lokale Datenbank (localhost, 127.0.0.1, ::1).";
+  }
+  return undefined;
+}

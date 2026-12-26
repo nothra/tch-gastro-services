@@ -22,6 +22,18 @@ Zusätzlich zu den generischen Werkzeugen (`gh`, `yq`, `claude`) aus `OPERATING.
 Projekt aufsetzen: siehe [README → DEV](../../README.md#dev--lokale-entwicklung)
 (`pnpm install` · `install-hooks.sh` · `.env.local` · `pnpm db:up` · `db:migrate` · `db:seed` · `pnpm dev`).
 
+## DB-Integrationstests
+
+Die Tests `db/{catalog,veranstaltung,verzehr,auslage,teilnehmer}.test.ts` schreiben und löschen auf der Datenbank,
+auf die `DATABASE_URL` zeigt.
+
+- **Lokal ausführen:** `pnpm db:up` · `pnpm db:migrate` · `pnpm dotenv -e .env.local -- vitest run`. `pnpm test` lädt
+  `.env.local` nicht; ohne `DATABASE_URL` werden diese Tests übersprungen.
+- **Schutz vor INT/PRD (#358):** Vitest bricht vor dem ersten Test ab, wenn der Host in `DATABASE_URL` nicht
+  `localhost`, `127.0.0.1` oder `::1` ist, nicht lesbar ist oder per Query-Parameter `host` überschrieben wird
+  (`db/test-database-guard.ts`, eingebunden über `vitest.global-setup.ts`). Das gilt für die ganze Vitest-Suite, nicht
+  für Playwright.
+
 ## Lokale Umgebung & Oberflächentests
 
 Die TCH-Details zu Schritt 4 von `/implement` (ausgelagert aus `.claude/commands/implement.md`
