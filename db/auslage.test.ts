@@ -15,8 +15,9 @@ import {
 } from "./auslage";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog veranstaltung.test.ts).
-// Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Ohne DB in CI
-// übersprungen. Nicht-destruktiv: nur selbst angelegte Zeilen per id abgeräumt.
+// Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne
+// DATABASE_URL übersprungen, in CI immer ausgeführt (#357). Nicht-destruktiv: nur selbst angelegte
+// Zeilen per id abgeräumt.
 const hasDb = Boolean(process.env.DATABASE_URL);
 
 const TEST_PREFIX = "__test__";

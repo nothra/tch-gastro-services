@@ -14,8 +14,8 @@ import {
 } from "./teilnehmer";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB. Voraussetzung:
-// `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). In CI ohne DB werden sie
-// übersprungen – die reine Logik (Zod-Schema, Actions) ist dort mockfrei abgedeckt.
+// `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne DATABASE_URL werden sie
+// übersprungen, in CI laufen sie immer (#357).
 // Tests sind nicht-destruktiv: sie räumen nur die selbst angelegten Zeilen per id wieder ab.
 const hasDb = Boolean(process.env.DATABASE_URL);
 

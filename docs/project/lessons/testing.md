@@ -547,3 +547,23 @@ geblieben oder der Test stillschweigend „grün" gerechnet worden. Erst der gle
 lassen, (2) isoliert auf ruhiger Maschine wiederholen (Load prüfen), (3) beide Messungen mit Load-Wert in die
 Task-Notiz; Coverage-Läufe dürfen die Datei per `--exclude` auslassen, wenn das ausdrücklich dasteht. Kein Issue ohne
 Auslöser jenseits „hohe Last" (Schwelle Factory-ADR-043).
+
+## Seitentest mit ungemockter Data-Layer wird nur durch parallele DB-Tests grün (aus #358, Probelauf)
+
+**Was passiert ist:** `app/nav-consistency.test.tsx` renderte `Home`, das `listOffeneVeranstaltungen()` ungemockt aus
+der DB las. Grün war der Fall nur, wenn ein paralleler DB-Test gerade eine offene Veranstaltung angelegt hatte; gegen
+eine frische, nur migrierte DB war die Datei in fünf von fünf Läufen rot.
+
+**Regel:** Ein Komponenten-/Seitentest mockt jeden Data-Layer-Aufruf der gerenderten Seite und vergleicht nur den
+Bereich, um den es geht (hier die Navigation „Bereiche“), nicht alle Links der Seite. Wer eine Suite neu gegen eine
+echte DB schaltet (CI), lässt sie vorher mehrmals gegen eine frische Datenbank laufen.
+
+## Guard über eine Verbindungs-URL muss sie so lesen wie der Treiber (aus #358, Test- und Security-Lauf)
+
+**Was passiert ist:** Der Test-DB-Guard liest den Host mit `URL.parse`, verbunden wird aber mit `pg`. Beides weicht ab:
+`pg` nimmt den Host aus dem Query-Parameter `host` (im Guard abgefangen), liest `[::1]` als Hostnamen und scheitert mit
+`ENOTFOUND` (der Guard erlaubte es zunächst), und kodiert URLs mit Leerzeichen vor dem Parsen um (aus dem Quelltext abgeleitet, nicht
+ausgeführt).
+
+**Regel:** Bei einem Guard vor einer fremden Bibliothek deren Parser lesen, Schema und Schreibweisen als enge Allow-List
+prüfen und jeden **erlaubten** Wert einmal mit der echten Bibliothek verbinden, nicht nur die verbotenen ablehnen.

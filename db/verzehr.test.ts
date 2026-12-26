@@ -8,7 +8,8 @@ import { addZeile, createVeranstaltung } from "./veranstaltung";
 import { adjustMenge, getPosition, listPositionen } from "./verzehr";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog veranstaltung.test.ts).
-// Voraussetzung: `pnpm db:up` + `pnpm db:migrate`. Ohne DB in CI übersprungen. Nicht-destruktiv:
+// Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne
+// DATABASE_URL übersprungen, in CI immer ausgeführt (#357). Nicht-destruktiv:
 // nur selbst angelegte Zeilen abgeräumt (verzehr_position via ON DELETE CASCADE der Zeile).
 const hasDb = Boolean(process.env.DATABASE_URL);
 
