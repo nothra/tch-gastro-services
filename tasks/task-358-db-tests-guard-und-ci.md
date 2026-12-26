@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Gemeinsame Umsetzung von #358 und #357 in einem PR.
@@ -116,3 +116,5 @@ Report: [`codify-358.md`](codify-358.md). Zwei Projekt-Lessons (`testing.md`), `
 ---
 Branch: `test/358-db-tests-guard-und-ci`
 Erstellt: 2026-12-26 19:32
+
+PR-Shepherd 2026-12-26: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
