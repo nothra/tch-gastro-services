@@ -16,21 +16,21 @@ Postgres-Datenbank aus. INT bleibt die Probe nach dem Merge.
 Spec: [`docs/specs/spec-483-e2e-am-pr-gegen-eigene-postgres-db.md`](../docs/specs/spec-483-e2e-am-pr-gegen-eigene-postgres-db.md)
 
 ## Akzeptanzkriterien
-- [ ] **AK1** GIVEN ein PR gegen `main` WHEN er geöffnet oder aktualisiert wird THEN baut die CI die App als
+- [x] **AK1** GIVEN ein PR gegen `main` WHEN er geöffnet oder aktualisiert wird THEN baut die CI die App als
       Produktions-Build und führt die E2E-Specs dagegen aus.
-- [ ] **AK2** GIVEN ein E2E-Lauf am PR WHEN er startet THEN nutzt er eine nur für diesen Lauf angelegte, vollständig
+- [x] **AK2** GIVEN ein E2E-Lauf am PR WHEN er startet THEN nutzt er eine nur für diesen Lauf angelegte, vollständig
       migrierte und geseedete Postgres-Datenbank derselben Major-Version wie lokal.
 - [x] **AK3** GIVEN ein E2E-Lauf am PR WHEN er läuft THEN braucht er kein Repository-Secret und greift nicht auf INT oder
       PRD zu.
 - [x] **AK4** GIVEN ein PR, der eine E2E-geprüfte Funktion bricht WHEN der Lauf endet THEN ist der Check rot.
-- [ ] **AK5** GIVEN der Check am PR WHEN er gemeldet wird THEN hat er einen festen, eigenen Namen und wird bei jedem PR
+- [x] **AK5** GIVEN der Check am PR WHEN er gemeldet wird THEN hat er einen festen, eigenen Namen und wird bei jedem PR
       gemeldet, auch bei reinen Doku-PRs. (Voraussetzung für einen Required Check: Ein nie gemeldeter Check blockiert den
       Merge dauerhaft.)
-- [ ] **AK6** GIVEN ein E2E-Lauf am PR WHEN er endet THEN wurden alle Tests unter `e2e/` ausgeführt, ausgenommen allein die
+- [x] **AK6** GIVEN ein E2E-Lauf am PR WHEN er endet THEN wurden alle Tests unter `e2e/` ausgeführt, ausgenommen allein die
       Capture-Spec.
 - [x] **AK7** GIVEN ein Test außer der Capture-Spec wird am PR übersprungen (z. B. neue Spec mit nicht gesetztem
       Schalter, fehlende Login-Daten) WHEN der Lauf endet THEN ist der Check rot und nennt den übersprungenen Test.
-- [ ] **AK8** GIVEN parallele Ausführung mit der in CI genutzten Worker-Zahl WHEN der Lauf fünfmal nacheinander auf je
+- [x] **AK8** GIVEN parallele Ausführung mit der in CI genutzten Worker-Zahl WHEN der Lauf fünfmal nacheinander auf je
       frischer Datenbank läuft THEN ist er jedes Mal grün, ohne dass ein Test eine Wiederholung braucht.
 - [x] **AK9** GIVEN das Deploy-Gate nach dem Merge WHEN E2E gegen INT läuft THEN werden dort wie bisher keine
       datenanlegenden Specs ausgeführt.
@@ -40,7 +40,7 @@ Spec: [`docs/specs/spec-483-e2e-am-pr-gegen-eigene-postgres-db.md`](../docs/spec
       E2E-Specs starten nicht.
 - [x] **FS2** GIVEN die App startet nicht oder antwortet nicht WHEN die Wartezeit abläuft THEN ist der Check rot, statt
       unbegrenzt zu hängen.
-- [ ] **FS3** GIVEN ein E2E-Test schlägt am PR fehl WHEN der Lauf endet THEN ist der Playwright-Report als Artefakt
+- [x] **FS3** GIVEN ein E2E-Test schlägt am PR fehl WHEN der Lauf endet THEN ist der Playwright-Report als Artefakt
       abrufbar.
 
 ## Technische Notizen
@@ -73,11 +73,7 @@ Reihenfolge für `/implement`:
   genannt, Exit 1. Dass allein übersprungene Tests den Lauf rot machen, belegt `e2e-skip-waechter.test.ts`.
 - **AK3, AK9, FS1, FS2** sind über Verdrahtung und Konfiguration belegt (`ci-e2e-tests.sh`, `e2e-ci-config.test.ts`), **AK10**
   über `e2e-daten-schalter.test.ts`; keiner davon durch einen echten Fehlerfall in CI.
-- **Offener Nachtest – AK1, AK2, AK5, AK6, FS3:** erst am PR belegbar (Job gemeldet, alle 44 Tests grün, Artefakt bei
-  einem roten Lauf).
-- **Offener Nachtest – AK8:** Fünf Läufe auf je frischer Datenbank fehlen. Der Start einer Datenbank (`docker run`,
-  `pnpm db:up`) brauchte in der Session eine Freigabe. Seit dem Umbau der Schalter lief also noch keine datenanlegende
-  Spec. Nachholen: lokal nach `docs/project/betrieb.md` → „E2E am PR" oder den Job am PR fünfmal laufen lassen.
+- AK1, AK2, AK5, AK6, AK8 und FS3 waren hier noch offen, belegt unter „Nachweise am PR #485".
 - Der Abbruch bei nicht lokalem Ziel prüft die Ziel-URL (ADR-065 §6), nicht `DATABASE_URL`. Ein lokaler Server mit einer
   INT-Datenbank würde nicht erkannt.
 
@@ -89,15 +85,28 @@ Reihenfolge für `/implement`:
   Vorher endete er mit Exit 1 und schrieb `playwright-report/` neu; beides per Lauf bestätigt.
 - **`playwright.config.ts`** nutzt für „lokal" dieselbe Host-Prüfung wie der Datenschalter. Neu: Bei
   `PLAYWRIGHT_BASE_URL=http://127.0.0.1:…` startet Playwright den Dev-Server. Der Standardlauf ist unverändert.
-- **Weiter offen: AK8.** Der Start der Datenbank (`docker run`) wurde in der Session erneut nicht freigegeben.
 - **Für `/refactor` übrig:** doppelte Service-Prüfungen in `ci-db-tests.sh`/`ci-e2e-tests.sh` und die gleichlautende
   Schalter-Begründung in den Kopfkommentaren der zwölf Specs.
+
+### Nachweise am PR #485 (2026-12-26)
+
+- **AK8:** fünf Läufe auf demselben Dateistand (`4bc05d5` = `f32ee15`), je eigene Datenbank, 2 Worker, `retries: 0`: jedes
+  Mal 44 von 44 Tests grün (42 bis 47 s). CI-Runs 52011185339 (Versuche 1–3) und 52011580643 (Versuche 1–2). Die beiden Runs
+  liefen teilweise gleichzeitig statt streng nacheinander; Runner und Datenbank sind je Lauf getrennt.
+- **AK1, AK2, AK6:** dieselben Läufe: Build, Migration und Seed, danach alle 44 Tests ohne die Capture-Spec.
+- **AK4, AK7, FS3:** Wegwerf-Commit `b401726` (mit `f32ee15` entfernt), Run 52011354433: 1 Test fehlgeschlagen, 1 übersprungen
+  und vom Wächter genannt, Check rot, Artefakt `playwright-report` heruntergeladen.
+- **AK5:** Der Check `e2e` meldet sich am PR. Für reine Doku-PRs belegt das nur die Verdrahtung (kein Filter am Trigger, kein
+  `if` am Job, geprüft in `ci-e2e-tests.sh`); einen solchen PR gab es noch nicht.
+- **Logs je Versuch lesen:** `gh run view <run> --attempt <n> --log`. Mit `--job <id>` kam für ältere Versuche das Log des
+  letzten Versuchs.
 
 ## Offene Fragen
 Keine.
 
 ## Review-Findings
-Runde 1: [`review-483.md`](review-483.md) – NEEDS_REWORK, keine kritischen, drei wichtige Findings (zwei behoben, AK8 offen).
+Runde 1: [`review-483.md`](review-483.md) – NEEDS_REWORK, keine kritischen, drei wichtige Findings, zwei
+behoben, das dritte (fehlende Nachweise) am PR #485 belegt.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
