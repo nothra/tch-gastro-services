@@ -30,7 +30,8 @@ auf die `DATABASE_URL` zeigt.
 - **Lokal ausführen:** `pnpm db:up` · `pnpm db:migrate` · `pnpm dotenv -e .env.local -- vitest run`. `pnpm test` lädt
   `.env.local` nicht; ohne `DATABASE_URL` werden diese Tests übersprungen.
 - **Schutz vor INT/PRD (#358):** Vitest bricht vor dem ersten Test ab, wenn der Host in `DATABASE_URL` nicht
-  `localhost` oder `127.0.0.1` ist, nicht lesbar ist oder per Query-Parameter `host` überschrieben wird
+  `localhost` oder `127.0.0.1` ist, nicht lesbar ist, nicht mit
+  `postgres://` bzw. `postgresql://` beginnt, Leerzeichen enthält oder per Query-Parameter `host` überschrieben wird
   (`db/test-database-guard.ts`, eingebunden über `vitest.global-setup.ts`). Das gilt für die ganze Vitest-Suite, nicht
   für Playwright.
 - **In CI (#357):** Der Job `test` (`.github/workflows/ci.yml`) startet einen Postgres-Service mit dem Image aus

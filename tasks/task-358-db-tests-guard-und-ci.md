@@ -83,7 +83,8 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 ### Befund zweiter Testlauf (2026-12-26, nach dem `[::1]`-Fix)
 - 128/128 Testdateien, 1945/1945 Tests grün, keine übersprungen (eigene lokale DB); Coverage Lines 98,87 %.
 - **Führendes Leerzeichen:** Der Guard liest bei `" postgresql://localhost/…"` den Host `localhost`, `pg` dagegen
-  `base`. INT/PRD werden nicht erreicht, der Wortlaut von AK1 ist aber verletzt. Entscheidung offen.
+  `base`. INT/PRD werden nicht erreicht, der Wortlaut von AK1 ist aber verletzt. **Behoben** nach Entscheidung des Nutzers
+  (Schema- und Leerzeichen-Prüfung, AK2 ergänzt).
 
 ### Befund Testlauf (2026-12-26)
 - **AK7 belegt:** CI-Lauf 51995917852 (Stand `8f4c6c3`): Migration erfolgreich, 128/128 Testdateien und
@@ -91,7 +92,7 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 - **`[::1]`:** Der Guard lässt die Schreibweise wie in AK1 vorgesehen durch, `pg` verbindet sich damit aber nicht
   (`ENOTFOUND [::1]`, vom Test-Agenten nachgestellt). Die DB-Tests schlagen dann laut fehl; eine fremde Datenbank
   wird nicht erreicht. **Behoben** nach Entscheidung des Nutzers: Der Guard lehnt `[::1]` ab, AK1 ist angepasst.
-  Die Schema-Prüfung aus #484 bleibt offen.
+  Die Schema-Prüfung aus #484 wurde danach ebenfalls umgesetzt.
 
 ### Refactoring (2026-12-26)
 - Guard-Test: Muster der Vitest-Zusammenfassung als Konstante `PASSED_TESTS_SUMMARY`.

@@ -42,7 +42,8 @@ hängt davon ab, ob gerade eine offene Veranstaltung existiert.
       startet THEN bricht der Lauf vor dem ersten Test mit Exit-Code ≠ 0 ab, und die Meldung nennt Grund und
       Abhilfe. (`::1` gehört nicht dazu: `pg` kann sich mit `[::1]` in der URL nicht verbinden, #484.)
 - [ ] **AK2** GIVEN eine `DATABASE_URL`, die nicht parsebar ist oder keinen Host enthält WHEN Vitest startet THEN
-      bricht der Lauf ebenso ab.
+      bricht der Lauf ebenso ab. Dasselbe gilt, wenn sie nicht mit `postgres://` oder `postgresql://` beginnt oder
+      Leerzeichen enthält (`pg` liest sie dann anders, #484).
 - [ ] **AK3** GIVEN eine `DATABASE_URL` mit lokalem Host und einem Query-Parameter `host` WHEN Vitest startet THEN
       bricht der Lauf ebenso ab (der `pg`-Treiber verbindet sich dann mit dem Host aus dem Parameter).
 - [ ] **AK4** GIVEN ein Abbruch nach AK1–AK3 WHEN die Meldung ausgegeben wird THEN enthält sie weder die URL noch

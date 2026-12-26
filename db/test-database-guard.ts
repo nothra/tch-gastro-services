@@ -5,6 +5,8 @@
 // Ohne `[::1]`: `pg` reicht die Klammern an die Namensauflösung weiter (ENOTFOUND, #484).
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
+const PLAIN_POSTGRES_URL = /^postgres(ql)?:\/\/\S*$/;
+
 const REMEDY =
   "Abhilfe: `DATABASE_URL` auf die lokale Datenbank setzen (`pnpm db:up`, siehe .env.example) " +
   "oder die Variable entfernen – dann werden die DB-Integrationstests übersprungen.";
@@ -34,6 +36,10 @@ function findViolation(databaseUrl: string): string | undefined {
   const url = URL.parse(databaseUrl);
   if (!url?.hostname) {
     return "`DATABASE_URL` enthält keinen lesbaren Host.";
+  }
+  // Enge Allow-List: Bei Leerzeichen oder anderem Schema liest `pg` die URL anders als `URL.parse` (#484).
+  if (!PLAIN_POSTGRES_URL.test(databaseUrl)) {
+    return "`DATABASE_URL` muss mit postgres:// oder postgresql:// beginnen und darf keine Leerzeichen enthalten.";
   }
   // `pg` verbindet sich mit dem Host aus diesem Parameter, nicht mit dem aus der URL.
   if (url.searchParams.has("host")) {

@@ -53,6 +53,19 @@ describe("assertSafeTestDatabase", () => {
     expect(messageFor(databaseUrl)).toMatch(/keinen lesbaren Host/);
   });
 
+  // `pg` liest solche Werte anders als `URL.parse`: Ein führendes Leerzeichen ergibt dort den Host `base`.
+  it.each([
+    ["führendes Leerzeichen", " postgresql://localhost/tch_dev"],
+    ["abschließender Zeilenumbruch", "postgresql://localhost/tch_dev\n"],
+    ["Leerzeichen im Pfad", "postgresql://localhost/tch dev"],
+    ["fremdes Schema", "http://localhost/tch_dev"],
+    ["Schema in Großschreibung", "POSTGRESQL://localhost/tch_dev"],
+    ["Schema ohne Schrägstriche", "postgresql:localhost"],
+  ])("should_reject_when_urlIsNotPlainPostgresUrl (%s)", (_label, databaseUrl) => {
+    // `postgresql:localhost` hat keinen Host und fällt schon an der Host-Prüfung.
+    expect(messageFor(databaseUrl)).toMatch(/postgres:\/\/|keinen lesbaren Host/);
+  });
+
   it.each([
     ["entfernter Host", "postgresql://localhost/tch_dev?host=db.example.com"],
     [
