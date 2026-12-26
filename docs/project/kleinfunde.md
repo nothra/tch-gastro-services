@@ -19,6 +19,24 @@
 
 ## Offen
 
+### `app-adr-number-check.sh` übergeht ADR-Dateien mit abweichendem Nummernpräfix still
+
+- **Wo:** [`scripts/project/checks/pre-push.d/app-adr-number-check.sh:40`](../../scripts/project/checks/pre-push.d/app-adr-number-check.sh)
+  – Filter `[0-9]{3,}-` (verifiziert am 2026-12-26).
+- **Was:** Eine getrackte Datei mit zweistelligem Präfix oder Unterstrich statt Bindestrich zählt nicht mit, der
+  lokale Push-Gate bleibt grün; erst der Index-Vergleich der Projekt-Suite fängt sie in CI. Heute gibt es keine.
+- **Fix:** Solche Namen mit Exit 2 melden, plus ein Testfall.
+- **Herkunft:** `/review` #321, Runde 2 (Nitpick).
+
+### `adr-prefix-check.sh` nennt im Kopf nicht, dass gleiche Nummern ein fehlendes `Factory-` verdecken
+
+- **Wo:** [`scripts/project/checks/pre-push.d/adr-prefix-check.sh:4-5`](../../scripts/project/checks/pre-push.d/adr-prefix-check.sh)
+  – verifiziert am 2026-12-26.
+- **Was:** Gibt es eine Nummer als App- und als Factory-ADR (seit #321 auch 063 und 064), besteht ein Verweis ohne
+  Präfix den Check, auch wenn die Factory-ADR gemeint ist. `docs/adr/README.md` nennt die Grenze, der Check nicht.
+- **Fix:** Ein Satz im Kopfkommentar.
+- **Herkunft:** `/review` #321, Runde 2 (Nitpick).
+
 ### `createWalkInAction`: Anlegen und Hinzufügen nicht atomar
 
 - **Wo:** [`app/veranstaltung/actions.ts:405-418`](../../app/veranstaltung/actions.ts) – verifiziert

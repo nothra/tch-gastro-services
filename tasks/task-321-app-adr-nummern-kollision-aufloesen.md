@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -100,6 +100,7 @@ geteilt, Warum-Kommentar zum Link-Check in `app-adr-number-tests.sh`. Projekt-Su
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Report: [codify-321](codify-321.md).
 
 ---
 Branch: `fix/321-app-adr-nummern-kollision-aufloesen`
