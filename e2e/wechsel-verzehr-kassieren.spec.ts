@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 
@@ -7,12 +8,9 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // Personenbezug den echten Router-Übergang und ein Neuladen übersteht, dass die Hervorhebung am
 // echten DOM ankommt und dass der Tastaturfokus real im `Erhalten`-Feld der Zielzeile landet.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Veranstaltung +
-// Teilnehmer), und der Standardlauf fährt in CI gegen die persistente INT-Umgebung
-// (deploy-gate.yml) – die übrigen Specs sind dort rein lesend. Nur mit gesetztem
-// E2E_WECHSEL_308=1 aktiv. Lokal ausführen:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_WECHSEL_308=1 pnpm exec dotenv -e .env.local -- playwright test e2e/wechsel-verzehr-kassieren.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/wechsel-verzehr-kassieren.spec.ts
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";
@@ -65,7 +63,7 @@ function kassierZeile(page: Page, name: string) {
 }
 
 test.describe("Personenbezogener Wechsel Verzehr ↔ Kassieren (#308)", () => {
-  test.skip(!process.env.E2E_WECHSEL_308, "nur mit E2E_WECHSEL_308=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
 
   test("Hin- und Rückweg tragen den Personenbezug – über echten Router und Neuladen", async ({

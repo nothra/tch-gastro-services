@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import {
   einstellungenDialog,
   teilnehmerAnlegenUndHinzufuegen,
@@ -16,17 +17,15 @@ import { auslageMenueKnopf, erfasseAuslage, waehleAuslageAktion } from "./helper
 // auf dem Auslöser steht und dass ein Toast über einem offen bleibenden modalen Dialog bedienbar
 // ist, statt verdeckt darunter zu liegen (FS6).
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt in CI gegen die persistente INT-Umgebung und ist dort rein lesend (wie
-// veranstaltung-bearbeiten-loeschen.spec.ts). Nur mit gesetztem E2E_372=1 aktiv. Lokal:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_372=1 pnpm exec dotenv -e .env.local -- playwright test e2e/bestaetigen-rueckmelden.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/bestaetigen-rueckmelden.spec.ts
 //
 // Alle Namen tragen das `__test__`-Präfix der DB-Integrationstests (geteilte Dev-DB, #346). Die
 // Veranstaltungen räumen sich selbst ab; einen Katalog kann die App nicht löschen – der Test
 // hinterlässt ihn deaktiviert, mit Lauf-Zeitstempel im Namen, damit Läufe nicht kollidieren.
 
-test.skip(!process.env.E2E_372, "legt Daten an – nur mit E2E_372=1 (siehe Kopfkommentar)");
+nurMitDatenSchalter();
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";

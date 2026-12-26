@@ -38,6 +38,31 @@ auf die `DATABASE_URL` zeigt.
   `docker-compose.yml`, migriert ihn und führt die Tests dagegen aus. Fehlt dort `DATABASE_URL`, bricht der Lauf ab,
   statt sie zu überspringen.
 
+## E2E am PR
+
+Der Job `e2e` (`.github/workflows/ci.yml`, #483, [ADR-065](../adr/065-e2e-am-pr-gegen-wegwerf-postgres.md)) baut die App,
+migriert und seedet eine frische Postgres-Datenbank im Job und führt alle Specs unter `e2e/` dagegen aus. Einzige Ausnahme
+ist die Capture-Spec `anleitung-veranstalter.spec.ts`. Er braucht kein Secret und erreicht weder INT noch PRD.
+
+- **Was er nicht prüft:** Vercel-Build, Neon-Treiber und produktionsnahe Daten. Das bleibt beim Deploy-Gate.
+- **Übersprungener Test = roter Check:** Der Skip-Wächter (`e2e/ci/skip-waechter.ts`) nennt jeden übersprungenen
+  oder nicht gestarteten Test. Steht darüber ein Fehlschlag, ist der die Ursache.
+- **Keine Wiederholung:** Ein Test, der erst im zweiten Anlauf grün würde, macht den Check rot.
+- **Fehlschlag untersuchen:** Report und Trace liegen als Artefakt `playwright-report` am Lauf (7 Tage).
+
+**Neue Spec, die Daten anlegt:** `nurMitDatenSchalter()` aus `e2e/helpers/daten.ts` aufrufen, auf Dateiebene oder zu Beginn
+von `test.describe`. Sie läuft dann am PR mit, im Deploy-Gate und beim einfachen `pnpm test:e2e` nicht. Mehr ist nicht nötig.
+
+**Neue Spec, die nur liest:** in `scripts/project/tests/e2e-daten-schalter.test.ts` unter `OHNE_DATENSCHALTER` eintragen. Sie
+läuft auch im Deploy-Gate gegen INT. Fehlt einer neuen Spec beides, Schalter und Eintrag, ist der Check `test` rot.
+
+**Datenanlegende Specs lokal starten:** `E2E_DATEN=1 pnpm test:e2e e2e/<name>.spec.ts`. Das schreibt in die Datenbank aus
+`.env.local`. Zeigt die Ziel-URL nicht auf `localhost` oder `127.0.0.1`, bricht der Lauf ab. `DATABASE_URL` prüft er nicht:
+Ein lokaler Server mit INT-Datenbank wird nicht erkannt, also vorher in `.env.local` nachsehen.
+
+**PR-Lauf lokal nachstellen:** eine leere Postgres-Datenbank starten, die Umgebungsvariablen des Jobs setzen und dessen
+Schritte ab „App bauen" ausführen. Port 3000 muss frei sein.
+
 ## Lokale Umgebung & Oberflächentests
 
 Die TCH-Details zu Schritt 4 von `/implement` (ausgelagert aus `.claude/commands/implement.md`
@@ -55,7 +80,7 @@ Handler-Direktaufruf die `proxy.ts`-Ebene umging):
    Oberfläche im Browser durchklicken/screenshotten (deckt sich mit `/verify`).
 
 Oberflächentests sind **nicht** in den pre-push-Gates verankert (Gates = Lint + `pnpm test`);
-sie laufen zusätzlich und werden in der Task-Datei als erledigt vermerkt.
+sie laufen zusätzlich und werden in der Task-Datei als erledigt vermerkt. Am PR führt sie der Job `e2e` aus (siehe oben).
 
 **Stage 3 (`FACTORY_STAGE=3`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
 Browser vorhanden. Die interaktive Browser-Verifikation entfällt; automatisierte E2E

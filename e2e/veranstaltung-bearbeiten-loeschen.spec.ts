@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import {
   teilnehmerAnlegenUndHinzufuegen,
   kopfAktion,
@@ -17,12 +18,9 @@ import { toast } from "./helpers/toast";
 // Dokumentwechsel ist (AK9) – jsdom meldet an dieser Stelle nur „Not implemented: navigation to
 // another Document".
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der
-// Standardlauf fährt in CI gegen die persistente INT-Umgebung (deploy-gate.yml) und ist dort rein
-// lesend – dieselbe Begründung wie bei wechsel-verzehr-kassieren.spec.ts. Nur mit gesetztem
-// E2E_VERANSTALTUNG_352=1 aktiv. Lokal ausführen:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_VERANSTALTUNG_352=1 pnpm exec dotenv -e .env.local -- playwright test e2e/veranstaltung-bearbeiten-loeschen.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/veranstaltung-bearbeiten-loeschen.spec.ts
 //
 // Alle drei Tests räumen ihre Veranstaltung am Ende selbst wieder ab (der Lösch-Weg ist ohnehin Teil
 // des Prüfgegenstands). Alle angelegten Namen tragen das `__test__`-Präfix der
@@ -104,7 +102,7 @@ async function kassiere(page: Page, detailPfad: string, name: string, betrag: st
 }
 
 test.describe("Veranstaltung bearbeiten und löschen (#352)", () => {
-  test.skip(!process.env.E2E_VERANSTALTUNG_352, "nur mit E2E_VERANSTALTUNG_352=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
 
   test("AK1: geänderte Metadaten überstehen den Roundtrip und ein echtes Neuladen", async ({

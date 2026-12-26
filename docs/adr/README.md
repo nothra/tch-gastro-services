@@ -69,3 +69,4 @@ passt).
 | 062 | [„Katalog bearbeiten" – Mehr-Aktionen-Dialog mit Bestätigungsschritt statt Dialog über Dialog](062-katalog-bearbeiten-dialog-bestaetigungsschritt.md) | Accepted |
 | 063 | [Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren](063-verzehr-groesse-anzeigen-gruppieren.md) | Accepted |
 | 064 | [Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)](064-deploy-freeze-bei-rotem-gate.md) | Accepted |
+| 065 | [E2E am PR gegen eine Wegwerf-Postgres im CI-Job](065-e2e-am-pr-gegen-wegwerf-postgres.md) | Accepted |

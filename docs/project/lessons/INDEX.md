@@ -94,6 +94,7 @@
 - Factory-Sync löscht/ersetzt eine Datei, die Projekt-Tests lesen (`OWNERSHIP.md`, `FACTORY.md`): Suite nach dem letzten Eingriff laufen lassen, Pfade in `scripts/project/tests/` greppen, auf `factory.lock` umstellen, veraltete Migrationstests entfernen (aus #428, Review-Iteration 1)
 - Seitentest mit ungemockter Data-Layer wird nur durch parallele DB-Tests grün – alle Aufrufe mocken, Vergleich auf den Zielbereich begrenzen (aus #358) · **Laden bei:** `/implement`, `/test`, `/review` – bei Seiten-Tests oder neuem DB-Testlauf
 - Guard über eine Verbindungs-URL muss sie so lesen wie der Treiber (`pg`: `host`-Parameter, `[::1]`) – erlaubte Werte real verbinden (aus #358) · **Laden bei:** `/implement`, `/review`, `/security-review` – bei Prüfungen auf URLs/Verbindungs-Strings
+- Test, der `playwright test --list` aufruft, überschreibt `playwright-report/` – `--reporter=list` und Exit-Code prüfen (aus #483, Review-Runde 1) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests, die ein Werkzeug als Kindprozess aufrufen
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 

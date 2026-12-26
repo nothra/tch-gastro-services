@@ -124,6 +124,13 @@ einem **Protection-Bypass-Secret** durch (der Schutz für menschliche Zugriffe b
 - **Vercel-Env** (Scope *Production*): `NEXT_PUBLIC_STAGE=prd`, `DATABASE_URL=<PRD-Neon-Pooled>`, `AUTH_SECRET=<prd-secret>`.
 - **Migrationen laufen automatisch im Gate** (`pnpm db:migrate:prd`, ADR-017) – erst **nachdem** dieselbe Migration auf INT (Reset-from-PRD → anonymisiert → migriert → E2E) grün war, und **vor** dem Promote (fail-closed: Migration rot → kein Promote). `.env.prd` ist nur noch für **manuelle** Sonderfälle (Hotfix/Reparatur) gedacht.
 
+### PR-Checks (vor dem Merge)
+
+`.github/workflows/ci.yml` prüft jeden PR mit drei Jobs: `lint`, `test` (Vitest inkl. DB-Integrationstests) und `e2e`
+(alle Playwright-Specs gegen den Produktions-Build und eine frische Postgres-Datenbank im Job, ohne Secrets, ADR-065).
+Vercel-Build, Neon-Treiber und produktionsnahe Daten prüft erst das Deploy-Gate nach dem Merge.
+Details: [`docs/project/betrieb.md` → E2E am PR](docs/project/betrieb.md#e2e-am-pr).
+
 ### Deploy-Gate (E2E vor Production)
 
 `.github/workflows/deploy-gate.yml` entkoppelt Prod vom `main`-Push:
@@ -190,7 +197,7 @@ durch einen späteren, evtl. **flaky-grünen** Lauf still überholt werden (Vorf
 | `pnpm dev` / `pnpm build` / `pnpm start` | Entwicklung / Produktions-Build / Start |
 | `pnpm lint` · `pnpm format` · `pnpm format:check` | ESLint · Prettier |
 | `pnpm test` · `pnpm test:coverage` | Vitest (Unit) |
-| `pnpm test:e2e` | Playwright-Oberflächentests gegen **DEV** (startet Dev-Server; DB via `pnpm db:up`) |
+| `pnpm test:e2e` | Playwright-Oberflächentests gegen **DEV** (startet Dev-Server; DB via `pnpm db:up`); mit `E2E_DATEN=1` auch die Specs, die Daten anlegen |
 | `pnpm test:e2e:int` | Playwright gegen **INT** (Vercel-Preview; benötigt `VERCEL_AUTOMATION_BYPASS_SECRET` in `.env.int`) |
 | `pnpm db:up` · `pnpm db:down` | lokale Docker-Postgres starten/stoppen (DEV) |
 | `pnpm db:generate` | Drizzle-Migration aus dem Schema erzeugen (offline) |

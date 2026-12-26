@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 import { toast } from "./helpers/toast";
@@ -10,11 +11,9 @@ import { toast } from "./helpers/toast";
 // native `<details>` per Tastatur, die Server-Ablehnung im Bestätigungsdialog und das Layout bei
 // 375 px (AK11/AK24).
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt in CI gegen die persistente INT-Umgebung und ist dort rein lesend – dieselbe Begründung wie
-// bei veranstaltung-detailseite.spec.ts. Nur mit gesetztem E2E_KASSIEREN_371=1 aktiv:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_KASSIEREN_371=1 pnpm exec dotenv -e .env.local -- playwright test e2e/kassieren-summe-abschluss.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/kassieren-summe-abschluss.spec.ts
 //
 // Kassierte Veranstaltungen lassen sich nicht löschen (#352 AK6) – sie bleiben als `__test__`-
 // präfixierter Bestand in der geteilten Dev-DB liegen (#346), wie die angelegten Gäste.
@@ -106,7 +105,7 @@ function abrechnungImDetail(page: Page) {
 }
 
 test.describe("Kassieren: Summe oben, Spende live, Abschluss im Kopf (#371)", () => {
-  test.skip(!process.env.E2E_KASSIEREN_371, "nur mit E2E_KASSIEREN_371=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
 
   test("AK1/AK6/AK8/AK9/AK11/AK12/AK14/AK15/AK17: Kassieren-Seite bei 375 px", async ({ page }) => {

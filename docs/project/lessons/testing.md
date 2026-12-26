@@ -522,6 +522,9 @@ Review-Finding. Beim Anlegen einer Opt-in-Spec den Lauf (eigener Port, `localhos
 `/implement`-Schritt** ausführen, bevor die Oberflächentest-Checkbox hängt. Grenze mitschreiben: Eine verzögerte
 Server-Ablehnung lässt sich im E2E nicht ohne Eingriff in die Action erzeugen – solche Zustände bleiben jsdom-belegt.
 
+**Stand seit #483:** Die Einzelschalter sind durch `E2E_DATEN=1` ersetzt (`nurMitDatenSchalter()`, `e2e/helpers/daten.ts`).
+Am PR laufen diese Specs im Job `e2e` immer mit; ein übersprungener Test macht den Check rot (ADR-065).
+
 ## Projekt-Test liest eine Datei, die ein Factory-Sync löscht oder ersetzt (aus #428, Review-Iteration 1)
 
 **Was passiert ist:** Der Sync auf Factory `v0.8.0` löschte `docs/factory/OWNERSHIP.md` und ersetzte `FACTORY.md`. Zwei
@@ -567,3 +570,11 @@ ausgeführt).
 
 **Regel:** Bei einem Guard vor einer fremden Bibliothek deren Parser lesen, Schema und Schreibweisen als enge Allow-List
 prüfen und jeden **erlaubten** Wert einmal mit der echten Bibliothek verbinden, nicht nur die verbotenen ablehnen.
+
+## Ein Test, der `playwright test --list` aufruft, überschreibt den HTML-Report (aus #483, Review-Runde 1)
+
+**Was passiert ist:** `e2e-ci-config.test.ts` rief `playwright test --list` mit der CI-Konfiguration auf. Der Aufruf nutzte
+deren Reporter, schrieb `playwright-report/` neu und endete mit Exit 1. Der Test las nur die Ausgabe und blieb grün.
+
+**Regel:** Ruft ein Test ein Werkzeug des Projekts als Kindprozess auf, neutralisiert er dessen Schreibwirkungen (hier
+`--reporter=list`) und prüft den Exit-Code, nicht nur die Ausgabe.

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import {
   anlegeSchritt,
   oeffneLoeschDialog,
@@ -18,16 +19,14 @@ import { toast } from "./helpers/toast";
 // `<dialog>`, den Server-Action-Roundtrip mit Anlegen + Hinzufügen und die Duplikat-Warnung gegen
 // die echte DB (ADR-022).
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt in CI gegen die persistente INT-Umgebung und ist dort rein lesend (wie
-// veranstaltung-detailseite.spec.ts). Nur mit gesetztem E2E_404=1 aktiv:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_404=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-anlegen.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-anlegen.spec.ts
 //
 // Die Veranstaltung räumt sich am Ende über den Lösch-Weg ab; angelegte Teilnehmer bleiben mit dem
 // `__test__`-Präfix der DB-Integrationstests liegen (geteilte Dev-DB, #346).
 
-test.skip(!process.env.E2E_404, "legt Daten an – nur mit E2E_404=1 (siehe Kopfkommentar)");
+nurMitDatenSchalter();
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";

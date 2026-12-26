@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { istLokalesZiel, verlangeLokalesZiel } from "./e2e/helpers/daten";
 
 // Ziel-Stage steuert baseURL + ob ein lokaler Dev-Server gestartet wird.
 //   lokal (test:e2e, .env.local):  NEXT_PUBLIC_STAGE=dev → http://localhost:3000 (+ webServer)
@@ -9,7 +10,9 @@ const INT_URL = "https://tch-gastro-services-git-int-tch-developers.vercel.app";
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL ?? (stage === "int" ? INT_URL : "http://localhost:3000");
 
-const isLocal = baseURL.includes("localhost");
+verlangeLokalesZiel(process.env, baseURL);
+
+const isLocal = istLokalesZiel(baseURL);
 
 // Vercel Deployment Protection umgehen (nur INT): Header an jede Anfrage.
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;

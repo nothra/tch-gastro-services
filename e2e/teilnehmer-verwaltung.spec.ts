@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { oeffneTeilnehmerAnlegen, schickeAnlegeDialogAb } from "./helpers/listenseiten";
 import { toast } from "./helpers/toast";
 
@@ -7,13 +8,13 @@ import { toast } from "./helpers/toast";
 // Zeile zwischen den Aufklappern „Aktiv"/„Deaktiviert" nach der Revalidierung samt Fokus (AK3.5)
 // und die Tipp-Höhe – was jsdom nicht belegen kann.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an. Nur mit E2E_405=1:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_405=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-verwaltung.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-verwaltung.spec.ts
 // Der angelegte Teilnehmer trägt das `__test__`-Präfix (geteilte Dev-DB, #346) und bleibt
 // deaktiviert liegen – Teilnehmer lassen sich nicht löschen.
 
-test.skip(!process.env.E2E_405, "legt Daten an – nur mit E2E_405=1 (siehe Kopfkommentar)");
+nurMitDatenSchalter();
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";
