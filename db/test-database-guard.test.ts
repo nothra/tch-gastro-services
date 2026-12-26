@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import { assertSafeTestDatabase } from "./test-database-guard";
 
@@ -36,6 +37,8 @@ describe("assertSafeTestDatabase", () => {
     ["localhost als Datenbankname", "postgresql://db.example.com/localhost"],
     ["localhost im Query-Parameter", "postgresql://db.example.com/tch_dev?x=@localhost"],
     ["127.0.0.1 als Präfix", "postgresql://127.0.0.1.example.com/tch_dev"],
+    ["andere Loopback-Adresse", "postgresql://127.0.0.2/tch_dev"],
+    ["unspezifizierte Adresse", "postgresql://0.0.0.0/tch_dev"],
     // `pg` reicht die Klammern an die Namensauflösung weiter und scheitert mit ENOTFOUND (#484).
     ["IPv6-Loopback, den pg nicht auflöst", "postgresql://[::1]:5432/tch_dev"],
   ])("should_reject_when_hostIsNotLocal (%s)", (_label, databaseUrl) => {
@@ -48,6 +51,7 @@ describe("assertSafeTestDatabase", () => {
     ["ohne Schema", "localhost/tch_dev"],
     ["ohne Host", "postgresql:///tch_dev"],
     ["Zugangsdaten ohne Host", `postgresql://${CREDENTIALS}@/tch_dev`],
+    ["Schema ohne Schrägstriche", "postgresql:localhost"],
     ["Unix-Socket-Pfad", "/var/run/postgresql tch_dev"],
   ])("should_reject_when_urlHasNoReadableHost (%s)", (_label, databaseUrl) => {
     expect(messageFor(databaseUrl)).toMatch(/keinen lesbaren Host/);
@@ -60,10 +64,9 @@ describe("assertSafeTestDatabase", () => {
     ["Leerzeichen im Pfad", "postgresql://localhost/tch dev"],
     ["fremdes Schema", "http://localhost/tch_dev"],
     ["Schema in Großschreibung", "POSTGRESQL://localhost/tch_dev"],
-    ["Schema ohne Schrägstriche", "postgresql:localhost"],
+    ["Tabulator im Pfad", "postgresql://localhost/tch\tdev"],
   ])("should_reject_when_urlIsNotPlainPostgresUrl (%s)", (_label, databaseUrl) => {
-    // `postgresql:localhost` hat keinen Host und fällt schon an der Host-Prüfung.
-    expect(messageFor(databaseUrl)).toMatch(/postgres:\/\/|keinen lesbaren Host/);
+    expect(messageFor(databaseUrl)).toMatch(/muss mit postgres:\/\//);
   });
 
   it.each([
@@ -83,6 +86,8 @@ describe("assertSafeTestDatabase", () => {
     ["entfernter Host", `postgresql://${CREDENTIALS}@db.example.com/tch_dev`],
     ["nicht parsebar", `postgresql://${CREDENTIALS}@db.example.com:kein-port/tch_dev`],
     ["Query-Parameter host", `postgresql://${CREDENTIALS}@localhost/tch_dev?host=db.example.com`],
+    ["führendes Leerzeichen", ` postgresql://${CREDENTIALS}@db.example.com/tch_dev`],
+    ["fremdes Schema", `http://${CREDENTIALS}@db.example.com/tch_dev`],
   ])("should_nameRemedyWithoutUrl_when_rejected (%s)", (_label, databaseUrl) => {
     const message = messageFor(databaseUrl);
 
@@ -90,6 +95,25 @@ describe("assertSafeTestDatabase", () => {
     expect(message).not.toContain(NUTZER);
     expect(message).not.toContain(KENNWORT);
     expect(message).not.toContain("db.example.com");
+  });
+
+  // Gegenprobe mit dem Treiber selbst (ohne Verbindungsaufbau): Bei jedem akzeptierten Wert muss `pg`
+  // denselben lokalen Host lesen wie der Guard.
+  it.each([
+    ["Zugangsdaten mit fremdem Host im Kennwort", "postgresql://u:%40db.example.com@localhost/d"],
+    ["zweites @ in den Zugangsdaten", "postgresql://u@db.example.com@localhost/d"],
+    ["Backslash vor dem @", "postgresql://db.example.com\\@localhost/d"],
+    ["ungültige Prozent-Kodierung", "postgresql://db.example.com\\@localhost/d%zz"],
+    ["Fragment mit fremdem Host", "postgresql://localhost/d#@db.example.com"],
+    ["Parameter in anderer Schreibweise", "postgresql://localhost/d?HOST=db.example.com"],
+    ["Parameter hostaddr", "postgresql://localhost/d?hostaddr=203.0.113.1"],
+    ["Parameter port", "postgres://127.0.0.1/d?port=6543"],
+  ])("should_connectLocally_when_urlIsAccepted (%s)", (_label, databaseUrl) => {
+    expect(() => assertSafeTestDatabase({ DATABASE_URL: databaseUrl })).not.toThrow();
+
+    expect(["localhost", "127.0.0.1"]).toContain(
+      new Client({ connectionString: databaseUrl }).host,
+    );
   });
 
   it.each([
