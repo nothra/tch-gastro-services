@@ -1,7 +1,7 @@
 # Task 483: e2e-am-pr-gegen-eigene-postgres-db
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -20,25 +20,25 @@ Spec: [`docs/specs/spec-483-e2e-am-pr-gegen-eigene-postgres-db.md`](../docs/spec
       Produktions-Build und führt die E2E-Specs dagegen aus.
 - [ ] **AK2** GIVEN ein E2E-Lauf am PR WHEN er startet THEN nutzt er eine nur für diesen Lauf angelegte, vollständig
       migrierte und geseedete Postgres-Datenbank derselben Major-Version wie lokal.
-- [ ] **AK3** GIVEN ein E2E-Lauf am PR WHEN er läuft THEN braucht er kein Repository-Secret und greift nicht auf INT oder
+- [x] **AK3** GIVEN ein E2E-Lauf am PR WHEN er läuft THEN braucht er kein Repository-Secret und greift nicht auf INT oder
       PRD zu.
-- [ ] **AK4** GIVEN ein PR, der eine E2E-geprüfte Funktion bricht WHEN der Lauf endet THEN ist der Check rot.
+- [x] **AK4** GIVEN ein PR, der eine E2E-geprüfte Funktion bricht WHEN der Lauf endet THEN ist der Check rot.
 - [ ] **AK5** GIVEN der Check am PR WHEN er gemeldet wird THEN hat er einen festen, eigenen Namen und wird bei jedem PR
       gemeldet, auch bei reinen Doku-PRs. (Voraussetzung für einen Required Check: Ein nie gemeldeter Check blockiert den
       Merge dauerhaft.)
 - [ ] **AK6** GIVEN ein E2E-Lauf am PR WHEN er endet THEN wurden alle Tests unter `e2e/` ausgeführt, ausgenommen allein die
       Capture-Spec.
-- [ ] **AK7** GIVEN ein Test außer der Capture-Spec wird am PR übersprungen (z. B. neue Spec mit nicht gesetztem
+- [x] **AK7** GIVEN ein Test außer der Capture-Spec wird am PR übersprungen (z. B. neue Spec mit nicht gesetztem
       Schalter, fehlende Login-Daten) WHEN der Lauf endet THEN ist der Check rot und nennt den übersprungenen Test.
 - [ ] **AK8** GIVEN parallele Ausführung mit der in CI genutzten Worker-Zahl WHEN der Lauf fünfmal nacheinander auf je
       frischer Datenbank läuft THEN ist er jedes Mal grün, ohne dass ein Test eine Wiederholung braucht.
-- [ ] **AK9** GIVEN das Deploy-Gate nach dem Merge WHEN E2E gegen INT läuft THEN werden dort wie bisher keine
+- [x] **AK9** GIVEN das Deploy-Gate nach dem Merge WHEN E2E gegen INT läuft THEN werden dort wie bisher keine
       datenanlegenden Specs ausgeführt.
-- [ ] **AK10** GIVEN ein lokaler `pnpm test:e2e` ohne weitere Angaben WHEN er läuft THEN legt er wie bisher keine Daten in
+- [x] **AK10** GIVEN ein lokaler `pnpm test:e2e` ohne weitere Angaben WHEN er läuft THEN legt er wie bisher keine Daten in
       der geteilten lokalen Datenbank an; die datenanlegenden Specs lassen sich lokal weiterhin gezielt starten.
-- [ ] **FS1** GIVEN Build, Migration oder Seed schlägt fehl WHEN der Lauf weitergeht THEN ist der Check rot, und die
+- [x] **FS1** GIVEN Build, Migration oder Seed schlägt fehl WHEN der Lauf weitergeht THEN ist der Check rot, und die
       E2E-Specs starten nicht.
-- [ ] **FS2** GIVEN die App startet nicht oder antwortet nicht WHEN die Wartezeit abläuft THEN ist der Check rot, statt
+- [x] **FS2** GIVEN die App startet nicht oder antwortet nicht WHEN die Wartezeit abläuft THEN ist der Check rot, statt
       unbegrenzt zu hängen.
 - [ ] **FS3** GIVEN ein E2E-Test schlägt am PR fehl WHEN der Lauf endet THEN ist der Playwright-Report als Artefakt
       abrufbar.
@@ -65,6 +65,21 @@ Reihenfolge für `/implement`:
 
 - Probelauf 2026-12-26: 4 × 44 Tests grün mit 1, 2, 4 und 4 Workern, keine Datenkollisionen (Details in der Spec).
 - Mit bzw. nach dem Merge: Check in `protect-main` eintragen, #166 als „nicht geplant" schließen (durch Ralf oder nach Freigabe).
+
+### Stand nach `/implement` (2026-12-26)
+
+- **Nachweis AK4/AK7:** lokaler Lauf mit `playwright.ci.config.ts` gegen den Produktions-Build, ohne Datenbank, Schalter und
+  Login-Daten: 44 Tests, 2 bestanden, 1 fehlgeschlagen (ohne Wiederholung), 41 übersprungen und vom Wächter einzeln
+  genannt, Exit 1. Dass allein übersprungene Tests den Lauf rot machen, belegt `e2e-skip-waechter.test.ts`.
+- **AK3, AK9, FS1, FS2** sind über Verdrahtung und Konfiguration belegt (`ci-e2e-tests.sh`, `e2e-ci-config.test.ts`), **AK10**
+  über `e2e-daten-schalter.test.ts`; keiner davon durch einen echten Fehlerfall in CI.
+- **Offener Nachtest – AK1, AK2, AK5, AK6, FS3:** erst am PR belegbar (Job gemeldet, alle 44 Tests grün, Artefakt bei
+  einem roten Lauf).
+- **Offener Nachtest – AK8:** Fünf Läufe auf je frischer Datenbank fehlen. Der Start einer Datenbank (`docker run`,
+  `pnpm db:up`) brauchte in der Session eine Freigabe. Seit dem Umbau der Schalter lief also noch keine datenanlegende
+  Spec. Nachholen: lokal nach `docs/project/betrieb.md` → „E2E am PR" oder den Job am PR fünfmal laufen lassen.
+- Der Abbruch bei nicht lokalem Ziel prüft die Ziel-URL (ADR-065 §6), nicht `DATABASE_URL`. Ein lokaler Server mit einer
+  INT-Datenbank würde nicht erkannt.
 
 ## Offene Fragen
 Keine.

@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { teilnehmerAnlegenUndHinzufuegen, kopfAktion } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 
@@ -8,13 +9,13 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // AK7.2), kein horizontaler Seiten-Scroll in hell und dunkel (AK7.2) – und beide Zugangswege.
 //
 // Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Veranstaltung +
-// Gäste), und der Standardlauf fährt in CI gegen die persistente INT-Umgebung. Nur mit gesetztem
-// E2E_VERZEHR_370=1 aktiv. Lokal startet Playwright den Dev-Server dieses Checkouts selbst
+// Gäste), und der Standardlauf fährt im Deploy-Gate gegen die persistente INT-Umgebung. Nur mit gesetztem
+// E2E_DATEN=1 aktiv. Lokal startet Playwright den Dev-Server dieses Checkouts selbst
 // (webServer auf localhost:3000) – vorher sicherstellen, dass dort kein fremder Server läuft, sonst
 // wird er still mitbenutzt (Lesson #368). Nicht über `127.0.0.1` ausweichen: `next dev` sperrt
 // seine Dev-Ressourcen für fremde Hosts, die Seite hydriert nicht und Client-Knöpfe bleiben stumm.
 //   pnpm db:up && pnpm db:seed
-//   E2E_VERZEHR_370=1 pnpm test:e2e e2e/verzehr-einzelansicht.spec.ts
+//   E2E_DATEN=1 pnpm test:e2e e2e/verzehr-einzelansicht.spec.ts
 // Die Nachweis-Screenshots landen unter test-results/ (gitignoriert).
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
@@ -97,7 +98,7 @@ async function zeilenzahl(locator: Locator) {
 }
 
 test.describe("Verzehr-Einzelansicht (#370)", () => {
-  test.skip(!process.env.E2E_VERZEHR_370, "nur mit E2E_VERZEHR_370=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
   test.use({ viewport: { width: 375, height: 667 }, locale: "de-DE" });
   // Seriell: unter `fullyParallel` liefe `beforeAll` je Worker und legte die Veranstaltung mehrfach

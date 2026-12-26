@@ -1,4 +1,4 @@
-# Projekt-CI (TCH) – Lint + Tests der App
+# Projekt-CI (TCH) – Lint, Tests und E2E der App
 #
 # Projekteigen (nicht in factory.lock): aus factory-ci.yml herausgelöst (#431), damit
 # factory-ci.yml keinen pnpm-Aufruf mehr enthält. Job-Namen `lint`/`test` und Trigger
@@ -102,3 +102,70 @@ jobs:
         run: sudo bash scripts/install-yq.sh
       - name: Projekt-Suite
         run: bash scripts/project/tests/run-project-tests.sh
+
+  # ─── E2E am PR (#483, ADR-065) ──────────────────────────────────────────────
+  # Alle Specs unter e2e/ (ohne Capture-Spec) gegen den Produktions-Build und eine Wegwerf-Datenbank im Job: kein
+  # Secret, kein Zugriff auf INT/PRD. INT bleibt die Probe nach dem Merge (deploy-gate.yml).
+  # Der Job-Name `e2e` ist der Check-Name für `protect-main`: nicht umbenennen, nicht filtern – ein nie gemeldeter
+  # Required Check blockiert den Merge.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Gleiches Image wie docker-compose.yml (geprüft in scripts/project/tests/ci-e2e-tests.sh).
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: tch
+          POSTGRES_DB: tch_dev
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        # `-h`: siehe Job `test`.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U tch -d tch_dev"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      NEXT_PUBLIC_STAGE: dev # wird beim Build eingebettet
+      DATABASE_URL: postgresql://tch@localhost:5432/tch_dev
+      AUTH_URL: http://localhost:3000
+      AUTH_TRUST_HOST: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+      - name: Chromium installieren
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Zugangsdaten für diesen Lauf erzeugen
+        run: |
+          for name in AUTH_SECRET SEED_ADMIN_PASSWORD; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "SEED_ADMIN_EMAIL=e2e-admin@example.test" >> "$GITHUB_ENV"
+      - name: App bauen
+        run: pnpm build
+      # Direkt statt `pnpm db:*`: Die Skripte laden .env.local, die es in CI nicht gibt.
+      - name: Datenbank migrieren
+        run: pnpm exec drizzle-kit migrate
+      - name: Datenbank seeden
+        run: pnpm exec tsx db/seed.ts
+      - name: E2E gegen den Produktions-Build
+        env:
+          E2E_DATEN: "1"
+        run: pnpm exec playwright test --config playwright.ci.config.ts
+      - name: Playwright-Report bei Fehler sichern
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

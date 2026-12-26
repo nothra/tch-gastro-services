@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { oeffneLoeschDialog } from "./helpers/detailseite";
 import { toast } from "./helpers/toast";
 import {
@@ -12,10 +13,10 @@ import {
 // modales `<dialog>` (Escape, Fokus-Rückgabe), `<details>`-Einklappen, echte Navigation der
 // Katalogwahl und das Layout bei 375 px – was jsdom nicht belegen kann.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: ein Test legt eine Veranstaltung an (in CI
-// liefe der Standardlauf gegen die rein lesende INT-Umgebung). Nur mit E2E_LISTENSEITEN_373=1:
+// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: ein Test legt eine Veranstaltung an (im
+// Deploy-Gate liefe der Standardlauf gegen die rein lesende INT-Umgebung). Nur mit E2E_DATEN=1:
 //   pnpm db:up && pnpm db:seed
-//   E2E_LISTENSEITEN_373=1 pnpm exec dotenv -e .env.local -- playwright test e2e/listenseiten.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/listenseiten.spec.ts
 // Die angelegte Veranstaltung trägt das `__test__`-Präfix (geteilte Dev-DB, #346) und wird am
 // Testende über den Lösch-Weg wieder entfernt.
 
@@ -42,7 +43,7 @@ async function ohneHorizontalenUeberlauf(page: Page) {
 }
 
 test.describe("Listenseiten – Liste zuerst, Anlegen per Dialog (#373)", () => {
-  test.skip(!process.env.E2E_LISTENSEITEN_373, "nur mit E2E_LISTENSEITEN_373=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
   test.use({ viewport: HANDY });
 

@@ -1,0 +1,31 @@
+import { test } from "@playwright/test";
+
+// Gemeinsamer Schalter der Specs, die Daten anlegen (#483, ADR-065 §6). Der Lauf am PR setzt ihn,
+// das Deploy-Gate gegen INT nie. `CI` ist bewusst kein Auslöser: Das ist auch im Deploy-Gate gesetzt.
+
+type Umgebung = Record<string, string | undefined>;
+
+const LOKALE_HOSTS = ["localhost", "127.0.0.1"];
+
+export function datenAnlegenAktiv(env: Umgebung): boolean {
+  return env.E2E_DATEN === "1";
+}
+
+/** Überspringt die umgebende Datei bzw. Gruppe, solange der Schalter nicht gesetzt ist. */
+export function nurMitDatenSchalter(): void {
+  test.skip(!datenAnlegenAktiv(process.env), "legt Daten an – nur mit E2E_DATEN=1");
+}
+
+/** Wirft, wenn datenanlegende Specs gegen ein nicht lokales Ziel (INT, PRD) laufen würden. */
+export function verlangeLokalesZiel(env: Umgebung, baseURL: string): void {
+  if (!datenAnlegenAktiv(env)) {
+    return;
+  }
+  const host = URL.parse(baseURL)?.hostname ?? "";
+  if (!LOKALE_HOSTS.includes(host)) {
+    throw new Error(
+      "E2E-Lauf abgebrochen: E2E_DATEN=1 legt Daten an und ist nur gegen ein lokales Ziel erlaubt " +
+        `(${LOKALE_HOSTS.join(", ")}). Abhilfe: E2E_DATEN entfernen oder ein lokales Ziel wählen.`,
+    );
+  }
+}

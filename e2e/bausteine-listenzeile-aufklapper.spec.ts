@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 
@@ -9,9 +10,9 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // berechnete Abblendung der verblassten Zeile (AK2.5) und die Tastaturbedienung (AK1.5, F4).
 //
 // Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Begründung wie
-// in kassieren-summe-abschluss.spec.ts). Nur mit gesetztem E2E_BAUSTEINE_403=1 aktiv:
+// in kassieren-summe-abschluss.spec.ts). Nur mit gesetztem E2E_DATEN=1 aktiv:
 //   pnpm db:up && pnpm db:seed
-//   E2E_BAUSTEINE_403=1 pnpm exec dotenv -e .env.local -- playwright test e2e/bausteine-listenzeile-aufklapper.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/bausteine-listenzeile-aufklapper.spec.ts
 //
 // Die abgeschlossene Veranstaltung bleibt als `__test__`-präfixierter Bestand in der geteilten
 // Dev-DB liegen (#346), wie bei den übrigen datenanlegenden Specs.
@@ -109,7 +110,7 @@ async function seiteOhneJavaScript(browser: Browser, page: Page): Promise<Page> 
 }
 
 test.describe("Bausteine ListenZeile und Aufklapper (#403)", () => {
-  test.skip(!process.env.E2E_BAUSTEINE_403, "nur mit E2E_BAUSTEINE_403=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
 
   test("AK1/AK2/AK3/F1/F2: Veranstaltungsliste bei 375 px", async ({ page, browser }) => {

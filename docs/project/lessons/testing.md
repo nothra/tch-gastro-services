@@ -522,6 +522,9 @@ Review-Finding. Beim Anlegen einer Opt-in-Spec den Lauf (eigener Port, `localhos
 `/implement`-Schritt** ausführen, bevor die Oberflächentest-Checkbox hängt. Grenze mitschreiben: Eine verzögerte
 Server-Ablehnung lässt sich im E2E nicht ohne Eingriff in die Action erzeugen – solche Zustände bleiben jsdom-belegt.
 
+**Stand seit #483:** Die Einzelschalter sind durch `E2E_DATEN=1` ersetzt (`nurMitDatenSchalter()`, `e2e/helpers/daten.ts`).
+Am PR laufen diese Specs im Job `e2e` immer mit; ein übersprungener Test macht den Check rot (ADR-065).
+
 ## Projekt-Test liest eine Datei, die ein Factory-Sync löscht oder ersetzt (aus #428, Review-Iteration 1)
 
 **Was passiert ist:** Der Sync auf Factory `v0.8.0` löschte `docs/factory/OWNERSHIP.md` und ersetzte `FACTORY.md`. Zwei

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { oeffneLoeschDialog, teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 import { toast } from "./helpers/toast";
@@ -14,10 +15,10 @@ import { toast } from "./helpers/toast";
 // (`entfernenSperren`) und sind in den Unit-Tests von Action und Dialog belegt.
 //
 // Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt in CI gegen die persistente INT-Umgebung und ist dort rein lesend – dieselbe Begründung wie
-// bei veranstaltung-bearbeiten-loeschen.spec.ts. Nur mit gesetztem E2E_ENTFERNEN_423=1 aktiv:
+// fährt im Deploy-Gate gegen die persistente INT-Umgebung und ist dort rein lesend – dieselbe Begründung wie
+// bei veranstaltung-bearbeiten-loeschen.spec.ts. Nur mit gesetztem E2E_DATEN=1 aktiv:
 //   pnpm db:up && pnpm db:seed
-//   E2E_ENTFERNEN_423=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-entfernen-sperren.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-entfernen-sperren.spec.ts
 //
 // Jeder Test räumt seine Veranstaltung am Ende über den Lösch-Weg wieder ab. Alle angelegten Namen
 // tragen das `__test__`-Präfix (geteilte Dev-DB, #346).
@@ -66,7 +67,7 @@ async function loescheVeranstaltung(page: Page, detailPfad: string) {
 }
 
 test.describe("Teilnehmer entfernen sperren (#423)", () => {
-  test.skip(!process.env.E2E_ENTFERNEN_423, "nur mit E2E_ENTFERNEN_423=1 (legt Daten an)");
+  nurMitDatenSchalter();
   test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
 
   test("AK2/AK10/FS4/FS5/AK6: kassiert (0 €) sperrt mit Grund, Zurücknehmen gibt frei", async ({

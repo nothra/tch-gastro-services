@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { nurMitDatenSchalter } from "./helpers/daten";
 import { oeffneLoeschDialog, teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 import {
@@ -17,15 +18,15 @@ import { toast } from "./helpers/toast";
 // nach einer Ablehnung im Dialog stehen bleiben.
 //
 // Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt in CI gegen die persistente INT-Umgebung und ist dort rein lesend. Nur mit gesetztem
-// E2E_406=1 aktiv. Lokal:
+// fährt im Deploy-Gate gegen die persistente INT-Umgebung und ist dort rein lesend. Nur mit gesetztem
+// E2E_DATEN=1 aktiv. Lokal:
 //   pnpm db:up && pnpm db:seed
-//   E2E_406=1 pnpm exec dotenv -e .env.local -- playwright test e2e/auslagen.spec.ts
+//   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/auslagen.spec.ts
 //
 // Alle Namen tragen das `__test__`-Präfix (geteilte Dev-DB, #346); die Veranstaltung räumt sich
 // am Ende selbst ab.
 
-test.skip(!process.env.E2E_406, "legt Daten an – nur mit E2E_406=1 (siehe Kopfkommentar)");
+nurMitDatenSchalter();
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";
