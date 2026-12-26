@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -28,7 +28,7 @@ Wortlaut: [`docs/specs/spec-358-db-tests-guard-und-ci.md`](../docs/specs/spec-35
 - [x] AK4 Meldung ohne URL und Zugangsdaten
 - [x] AK5 Lokale URL → DB-Tests laufen
 - [x] AK6 Keine URL außerhalb von CI → DB-Tests übersprungen wie bisher
-- [ ] AK7 CI-Job `test` führt die DB-Tests gegen migriertes Postgres aus, keiner übersprungen
+- [x] AK7 CI-Job `test` führt die DB-Tests gegen migriertes Postgres aus, keiner übersprungen
 - [x] AK8 CI ohne `DATABASE_URL` → Abbruch
 - [x] AK9 Migration rot → Job rot, Tests starten nicht
 - [x] AK10 Job `test` ohne Secrets und ohne INT/PRD-Zugriff
@@ -75,6 +75,16 @@ Volle Vitest-Suite, fünfmal gegen einen frischen, nur migrierten `postgres:18-a
 
 ## Offene Fragen
 _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
+### Befund Testlauf (2026-12-26)
+- **AK7 belegt:** CI-Lauf 51995917852 (Stand `8f4c6c3`): Migration erfolgreich, 128/128 Testdateien und
+  1942/1942 Tests grün, keine übersprungen.
+- **`[::1]`:** Der Guard lässt die Schreibweise wie in AK1 vorgesehen durch, `pg` verbindet sich damit aber nicht
+  (`ENOTFOUND [::1]`, vom Test-Agenten nachgestellt). Die DB-Tests schlagen dann laut fehl; eine fremde Datenbank
+  wird nicht erreicht. Nicht behoben.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

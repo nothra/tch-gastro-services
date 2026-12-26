@@ -98,6 +98,8 @@ describe("assertSafeTestDatabase", () => {
 describe("Vitest-Lauf mit Guard", () => {
   const projectRoot = resolve(__dirname, "..");
   const SPAWN_TIMEOUT_MS = 60_000;
+  // `spawnSync` blockiert den Worker: Das Vitest-Timeout allein bräche einen hängenden Kindprozess nicht ab.
+  const CHILD_TIMEOUT_MS = SPAWN_TIMEOUT_MS - 5_000;
 
   function runVitest(env: Record<string, string>) {
     const result = spawnSync(
@@ -106,6 +108,7 @@ describe("Vitest-Lauf mit Guard", () => {
       {
         cwd: projectRoot,
         encoding: "utf8",
+        timeout: CHILD_TIMEOUT_MS,
         // Bewusst nicht process.env: CI, DATABASE_URL und VITEST_* des äußeren Laufs würden stören.
         env: { PATH: process.env.PATH, NO_COLOR: "1", ...env } as unknown as NodeJS.ProcessEnv,
       },
@@ -131,9 +134,24 @@ describe("Vitest-Lauf mit Guard", () => {
   );
 
   it(
-    "should_runTests_when_urlIsMissingOutsideCi",
+    "should_abortBeforeFirstTest_when_urlIsMissingInCi",
     () => {
-      const { exitCode, output } = runVitest({});
+      const { exitCode, output } = runVitest({ CI: "true" });
+
+      expect(exitCode).toBe(1);
+      expect(output).toContain("In CI ist keine `DATABASE_URL` gesetzt");
+      expect(output).not.toMatch(/Tests\s+\d+ passed/);
+    },
+    SPAWN_TIMEOUT_MS,
+  );
+
+  it.each<[string, Record<string, string>]>([
+    ["keine URL außerhalb von CI", {}],
+    ["lokale URL in CI", { CI: "true", DATABASE_URL: "postgresql://localhost:5432/tch_dev" }],
+  ])(
+    "should_runTests_when_environmentIsSafe (%s)",
+    (_label, env) => {
+      const { exitCode, output } = runVitest(env);
 
       expect(output).toMatch(/Tests\s+\d+ passed/);
       expect(exitCode).toBe(0);
