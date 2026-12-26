@@ -370,3 +370,34 @@
 - **Fix:** Ein kleines Zod-Schema (`z.string().uuid()`) für die beiden Ids; bei Fehlschlag dieselbe
   „nicht gefunden"-Meldung wie heute bei leerem Wert. Einige Zeilen je Action plus ein Test.
 - **Herkunft:** `/security-review` zu #423 (Hinweis, vorbestehend, außerhalb des Diffs).
+
+### Guard-Test: `spawnSync` ohne eigenes `timeout`
+
+- **Wo:** [`db/test-database-guard.test.ts:102`](../../db/test-database-guard.test.ts) – verifiziert am 2026-12-26.
+- **Was:** Das Vitest-Timeout kann den synchron blockierten Worker nicht unterbrechen; ein hängender Kindprozess hängt
+  länger als vorgesehen.
+- **Fix:** `timeout` in den `spawnSync`-Optionen, etwas kleiner als das Test-Timeout.
+- **Herkunft:** `/review` #358 (Nitpick).
+
+### `ci-db-tests.sh` meldet bei fehlendem Migrationsschritt eine irreführende zweite Ursache
+
+- **Wo:** [`scripts/project/tests/ci-db-tests.sh:40`](../../scripts/project/tests/ci-db-tests.sh) – verifiziert am 2026-12-26.
+- **Was:** `${migrate_index_357:-0}` prüft ersatzweise Schritt 0 und meldet „unterdrückt den Exit-Code nicht" statt
+  „Schritt fehlt". Rot wird der Test korrekt.
+- **Fix:** Folgeprüfung nur bei gefundenem Schritt ausführen.
+- **Herkunft:** `/review` #358 (Nitpick).
+
+### `betrieb.md` nennt zwei Grenzen der DB-Tests nicht
+
+- **Wo:** [`docs/project/betrieb.md:32-38`](betrieb.md) – verifiziert am 2026-12-26.
+- **Was:** CI nutzt `node-postgres`, INT/PRD `neon-http`; ein grüner Job belegt kein Neon-Verhalten (#345). Der Guard
+  prüft nur den Hostnamen; ein Tunnel von `localhost` auf INT/PRD würde akzeptiert.
+- **Fix:** Je ein Satz.
+- **Herkunft:** `/review` und `/security-review` #358 (Hinweise).
+
+### Postgres-Image im CI-Job ohne Digest-Pin
+
+- **Wo:** [`.github/workflows/ci.yml:63`](../../.github/workflows/ci.yml) – verifiziert am 2026-12-26.
+- **Was:** `postgres:18-alpine` ist ein veränderlicher Tag. Der Job hat nur `contents: read` und keine Secrets.
+- **Fix:** Per `@sha256:…` pinnen, gleichzeitig in `docker-compose.yml` (`ci-db-tests.sh` vergleicht beide).
+- **Herkunft:** `/security-review` #358 (Hinweis).

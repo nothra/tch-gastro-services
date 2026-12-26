@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [ ] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -97,6 +97,8 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Report: [`codify-358.md`](codify-358.md). Zwei Projekt-Lessons (`testing.md`), `nothra/dev-factory#150`, Folge-Issue
+#484.
 
 ---
 Branch: `test/358-db-tests-guard-und-ci`
