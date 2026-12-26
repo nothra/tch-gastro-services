@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # E2E am PR im CI-Job `e2e` (#483, ADR-065) – von run-project-tests.sh gesourct. Nutzt Helfer und Variablen der
-# aufrufenden Suite. Prüft die Verdrahtung in ci.yml; Skip-Wächter, Datenschalter und Playwright-Konfiguration prüfen
+# aufrufenden Suite. Prüft die Verdrahtung in ci.yml und, was das Deploy-Gate davon unberührt lässt
+# bzw. nicht festhält (#487); Skip-Wächter, Datenschalter und Playwright-Konfiguration prüfen
 # die Vitest-Dateien scripts/project/tests/e2e-*.test.ts.
 
 echo ""
@@ -18,7 +19,8 @@ assert_absent "$gate_yml_487" 'playwright.ci.config' \
   "#483 AK9: das Deploy-Gate nutzt die PR-Konfiguration nicht"
 
 # #487: Der E2E-Lauf im Gate hält keine Laufartefakte fest.
-assert_contains_286 "$gate_yml_487" 'run: pnpm exec playwright test --trace=off --reporter=list' \
+# Ganze Zeile vergleichen: Eine angehängte Option (`--trace=on`) überstimmte sonst die erwartete.
+assert_true "$(grep -qxF '        run: pnpm exec playwright test --trace=off --reporter=list' <<< "$gate_yml_487"; echo $?)" \
   "#487: der E2E-Lauf im Deploy-Gate zeichnet keinen Trace auf und schreibt keinen Report"
 assert_absent "$gate_yml_487" 'actions/upload-artifact' "#487: das Deploy-Gate lädt kein Artefakt hoch"
 

@@ -15,9 +15,12 @@
 - [x] [logik, qualitaet, architektur] `.github/workflows/deploy-gate.yml:188` – „hält nichts außer dem Job-Log fest" war zu weit gefasst. Behoben.
 - [x] [qualitaet] `docs/project/betrieb.md:146` – „sonst" schief formuliert. Behoben.
 - [x] [qualitaet] `scripts/project/tests/ci-e2e-tests.sh:20` – Gate-Workflow dreimal gelesen. Behoben.
+- [x] [logik, qualitaet] `scripts/project/tests/ci-e2e-tests.sh:21` – Runde 2: Teilstring-Vergleich, angehängte Optionen blieben unbemerkt. Behoben (ganze Zeile).
+- [x] [architektur] `scripts/project/tests/ci-e2e-tests.sh:2` – Runde 2: Dateikopf nannte das Deploy-Gate nicht. Behoben.
+- [x] [architektur] `docs/project/betrieb.md:148` – Runde 2: Verweis auf die Einrichtung der `.env.int` fehlte. Behoben.
 
 ## Positives
 - Optionen nur im Gate-Workflow, `playwright.config.ts` und der PR-Job bleiben unverändert.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
