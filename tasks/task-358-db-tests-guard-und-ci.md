@@ -78,6 +78,12 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+- Tests: Sub-Agent factory-test
+
+### Befund zweiter Testlauf (2026-12-26, nach dem `[::1]`-Fix)
+- 128/128 Testdateien, 1945/1945 Tests grün, keine übersprungen (eigene lokale DB); Coverage Lines 98,87 %.
+- **Führendes Leerzeichen:** Der Guard liest bei `" postgresql://localhost/…"` den Host `localhost`, `pg` dagegen
+  `base`. INT/PRD werden nicht erreicht, der Wortlaut von AK1 ist aber verletzt. Entscheidung offen.
 
 ### Befund Testlauf (2026-12-26)
 - **AK7 belegt:** CI-Lauf 51995917852 (Stand `8f4c6c3`): Migration erfolgreich, 128/128 Testdateien und
