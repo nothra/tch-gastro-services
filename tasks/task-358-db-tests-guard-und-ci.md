@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -85,6 +85,12 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 - **`[::1]`:** Der Guard lässt die Schreibweise wie in AK1 vorgesehen durch, `pg` verbindet sich damit aber nicht
   (`ENOTFOUND [::1]`, vom Test-Agenten nachgestellt). Die DB-Tests schlagen dann laut fehl; eine fremde Datenbank
   wird nicht erreicht. Nicht behoben.
+
+### Refactoring (2026-12-26)
+- Guard-Test: Muster der Vitest-Zusammenfassung als Konstante `PASSED_TESTS_SUMMARY`.
+- `ci.yml`: veralteten Kopfkommentar („Inhalt unverändert“) korrigiert.
+- **Offen:** Die entleerte Wegwerf-Datei `db/zz-ipv6-probe.tmp.test.ts` ist versehentlich in `a22841f` committet
+  und muss vor dem Merge gelöscht werden.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

@@ -100,6 +100,7 @@ describe("Vitest-Lauf mit Guard", () => {
   const SPAWN_TIMEOUT_MS = 60_000;
   // `spawnSync` blockiert den Worker: Das Vitest-Timeout allein bräche einen hängenden Kindprozess nicht ab.
   const CHILD_TIMEOUT_MS = SPAWN_TIMEOUT_MS - 5_000;
+  const PASSED_TESTS_SUMMARY = /Tests\s+\d+ passed/;
 
   function runVitest(env: Record<string, string>) {
     const result = spawnSync(
@@ -126,7 +127,7 @@ describe("Vitest-Lauf mit Guard", () => {
 
       expect(exitCode).toBe(1);
       expect(output).toContain("Abhilfe:");
-      expect(output).not.toMatch(/Tests\s+\d+ passed/);
+      expect(output).not.toMatch(PASSED_TESTS_SUMMARY);
       expect(output).not.toContain(NUTZER);
       expect(output).not.toContain(KENNWORT);
     },
@@ -140,7 +141,7 @@ describe("Vitest-Lauf mit Guard", () => {
 
       expect(exitCode).toBe(1);
       expect(output).toContain("In CI ist keine `DATABASE_URL` gesetzt");
-      expect(output).not.toMatch(/Tests\s+\d+ passed/);
+      expect(output).not.toMatch(PASSED_TESTS_SUMMARY);
     },
     SPAWN_TIMEOUT_MS,
   );
@@ -153,7 +154,7 @@ describe("Vitest-Lauf mit Guard", () => {
     (_label, env) => {
       const { exitCode, output } = runVitest(env);
 
-      expect(output).toMatch(/Tests\s+\d+ passed/);
+      expect(output).toMatch(PASSED_TESTS_SUMMARY);
       expect(exitCode).toBe(0);
     },
     SPAWN_TIMEOUT_MS,

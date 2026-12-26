@@ -1,8 +1,8 @@
 # Projekt-CI (TCH) – Lint + Tests der App
 #
 # Projekteigen (nicht in factory.lock): aus factory-ci.yml herausgelöst (#431), damit
-# factory-ci.yml keinen pnpm-Aufruf mehr enthält. Job-Namen `lint`/`test`, Trigger und
-# Inhalt unverändert – die Required Checks von `protect-main` bleiben gleich (Factory-ADR-029).
+# factory-ci.yml keinen pnpm-Aufruf mehr enthält. Job-Namen `lint`/`test` und Trigger
+# unverändert – die Required Checks von `protect-main` bleiben gleich (Factory-ADR-029).
 #
 # Konfiguration über die Repository-Variablen FACTORY_LINT_COMMAND / FACTORY_TEST_COMMAND
 # (Settings → Secrets and variables → Actions → Variables, Q7). Die lokalen Hooks lesen
