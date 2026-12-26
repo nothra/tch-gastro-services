@@ -89,8 +89,8 @@ _Keine._ (Seed geklärt: Migration genügt, siehe Befund.)
 ### Refactoring (2026-12-26)
 - Guard-Test: Muster der Vitest-Zusammenfassung als Konstante `PASSED_TESTS_SUMMARY`.
 - `ci.yml`: veralteten Kopfkommentar („Inhalt unverändert“) korrigiert.
-- **Offen:** Die entleerte Wegwerf-Datei `db/zz-ipv6-probe.tmp.test.ts` ist versehentlich in `a22841f` committet
-  und muss vor dem Merge gelöscht werden.
+- Die entleerte Wegwerf-Datei `db/zz-ipv6-probe.tmp.test.ts` war versehentlich in `a22841f` committet und ist
+  wieder entfernt.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
