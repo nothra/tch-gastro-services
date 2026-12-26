@@ -15,17 +15,7 @@ assert_absent "$test_job_357" 'secrets.' "#357 AK10: der Job test referenziert k
 if [ "$HAS_YQ" = 1 ]; then
   ci_query_357() { yq "$1" "$CI_YML_357"; }
 
-  ci_image_357="$(ci_query_357 '.jobs.test.services.postgres.image')"
-  local_image_357="$(yq '.services.db.image' "$FACTORY_ROOT/docker-compose.yml")"
-  assert_true "$([ -n "$local_image_357" ] && [ "$ci_image_357" = "$local_image_357" ]; echo $?)" \
-    "#357 AK7: der Postgres-Service nutzt dasselbe Image wie docker-compose.yml ($local_image_357)"
-
-  # Ohne TCP-Prüfung (-h) meldet pg_isready schon den temporären Init-Server des Images bereit, der danach neu startet.
-  assert_contains_286 "$(ci_query_357 '.jobs.test.services.postgres.options')" 'pg_isready -h 127.0.0.1' \
-    "#357 AK7: der Job wartet per Health-Check über TCP auf die Datenbank"
-
-  assert_contains_286 "$(ci_query_357 '.jobs.test.env.DATABASE_URL')" '@localhost:5432/' \
-    "#357 AK7/AK10: DATABASE_URL zeigt auf den Service des Jobs"
+  assert_ci_postgres_service test "#357 AK7" "#357 AK7/AK10"
 
   # Schrittfolge: Migration vor dem Test-Gate; beide ohne Bedingung und ohne Fehler-Unterdrückung (AK9).
   step_index_357() {

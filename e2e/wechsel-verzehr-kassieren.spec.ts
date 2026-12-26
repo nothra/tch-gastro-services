@@ -8,10 +8,7 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // Personenbezug den echten Router-Übergang und ein Neuladen übersteht, dass die Hervorhebung am
 // echten DOM ankommt und dass der Tastaturfokus real im `Erhalten`-Feld der Zielzeile landet.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Veranstaltung +
-// Teilnehmer), und der Standardlauf fährt im Deploy-Gate gegen die persistente
-// INT-Umgebung – die übrigen Specs sind dort rein lesend. Nur mit gesetztem
-// E2E_DATEN=1 aktiv. Lokal ausführen:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/wechsel-verzehr-kassieren.spec.ts
 

@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -100,6 +100,14 @@ Reihenfolge für `/implement`:
   `if` am Job, geprüft in `ci-e2e-tests.sh`); einen solchen PR gab es noch nicht.
 - **Logs je Versuch lesen:** `gh run view <run> --attempt <n> --log`. Mit `--job <id>` kam für ältere Versuche das Log des
   letzten Versuchs.
+
+### Refactoring (2026-12-26)
+
+Ohne neues Verhalten:
+
+- Die Service-Prüfungen der Jobs `test` und `e2e` liegen in `assert_ci_postgres_service` (`run-project-tests.sh`).
+- Die Schalter-Begründung steht nur noch in `e2e/helpers/daten.ts`; die zwölf Specs verweisen darauf.
+- `scripts/project/tests/e2e-specs.ts` listet die Specs für beide Vitest-Dateien; ein Testname an den Regex angepasst.
 
 ## Offene Fragen
 Keine.

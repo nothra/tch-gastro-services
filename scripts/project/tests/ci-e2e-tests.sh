@@ -33,13 +33,7 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_true "$([ "$(ci_query_483 '.jobs.e2e.timeout-minutes // 0')" -gt 0 ]; echo $?)" \
     "#483 FS2: der Job hat eine Zeitgrenze"
 
-  local_image_483="$(yq '.services.db.image' "$FACTORY_ROOT/docker-compose.yml")"
-  assert_true "$([ -n "$local_image_483" ] && [ "$(ci_query_483 '.jobs.e2e.services.postgres.image')" = "$local_image_483" ]; echo $?)" \
-    "#483 AK2: der Postgres-Service nutzt dasselbe Image wie docker-compose.yml ($local_image_483)"
-  assert_contains_286 "$(ci_query_483 '.jobs.e2e.services.postgres.options')" 'pg_isready -h 127.0.0.1' \
-    "#483 AK2: der Job wartet per Health-Check über TCP auf die Datenbank"
-  assert_contains_286 "$(ci_query_483 '.jobs.e2e.env.DATABASE_URL')" '@localhost:5432/' \
-    "#483 AK2/AK3: DATABASE_URL zeigt auf den Service des Jobs"
+  assert_ci_postgres_service e2e "#483 AK2" "#483 AK2/AK3"
 
   # FS1: Die Schritte stehen einzeln in dieser Folge; der exakte Befehl schließt `|| true` und Pipes aus.
   previous_index_483=-1

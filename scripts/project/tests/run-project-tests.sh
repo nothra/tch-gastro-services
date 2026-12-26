@@ -531,6 +531,22 @@ source "$PROJECT_TESTS_DIR/factory-split-t3-tests.sh"
 # ─── #321: App-ADR-Nummern (Kollisions-Check, H1, Index) ───
 source "$PROJECT_TESTS_DIR/app-adr-number-tests.sh"
 
+# assert_ci_postgres_service <job> <kriterium> <kriterium-url>
+# Postgres-Service eines Jobs in ci.yml (#357, #483); braucht yq. Die Kriterien stehen vor den Meldungen.
+assert_ci_postgres_service() {
+  local ci_yml="$FACTORY_ROOT/.github/workflows/ci.yml" job=".jobs.$1" local_image
+  local_image="$(yq '.services.db.image' "$FACTORY_ROOT/docker-compose.yml")"
+  assert_true "$([ -n "$local_image" ] && [ "$(yq "$job.services.postgres.image" "$ci_yml")" = "$local_image" ]; echo $?)" \
+    "$2: der Postgres-Service nutzt dasselbe Image wie docker-compose.yml ($local_image)"
+
+  # Ohne TCP-Prüfung (-h) meldet pg_isready schon den temporären Init-Server des Images bereit, der danach neu startet.
+  assert_contains_286 "$(yq "$job.services.postgres.options" "$ci_yml")" 'pg_isready -h 127.0.0.1' \
+    "$2: der Job wartet per Health-Check über TCP auf die Datenbank"
+
+  assert_contains_286 "$(yq "$job.env.DATABASE_URL" "$ci_yml")" '@localhost:5432/' \
+    "$3: DATABASE_URL zeigt auf den Service des Jobs"
+}
+
 # ─── #357: DB-Integrationstests im CI-Job test (Postgres-Service, Migration) ───
 source "$PROJECT_TESTS_DIR/ci-db-tests.sh"
 

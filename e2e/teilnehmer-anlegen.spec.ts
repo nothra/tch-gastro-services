@@ -19,9 +19,7 @@ import { toast } from "./helpers/toast";
 // `<dialog>`, den Server-Action-Roundtrip mit Anlegen + Hinzufügen und die Duplikat-Warnung gegen
 // die echte DB (ADR-022).
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt im Deploy-Gate gegen die persistente INT-Umgebung und ist dort rein lesend (wie
-// veranstaltung-detailseite.spec.ts). Nur mit gesetztem E2E_DATEN=1 aktiv:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-anlegen.spec.ts
 //

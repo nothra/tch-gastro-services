@@ -9,8 +9,7 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // Pfeil dreht und den Hinweis „Anzeigen"/„Ausblenden" wechselt – auch ohne JavaScript (F1) –, die
 // berechnete Abblendung der verblassten Zeile (AK2.5) und die Tastaturbedienung (AK1.5, F4).
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Begründung wie
-// in kassieren-summe-abschluss.spec.ts). Nur mit gesetztem E2E_DATEN=1 aktiv:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/bausteine-listenzeile-aufklapper.spec.ts
 //

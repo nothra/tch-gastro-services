@@ -17,9 +17,7 @@ import { toast } from "./helpers/toast";
 // ⋯-Menü, Fokus-Rückgabe nach Dialog und Menü, Escape am nativen `<dialog>` und dass Eingaben
 // nach einer Ablehnung im Dialog stehen bleiben.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der Standardlauf
-// fährt im Deploy-Gate gegen die persistente INT-Umgebung und ist dort rein lesend. Nur mit gesetztem
-// E2E_DATEN=1 aktiv. Lokal:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/auslagen.spec.ts
 //

@@ -1,13 +1,13 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { datenAnlegenAktiv, istLokalesZiel, verlangeLokalesZiel } from "../../../e2e/helpers/daten";
+import { E2E_DIR, listeE2eSpecs } from "./e2e-specs";
 
 // Gemeinsamer Schalter der datenanlegenden E2E-Specs (#483 AK9/AK10, ADR-065 §6). Der Test liegt
 // außerhalb von `e2e/`, das Vitest ausschließt.
 
-const E2E_DIR = resolve(__dirname, "../../../e2e");
 const INT_URL = "https://tch-gastro-services-git-int-tch-developers.vercel.app";
 
 describe("datenAnlegenAktiv", () => {
@@ -63,9 +63,7 @@ describe("verlangeLokalesZiel", () => {
 });
 
 describe("Specs unter e2e/", () => {
-  const specs = readdirSync(E2E_DIR, { recursive: true, encoding: "utf8" })
-    .filter((name) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(name))
-    .sort();
+  const specs = listeE2eSpecs();
   const inhalt = (name: string) => readFileSync(resolve(E2E_DIR, name), "utf8");
 
   // Aufgezählt sind die Ausnahmen, nicht die geschalteten Specs: Eine neue Spec ohne Schalter liefe im
@@ -104,7 +102,7 @@ describe("Specs unter e2e/", () => {
     expect(ungeschuetzt).toEqual([]);
   });
 
-  it("nennen keinen der alten Einzelschalter mehr", () => {
+  it("nennen keine E2E_*-Variable außer E2E_DATEN und den *_SUFFIX-Variablen", () => {
     // `*_SUFFIX` bleibt erlaubt: Diese Variablen setzen nur das Namens-Suffix eines Laufs und schalten nichts frei.
     const alterSchalter = /\bE2E_(?!DATEN\b)[A-Z0-9_]+(?<!_SUFFIX)\b/;
 

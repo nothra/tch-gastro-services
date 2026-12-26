@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listeE2eSpecs } from "./e2e-specs";
 
 // Playwright-Konfiguration des E2E-Laufs am PR (#483, ADR-065 §3).
 
@@ -91,9 +91,7 @@ describe("playwright.ci.config.ts (#483)", () => {
   it(
     "führt jede Spec unter e2e/ aus, ausgenommen allein die Capture-Spec",
     () => {
-      const expected = readdirSync(resolve(REPO_ROOT, "e2e"), { recursive: true, encoding: "utf8" })
-        .filter((name) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(name) && name !== CAPTURE_SPEC)
-        .sort();
+      const expected = listeE2eSpecs().filter((name) => name !== CAPTURE_SPEC);
 
       // `--reporter=list`: Der HTML-Reporter der Konfiguration überschriebe sonst den Report eines früheren Laufs.
       const { status, stdout, stderr } = spawnSync(

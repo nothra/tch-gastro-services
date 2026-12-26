@@ -8,9 +8,8 @@ import { legeVeranstaltungAn } from "./helpers/listenseiten";
 // Kopf bei 375 px mit langem Namen (AK1.2), sticky Kopf und fixierte Fußleiste (AK1.3/AK5.1,
 // AK7.2), kein horizontaler Seiten-Scroll in hell und dunkel (AK7.2) – und beide Zugangswege.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an (Veranstaltung +
-// Gäste), und der Standardlauf fährt im Deploy-Gate gegen die persistente INT-Umgebung. Nur mit gesetztem
-// E2E_DATEN=1 aktiv. Lokal startet Playwright den Dev-Server dieses Checkouts selbst
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts).
+// Lokal startet Playwright den Dev-Server dieses Checkouts selbst
 // (webServer auf localhost:3000) – vorher sicherstellen, dass dort kein fremder Server läuft, sonst
 // wird er still mitbenutzt (Lesson #368). Nicht über `127.0.0.1` ausweichen: `next dev` sperrt
 // seine Dev-Ressourcen für fremde Hosts, die Seite hydriert nicht und Client-Knöpfe bleiben stumm.

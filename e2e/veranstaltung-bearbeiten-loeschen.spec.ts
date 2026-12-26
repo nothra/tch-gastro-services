@@ -18,10 +18,7 @@ import { toast } from "./helpers/toast";
 // Dokumentwechsel ist (AK9) – jsdom meldet an dieser Stelle nur „Not implemented: navigation to
 // another Document".
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an, der
-// Standardlauf fährt im Deploy-Gate gegen die persistente INT-Umgebung und ist dort rein
-// lesend – dieselbe Begründung wie bei wechsel-verzehr-kassieren.spec.ts. Nur mit gesetztem
-// E2E_DATEN=1 aktiv. Lokal ausführen:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/veranstaltung-bearbeiten-loeschen.spec.ts
 //

@@ -1,7 +1,9 @@
 import { test } from "@playwright/test";
 
-// Gemeinsamer Schalter der Specs, die Daten anlegen (#483, ADR-065 §6). Der Lauf am PR setzt ihn,
-// das Deploy-Gate gegen INT nie. `CI` ist bewusst kein Auslöser: Das ist auch im Deploy-Gate gesetzt.
+// Gemeinsamer Schalter der Specs, die Daten anlegen (#483, ADR-065 §6). Sie sind bewusst nicht Teil
+// des Standard-`pnpm test:e2e`-Laufs: Der fährt im Deploy-Gate gegen die persistente INT-Umgebung und
+// ist dort rein lesend. Der Lauf am PR setzt den Schalter, das Deploy-Gate nie. `CI` ist bewusst kein
+// Auslöser: Das ist auch im Deploy-Gate gesetzt.
 
 type Umgebung = Record<string, string | undefined>;
 

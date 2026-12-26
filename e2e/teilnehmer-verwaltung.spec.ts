@@ -8,7 +8,7 @@ import { toast } from "./helpers/toast";
 // Zeile zwischen den Aufklappern „Aktiv"/„Deaktiviert" nach der Revalidierung samt Fokus (AK3.5)
 // und die Tipp-Höhe – was jsdom nicht belegen kann.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: die Spec legt Daten an. Nur mit E2E_DATEN=1:
+// Legt Daten an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-verwaltung.spec.ts
 // Der angelegte Teilnehmer trägt das `__test__`-Präfix (geteilte Dev-DB, #346) und bleibt

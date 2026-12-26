@@ -13,8 +13,7 @@ import {
 // modales `<dialog>` (Escape, Fokus-Rückgabe), `<details>`-Einklappen, echte Navigation der
 // Katalogwahl und das Layout bei 375 px – was jsdom nicht belegen kann.
 //
-// Bewusst NICHT Teil des Standard-`pnpm test:e2e`-Laufs: ein Test legt eine Veranstaltung an (im
-// Deploy-Gate liefe der Standardlauf gegen die rein lesende INT-Umgebung). Nur mit E2E_DATEN=1:
+// Ein Test legt eine Veranstaltung an, daher nur mit E2E_DATEN=1 (Begründung: helpers/daten.ts). Lokal:
 //   pnpm db:up && pnpm db:seed
 //   E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/listenseiten.spec.ts
 // Die angelegte Veranstaltung trägt das `__test__`-Präfix (geteilte Dev-DB, #346) und wird am
