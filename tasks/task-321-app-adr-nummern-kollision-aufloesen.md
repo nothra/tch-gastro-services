@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -87,6 +87,12 @@ Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
+Coverage (2026-12-26): 93,21 % Zeilen, 98,18 % Branches (`pnpm test:coverage`, 112 Tests übersprungen). Offen: Die
+Mutationsläufe zu den in `/test` ergänzten Assertions sind nicht ausgeführt (fehlende Freigabe), nur durch Lesen geprüft.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
