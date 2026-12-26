@@ -19,8 +19,8 @@
 # KOSTEN-HINWEIS: Stage 3 führt pro Feature 6+ Claude-Sessions hintereinander aus.
 # Das verbraucht deutlich mehr Token als interaktive Nutzung.
 # Kostenkontrolle über mehrere Variablen (unten konfigurierbar):
-#   CLAUDE_MODEL_HEAVY – Modell für schwere Schritte (Default: Opus 4.8)
-#   CLAUDE_MODEL_LIGHT – Modell für leichte Schritte (Default: Sonnet)
+#   CLAUDE_MODEL_HEAVY – Modell für schwere Schritte (Default: factory.defaults.yml → model_tiers.heavy)
+#   CLAUDE_MODEL_LIGHT – Modell für leichte Schritte (Default: factory.defaults.yml → model_tiers.light)
 #   CLAUDE_MODEL       – globaler Override für ALLE Skills (hebt die Tiers auf)
 #   MAX_TURNS          – begrenzt agentic Loops pro Skill-Aufruf
 
@@ -270,7 +270,8 @@ cfg_skill_field() {
 
 # get_max_turns <skill> [task_id]
 # Statisches max_turns; trägt der Skill max_turns_by_size (Factory-ADR-065), wählt select_max_turns
-# die Stufe nach derselben Messung wie tier_by_size. MAX_TURNS aus der Umgebung sticht beim Aufrufer.
+# die Stufe nach derselben Messung wie tier_by_size. max_turns ist dabei Grundbudget und Untergrenze
+# jeder Stufe (max(Grundbudget, Stufe), #112), keine Obergrenze. MAX_TURNS aus der Umgebung sticht beim Aufrufer.
 get_max_turns() {
   local skill="$1" task_id="${2:-}"
   local base signal
@@ -391,8 +392,8 @@ load_config
 # Modell-Tiers: WELCHE Modelle hinter heavy/light stehen, kommt aus der Config
 # (model_tiers); Env-Var sticht weiterhin (Kosten-Hebel). Tier→Skill-Zuordnung
 # und Turns siehe factory.defaults.yml + get_model/get_max_turns.
-CLAUDE_MODEL_HEAVY="${CLAUDE_MODEL_HEAVY:-$(printf '%s' "$FACTORY_CFG" | yq '.model_tiers.heavy // "claude-opus-5-5"' -)}"
-CLAUDE_MODEL_LIGHT="${CLAUDE_MODEL_LIGHT:-$(printf '%s' "$FACTORY_CFG" | yq '.model_tiers.light // "claude-sonnet-5-5"' -)}"
+CLAUDE_MODEL_HEAVY="${CLAUDE_MODEL_HEAVY:-$(printf '%s' "$FACTORY_CFG" | yq '.model_tiers.heavy // "claude-opus-5-6"' -)}"
+CLAUDE_MODEL_LIGHT="${CLAUDE_MODEL_LIGHT:-$(printf '%s' "$FACTORY_CFG" | yq '.model_tiers.light // "claude-sonnet-5-6"' -)}"
 CLAUDE_MODEL="${CLAUDE_MODEL:-}"                    # Optional: globaler Override für ALLE Skills (sonst gestuft)
 MAX_TURNS="${MAX_TURNS:-}"                          # Optional: globaler Override (sonst per-skill via get_max_turns)
 

@@ -147,28 +147,6 @@
   `/review` nothra/tch-gastro-services#236 Runde 2. Fundstelle verifiziert am 2026-08-14 (die Task-Notiz zu nothra/tch-gastro-services#236 nannte
   `:206` – das ist eine Leerzeile, der Anker war um zwei Zeilen verschoben).
 
-### `/review`-Skilltext und `review-agent.md`-Persona widersprechen sich zur Agenten-Anzahl
-
-- **Wo:** [`.claude/commands/review.md:3`](../../.claude/commands/review.md) („Spawne drei
-  spezialisierte Review-Sub-Agenten sequenziell") vs.
-  [`docs/factory/agents/review-agent.md:5`](agents/review-agent.md) („Du bist ein erfahrener
-  Code-Reviewer der drei Perspektiven einnimmt", Singular).
-- **Was:** Der Skilltext verlangt drei separat gespawnte Sub-Agenten, die Persona-Doku
-  beschreibt einen einzelnen Reviewer, der drei Perspektiven nacheinander selbst einnimmt. Bei
-  Task nothra/tch-gastro-services#298 führte das zu unnötiger Orchestrierungs-Arbeit: ein für Runde 1 gespawnter
-  Fork-Agent kombinierte nach einem Resume eigenständig alle drei Perspektiven in einem
-  Durchlauf (inkl. Schreiben von `tasks/review-<id>.md` und Commit) – inhaltlich nicht falsch,
-  aber weder die eine noch die andere Doku-Fassung wörtlich befolgend.
-- **Warum es zählt:** kein funktionaler Defekt am Produkt, nur eine Ambiguität in den
-  Skill-/Agenten-Dokumenten selbst, die zu Nacharbeit beim Orchestrieren führt, aber niemanden
-  blockiert.
-- **Fix:** Eine der beiden Fassungen an die andere angleichen – entweder `review.md` auf „Nimm
-  nacheinander drei Perspektiven ein" umschreiben (spart tatsächlich Spawns), oder
-  `review-agent.md` auf „einer von drei parallel/sequenziell gespawnten Sub-Agenten" umstellen.
-  Beide sind reine Prosa-Änderungen, aber `.claude/**`-Änderungen laufen über den
-  Patch-Workflow (aus nothra/tch-gastro-services#91) – daher hier vermerkt statt direkt gepatcht.
-- **Herkunft:** `/codify` zu nothra/tch-gastro-services#298. Fundstellen verifiziert am 2026-08-15.
-
 ### Zwei Variablen für dieselbe `factory.defaults.yml` in der Bash-Suite
 
 - **Wo:** [`scripts/checks/tests/run-tests.sh:241`](../../scripts/checks/tests/run-tests.sh)
@@ -459,3 +437,24 @@
 - **Was:** grep liest einen Zeilenumbruch im Muster als zweites Muster. Ein Token wie `foo` + Zeilenumbruch + `security` (etwa aus `FACTORY_ASPECT_LABELS`) passiert daher die Prüfung. Einen Ausnutzungspfad gibt es nicht: Die Eingabe stammt von der Person, die das Skript startet, und vor #124 gab es gar keine Prüfung. Die Härtung ist also reine Robustheit.
 - **Fix:** In `validate_aspect_labels` ein Token mit Steuerzeichen (`[[:cntrl:]]`) als unbekannt werten, bevor grep läuft, dazu ein Testfall im #124-Block von `run-tests.sh`. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 124, Hinweis 1 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
+
+### `/refactor`: unklar, wer unter Stage 3 den Interrupt auslöst
+
+- **Wo:** `.claude/commands/refactor.md:7-8` (Delegations-Absatz) und `.claude/commands/refactor.md:64-72` (Abschnitt „Stage 3 – Interrupt statt Rückfrage"), verifiziert am 2026-12-24.
+- **Was:** Laut Delegations-Absatz gibt der Sub-Agent Rückfragen an den Aufrufer zurück, unter `FACTORY_STAGE=3` „gilt stattdessen der Interrupt". Der Sub-Agent arbeitet aber auch den Stage-3-Abschnitt ab, der „diesen Schritt" den Interrupt selbst auslösen lässt. Damit ist offen, ob Sub-Agent oder Aufrufer `raise-interrupt.sh` ruft, und ob der Aufrufer nach einem Interrupt des Sub-Agenten trotzdem den Status-Haken setzt.
+- **Fix:** Einen Weg festlegen (z. B. „der Sub-Agent gibt die Frage zurück, nur der Aufrufer löst den Interrupt aus und setzt dann keinen Haken") und den Stage-3-Abschnitt entsprechend adressieren. Etwa vier Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt). Dieselbe Mehrdeutigkeit in `test.md` behandelt Task 138 im Scope.
+- **Herkunft:** `/review` zu Task 138 (Perspektive architektur; out-of-scope, bestand vor dem PR).
+
+### Dry-Run-Tests enthalten die konkrete Modell-ID statt des Defaults-Werts
+
+- **Wo:** `scripts/checks/tests/run-tests.sh:3411-3539`, `:5481` (10 Assertions) und `scripts/checks/tests/consumer-subset-tests.sh:105-131` (4 Assertions), verifiziert am 2026-12-26.
+- **Was:** Die Assertions prüfen Tier-Wahl und Turn-Budget, müssen aber bei jedem Modellwechsel angepasst werden, obwohl sich das geprüfte Verhalten nicht ändert.
+- **Fix:** Die erwartete ID je Suite einmal aus `$DEFAULTS` lesen (Vorbild `default_heavy`, `run-tests.sh:1272`) und in den Assertions verwenden. Zwei neue Zeilen je Suite, sonst mechanische Ersetzung in 14 Zeilen.
+- **Herkunft:** `/review` zu Task 141 (Perspektive qualitaet; out-of-scope, bestand vor dem PR).
+
+### Kommentar nennt „opus/20“, die Assertion erwartet Sonnet
+
+- **Wo:** `scripts/checks/tests/consumer-subset-tests.sh:96`, verifiziert am 2026-12-26.
+- **Was:** Der Kommentar sagt, `implement` löse zu opus/20 auf; die Assertion in Zeile 105 erwartet das light-Modell (Sonnet) mit 20 Turns.
+- **Fix:** „opus/20“ durch „light/20“ ersetzen. Eine Zeile.
+- **Herkunft:** `/review` zu Task 141 (Perspektive logik; out-of-scope, bestand vor dem PR).

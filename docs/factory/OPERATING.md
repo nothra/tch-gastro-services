@@ -335,7 +335,10 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
   Override), `MAX_TURNS`. Tier/Turns pro Skill aus `factory.defaults.yml` (optional
   `factory.config.yml`, ADR-009). Das Turn-Budget von `/implement` ist nach der AK-Zahl der Spec
   gestaffelt (`skills.implement.max_turns_by_size`, Factory-ADR-065) – auch für die
-  Rework-Iterationen nach `/review`; `MAX_TURNS` sticht die Staffelung.
+  Rework-Iterationen nach `/review`; `MAX_TURNS` sticht die Staffelung. `skills.implement.max_turns`
+  ist das Grundbudget und die Untergrenze jeder Stufe (Budget = `max(max_turns, Stufe)`, #112), keine
+  Obergrenze: die harte Obergrenze ist 80 (Gate). Ein festes Budget für alle Größen setzt `MAX_TURNS`,
+  niedrigere Kosten für große Tasks setzen `max_turns_by_size.*.max_turns`.
 - **Spec ist Vorbedingung (Factory-ADR-065):** Fehlt `docs/specs/spec-<id>-*.md`, fehlt dort der
   Abschnitt `## Akzeptanzkriterien` oder enthält er keine Checkbox-Zeile, bricht der Lauf im
   Preflight ab (Exit ≠ 0, auch mit `--dry-run` und `MAX_TURNS`) – vorher `/requirements <id>`.
@@ -434,6 +437,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
 | `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
+| `SUBAGENT_UNAVAILABLE` | `/review`, `/security-review` (Stage 3, Factory-ADR-071 D5) | ein isolierter Sub-Agent (`factory-review-*`, `factory-security`) konnte nicht starten oder lieferte nichts Verwertbares; es gibt bewusst keinen Report | Agent-Definitionen `.claude/agents/factory-review-*.md` bzw. `factory-security.md` prüfen (fehlen sie, per `factory-sync.sh` übernehmen), Ursache im Sentinel lesen, Schritt neu starten |
 
 Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
 
@@ -619,6 +623,19 @@ No-op (kein `factory.lock`, z. B. im Factory-Repo), 1 = Abweichung (Datei + Hinw
 2 = Umgebungs-/Netzfehler oder ungültiger Lock. Im Konsumenten ist `factory-integrity` Required Check von `protect-main`;
 Einrichtung und Reihenfolge: [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
 
+**Self-Test beim Konsumenten** (Factory-ADR-068, Nachtrag 2026-12-13): Der Required Check `factory-self-test` behält seinen
+Namen, aber `scripts/checks/factory-self-test.sh` wählt den Umfang. Ohne `factory.lock` (Factory-Repo) läuft die volle Suite,
+mit `factory.lock` nur die Konsumenten-Teilmenge `scripts/checks/tests/consumer-subset-tests.sh`. Die Teilmenge prüft
+Config-Schichtung, `commands.*`, `pre-*.d`, Hook-Installation und die Runner-Versionen unter der Config des Repos.
+Die Rulesets der Konsumenten ändern sich nicht. Den übrigen Factory-Code sichern `factory-integrity` und die
+Release-Bedingung ab: Im Factory-Repo wartet `release.yml` mit `factory-release-check.sh --self-test <tag>` auf einen grünen
+`factory-self-test` des Tag-Commits (Default 60 Versuche × 30 s). Ist der Lauf rot oder kommt er nicht rechtzeitig, entsteht
+kein Release; ist er danach grün, den Release-Job erneut starten.
+
+Den Release-Tag pushst du direkt vom Checkout auf `main` (`git tag vX.Y.Z && git push origin vX.Y.Z`), ohne
+Hilfs-Worktree. Der pre-push-Hook erkennt den reinen Tag-Push und überspringt dann die Suiten, den getaggten Stand prüft
+`release.yml` (Factory-ADR-070). Dafür braucht der Clone den aktuellen Hook-Rumpf (`bash scripts/install-hooks.sh`).
+
 ### 5.6 Gate-Kommandos und Projekt-Erweiterungspunkte
 
 Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D3, nothra/tch-gastro-services#431):
@@ -630,11 +647,17 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   ab (`commands.test fehlt …`) – kein stiller Fallback. Ein leerer Format-Wert
   (`commands.format: ""` oder `FACTORY_FORMAT_COMMAND=""`) überspringt das Format-Gate.
   `config-validation-check.sh` lehnt Werte ab, die keine Strings sind.
+- **`commands.test` ist beim Konsumenten seine Produkt-Suite**, nicht die Factory-Suite: Die Factory-Dateien prüft dort der
+  Required Check `factory-self-test` (Teilmenge, §5.5a), und `ci.yml` (Job `test`) führt dasselbe Kommando aus. Nur das
+  Factory-Repo selbst trägt hier die Self-Test-Suite ein.
 - **Projekt-Checks:** ausführbare Skripte in `scripts/project/checks/pre-commit.d/` bzw.
   `pre-push.d/` laufen lexikalisch nach den Factory-Checks (Beispiel: `routes-doc-check.sh`).
   Scheitert eines, ist das Gate rot und nennt den Skriptnamen; eine nicht ausführbare Datei ist
   ebenfalls rot (`chmod +x`). Fehlt das Verzeichnis oder ist es leer, läuft das Gate normal weiter;
-  Punkt-Dateien (`.gitkeep`) zählen nicht.
+  Punkt-Dateien (`.gitkeep`) zählen nicht. Bei einem reinen Tag-Push (nur `refs/tags/*`) erhalten die Skripte aus
+  `pre-push.d/` `FACTORY_PUSH_TAGS_ONLY=1`. Ein Skript, das eine Suite startet, darf dann mit Exit 0 enden; alle anderen
+  ignorieren die Variable. In jedem anderen Fall entfernt `pre-push.sh` die Variable, auch einen geerbten Wert
+  (Factory-ADR-070 §3).
 - **Preflight-Checks (nur warnend, Factory-ADR-067):** ausführbare Skripte in `scripts/project/checks/preflight.d/`
   laufen lexikalisch beim Start von `start-work.sh` (vor Issue-Anlage und Worktree) und im Preflight von
   `run-pipeline.sh` (nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt, auch bei `--dry-run`).

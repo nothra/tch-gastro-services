@@ -1,7 +1,10 @@
 # /bug-fix – Deterministischer Bug-Fix-Workflow
 
-Spawne einen spezialisierten Bug-Fix-Agenten mit der Persona aus
-`docs/factory/agents/coding-agent.md`.
+Nimm die Rolle der Persona aus `docs/factory/agents/coding-agent.md` selbst ein: Du arbeitest als Agent der Session,
+nicht als Sub-Agent, damit die TDD-Arbeit ungebrochen in deiner Sicht bleibt
+([Factory-ADR-072](../../docs/factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md), Klasse „in der Session").
+Die Klasse setzt keinen anwesenden Menschen voraus: unter `FACTORY_STAGE=3` gelten die Interrupt-Regeln dieses Skills
+unverändert.
 
 ## Kontext laden
 
