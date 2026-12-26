@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Die doppelt vergebenen App-ADR-Nummern 027 und 032 auflösen (→ 063, 064), alle Verweise nachziehen und eine
@@ -101,6 +101,8 @@ geteilt, Warum-Kommentar zum Link-Check in `app-adr-number-tests.sh`. Projekt-Su
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 Report: [codify-321](codify-321.md).
+
+PR-Shepherd 2026-12-26: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/321-app-adr-nummern-kollision-aufloesen`
