@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -110,6 +110,9 @@ belegt.
 
 Runde 2: [`review-483.md`](review-483.md) – APPROVED, keine kritischen oder wichtigen Findings im Scope, 13 Nitpicks.
 Außerhalb des Scopes: #486 (Datenschalter prüft `DATABASE_URL` nicht).
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
