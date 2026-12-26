@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Jeder PR führt die E2E-Specs, inklusive der datenanlegenden, gegen einen Produktions-Build und eine eigene, frische
@@ -108,6 +108,10 @@ Ohne neues Verhalten:
 - Die Service-Prüfungen der Jobs `test` und `e2e` liegen in `assert_ci_postgres_service` (`run-project-tests.sh`).
 - Die Schalter-Begründung steht nur noch in `e2e/helpers/daten.ts`; die zwölf Specs verweisen darauf.
 - `scripts/project/tests/e2e-specs.ts` listet die Specs für beide Vitest-Dateien; ein Testname an den Regex angepasst.
+
+### PR-Shepherd (2026-12-26)
+
+PR-Shepherd 2026-12-26: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Offene Fragen
 Keine.
