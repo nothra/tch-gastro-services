@@ -5,36 +5,38 @@
 - Perspektive qualitaet: Sub-Agent factory-review-qualitaet
 - Perspektive architektur: Sub-Agent factory-review-architektur
 
-> **Prüfumfang:** Die Umsetzung ist noch nicht committet; `origin/main...HEAD` enthält nur Spec und Task-Datei. Geprüft
-> wurde deshalb der Arbeitsbaum gegen `origin/main` (zugleich Merge-Basis) samt der vier ungetrackten Dateien. Die
-> Verweis-Änderungen in `tasks/` klammert der Diff-Befehl teilweise aus; diese hat der Koordinator gelesen.
+> **Runde 2**, geprüft am committeten Stand `1af4bdc` gegen `origin/main`. Die beiden kritischen Findings aus Runde 1
+> (Altdateien 027/032 noch getrackt, Fixture-Pfade als tote Links) sind behoben.
 >
-> **Nicht ausgeführt:** Projekt-Suite und Push-Gate im Zielzustand (Altdateien entfernt, neue Dateien getrackt). Der Lauf
-> in einem Wegwerf-Klon war nicht freigegeben. Der Mutationsbeleg zu AK8 stammt aus der Task-Datei.
+> **Vom Koordinator ausgeführt:** Projekt-Suite 490 grün, 0 rot; `app-adr-number-check.sh` grün (37 ADRs); Git erkennt
+> beide Umbenennungen (96 % und 97 %). Einen eigenen Mutationsversuch am echten Baum gab es nicht; der Beleg zu AK8
+> stützt sich auf die Fixture-Tests und die Angabe in der Task-Datei.
 
 ## Kritische Findings (müssen behoben werden)
-- [x] [logik, qualitaet, architektur] `027-verzehr-groesse-anzeigen-gruppieren.md:1`, `032-deploy-freeze-bei-rotem-gate.md:1` (in `docs/adr/`, hier ohne vollen Pfad, damit `adr-links-check.sh` nach dem Entfernen nicht anschlägt) – Beide Altdateien sind weiter getrackt und liegen neben ihren ungetrackten Kopien 063 und 064. – AK1 und AK9 sind nicht erfüllt, `ADR-027`/`ADR-032` bleiben mehrdeutig. Nachgeprüft: `app-adr-number-check.sh` endet mit Exit 1 und meldet beide Nummern, der Push-Gate blockiert also. Behebung: Altdateien per `git rm` entfernen (der Check liest den Git-Index), 063 und 064 im selben Commit aufnehmen, Umbenennung mit `git diff --cached -M --name-status` belegen. In der Task-Datei bereits als Blocker vermerkt.
-- [x] [qualitaet] `scripts/project/tests/app-adr-number-tests.sh:94,96,97,98` – Der Fixture-Pfad der Datei `027-zwei.md` steht viermal als voller Literal-Pfad im Skript, entgegen der Zusage im Kopfkommentar (Zeile 4). – Sobald die Testdatei getrackt ist, meldet `adr-links-check.sh` vier tote Links; die eigene Assertion in Zeile 164 und damit der Required Check `test` werden rot. Heute ist der Link-Check nur grün, weil `git grep` ungetrackte Dateien auslässt. Nachgeprüft: Der Regex aus `adr-links-check.sh` trifft genau diese vier Zeilen, die Zieldatei existiert nicht, die Testdatei ist ungetrackt. Behebung: Pfad einmal zur Laufzeit zusammensetzen und als Variable verwenden, danach die Suite mit getrackter Testdatei fahren.
+_Keine._
 
 ## Wichtige Findings (sollten behoben werden)
 _Keine._
 
 ## Nitpicks (optional)
-- [x] [logik, qualitaet] `scripts/project/tests/app-adr-number-tests.sh:136,146` – H1- und Index-Test lesen den Arbeitsbaum per Glob, der Check nur getrackte Dateien. Ein ungetrackter ADR-Entwurf macht die Suite lokal rot, obwohl FS3 Entwürfe toleriert. CI ist nicht betroffen. Besser auch hier `git ls-files`.
-- [x] [qualitaet] `scripts/project/tests/app-adr-number-tests.sh:30-31` – Die Traps enden mit `exit 130`/`exit 143`; `bash-gotchas.md` §22 verlangt, am selben Signal zu sterben. Das Muster ist aus `factory-split-t3-tests.sh:42-45` übernommen.
-- [x] [qualitaet] `scripts/project/tests/app-adr-number-tests.sh:56,59` – Der zusammengesetzte Entwurfs-Dateiname steht zweimal inline; eine benannte Variable wäre klarer.
-- [x] [qualitaet] `scripts/project/checks/pre-push.d/app-adr-number-check.sh:43` – Das zweite `sort` ist überflüssig, `ADRS` ist seit Zeile 40 sortiert.
-- [ ] [architektur] `scripts/project/checks/pre-push.d/app-adr-number-check.sh:32-37` – Der Check liest zeilenweise mit `core.quotepath=false` und bricht bei gequoteten Namen ab, das Factory-Vorbild nutzt `ls-files -z`. Beides ist fail-closed, nur uneinheitlich.
-- [x] [architektur] `docs/adr/README.md:6-10` – 063 und 064 gibt es auch als Factory-ADRs. Ein vergessenes Präfix `Factory-` löst jetzt still auf die App-ADR auf, statt in `adr-prefix-check.sh` aufzufallen. Ein Hinweissatz in der README würde genügen; die Nummern selbst sind per Spec entschieden.
-- [x] [architektur] `docs/adr/README.md:18-19` – „fällt erst auf, wenn der zweite Branch auf den neuen `main` rebast ist“ lässt den zweiten Weg aus der Spec weg (CI läuft gegen diesen Stand).
+- [ ] [logik, qualitaet] `scripts/project/checks/pre-push.d/app-adr-number-check.sh:40` – Der Filter `[0-9]{3,}-` übergeht getrackte Dateien mit abweichendem Präfix (`27-x.md`, `063_x.md`) still, lokal bleibt der Push-Gate grün. Der Test (`app-adr-number-tests.sh:139-140`) nimmt dagegen `[0-9]*.md`, obwohl sein Kommentar „Wie der Check“ sagt; die Suite fängt den Fall in CI über den Index-Vergleich ab. Nitpick, weil heute keine solche Datei existiert. Behebung: solche Namen mit Exit 2 melden oder den Unterschied im Kommentar begründen.
+- [ ] [architektur] `scripts/project/tests/app-adr-number-tests.sh:170` – Die Projekt-Suite fährt `adr-links-check.sh` jetzt dauerhaft über das ganze Repo. Benennt ein Factory-Release eine ADR um (wie 040 → 069), kann der Factory-Update-PR im Required Check `test` rot werden, bis die Verweise nachgezogen sind; der lokale Push-Gate meldet tote Links nicht. Sinnvolle Wirkung, aber nirgends erwähnt; ein Satz im Kommentar oder in `docs/adr/README.md` genügt.
+- [ ] [architektur] `scripts/project/checks/pre-push.d/adr-prefix-check.sh:2` – Für 063 und 064 erkennt dieser Check ein vergessenes `Factory-` nicht mehr, weil es jetzt gleichnamige App-ADRs gibt. `docs/adr/README.md:9-11` nennt die Grenze, der Kopfkommentar des Checks nicht.
+- [ ] [qualitaet, architektur] `docs/adr/README.md:10` – Die Zeile ist nicht umbrochen und deutlich länger als der übrige Absatz; Präfix-Falle und Nummernvergabe folgen ohne Absatz aufeinander.
+- [ ] [qualitaet] `scripts/project/tests/app-adr-number-tests.sh:36-114` – Alle Szenarien teilen ein Fixture-Repo, das zwischendurch zurückgebaut wird; die Fälle hängen dadurch an ihrer Reihenfolge. Entspricht dem Muster in `factory-split-t3-tests.sh`.
+- [ ] [qualitaet] `scripts/project/tests/app-adr-number-tests.sh:157-167` – Die Prüfungen auf feste Textstellen (`Worktrees`, `nächste freie Nummer`, Nachtrag-Wortlaut) machen auch eine harmlose Umformulierung rot. Entspricht der Konvention der Suite.
+- [ ] [logik] `docs/specs/spec-321-app-adr-nummern-kollision-aufloesen.md:59-61` – AK2 verlangt Grep-Belege im PR-Body. Die Zuordnung steht in den Technischen Notizen der Task-Datei und muss beim Anlegen des PR übernommen werden.
+
+**Out of scope, als Kleinfund im Factory-Repo abgelegt:** nothra/dev-factory#147
+- `scripts/checks/adr-number-collision-check.sh` prüft nur `docs/factory/adr/`; ein konfigurierbares Verzeichnis würde den zweiten Check mit eigenem Parsing ersparen (Fund architektur, auch in Runde 1).
+- `docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:319` nennt die Deploy-Freeze-ADR noch 032 (Fund architektur). Die Datei ist über `factory.lock` gesperrt.
 
 ## Positives
-- **Verweise richtig aufgelöst (AK2, AK3):** Alle verbliebenen Treffer zu 027/032 gehören zu den behaltenen ADRs oder beschreiben die Dublette, auch die Sammelformen stimmen. In den Archivdateien unter `tasks/` haben sich nur Nummern geändert.
-- **AK4 erfüllt:** 063 und 064 unterscheiden sich von den Altdateien nur in H1 und datiertem Nachtrag.
-- **AK10 inhaltlich erfüllt:** Der Idempotenz-Seam heißt 069, die Endzustands-Verifikation bleibt 040. Keine Datei aus `factory.lock` ist geändert.
-- **Check konsequent fail-closed:** Git-Fehler, leere ADR-Menge und nicht auswertbare Namen enden mit Exit 2; Umlaute, Konflikt-Stages und mehrere Kollisionen in einem Lauf sind behandelt.
-- **Tests am Verhalten:** Echtes Git-Repo als Fixture, dazu der echte `pre-push.sh` und der reale Repo-Stand (AK7).
-- **Ablage passend:** Check am Erweiterungspunkt `pre-push.d/`, Tests in der Projekt-Suite, vorhandene Helfer genutzt. In Workflows und Deploy-Skripten ändert sich kein Verhalten.
+- **Zuordnung richtig (AK1):** Jeweils die später gelandete ADR ist umnummeriert, belegt an der Git-Historie.
+- **Verweise richtig aufgelöst (AK2, AK3, AK10):** Alle verbliebenen Treffer zu 027/032 meinen die behaltenen ADRs, die Dublette selbst oder die Nachträge. Sammelformen sind nachgezogen, kein toter ADR-Link.
+- **Check fail-closed (FS1):** Git-Fehler, leere ADR-Menge und nicht auswertbare Namen enden mit Exit 2. Umlaute, Konflikt-Stages, Entwürfe und Mehrfachkollisionen sind behandelt und getestet.
+- **Wirksam in Gate und CI (AK5, AK7):** Getestet über den echten `pre-push.sh`; die Projekt-Suite prüft zusätzlich den echten Baum.
+- **Besitzgrenze eingehalten:** Keine Datei aus `factory.lock` ist geändert. In Code, Workflows und Skripten ändern sich nur ADR-Nummern, kein Verhalten.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED

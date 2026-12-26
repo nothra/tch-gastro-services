@@ -109,9 +109,12 @@ assert_exit 0 "$RC_321" "#321 AK6: dieselbe Datei in mehreren Konflikt-Stages �
 printf 'kaputt' > "$REPO_321/.git/index"
 run_number_check_321 "$REPO_321"
 assert_exit 2 "$RC_321" "#321 FS1: git ls-files scheitert (kaputter Index) → exit 2 (fail-closed)"
+# Die Meldung trennt den Zweig: ohne den Abbruch endete die leere Liste ebenfalls mit Exit 2 („keine getrackte ADR").
+assert_contains_286 "$OUT_321" "git ls-files in" "#321 FS1: die Meldung nennt das gescheiterte git ls-files (kaputter Index)"
 mkdir -p "$TMP_321/kein-repo/docs/adr"
 run_number_check_321 "$TMP_321/kein-repo"
 assert_exit 2 "$RC_321" "#321 FS1: kein Git-Repo → exit 2 (fail-closed)"
+assert_contains_286 "$OUT_321" "git ls-files in" "#321 FS1: die Meldung nennt das gescheiterte git ls-files (kein Git-Repo)"
 
 # AK5/AK6 über den echten Push-Gate: der Check hängt am Erweiterungspunkt.
 GATE_321="$TMP_321/gate"
@@ -125,6 +128,40 @@ add_adr_321 "$GATE_321" 014-zwei.md
 run_gate_431 "$GATE_321"
 assert_exit 1 "$RC_431" "#321 AK5: Push-Gate mit doppelter Nummer → exit 1"
 assert_contains_286 "$GATE_OUT_431" "014-eins.md 014-zwei.md" "#321 AK5: die Gate-Ausgabe nennt die betroffenen Dateien"
+
+# AK5/AK6 im echten Hook-Kontext: Push aus einem Task-Worktree (lessons/testing.md, „Git-nutzendes Gate"). Dort ist .git
+# eine Datei, und Git exportiert GIT_DIR in den Hook.
+# env_321 <kommando…> – ohne geerbte Git-/Factory-Umgebung, damit nur die Fixture zählt.
+env_321() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u FACTORY_DIR "$@"; }
+git_321() { env_321 git -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
+WT_321="$TMP_321/worktree"
+push_321() {
+  OUT_321="$(env_321 FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true \
+    FACTORY_FORMAT_COMMAND=true git -C "$WT_321" push origin HEAD 2>&1)"
+  RC_321=$?
+}
+rm_adr_321 "$GATE_321" 014-zwei.md
+mkdir -p "$TMP_321/hooks"
+# Der Hook protokolliert GIT_DIR: Beleg, dass er lief und Git ihm den Worktree-Kontext mitgab.
+printf '#!/bin/sh\nprintf "%%s" "$GIT_DIR" > "%s"\nexec bash scripts/checks/pre-push.sh "$@"\n' \
+  "$TMP_321/hook-git-dir" > "$TMP_321/hooks/pre-push"
+chmod +x "$TMP_321/hooks/pre-push"
+git_321 init -q --bare "$TMP_321/remote.git"
+git_321 -C "$GATE_321" add -A
+git_321 -C "$GATE_321" commit -q -m basis
+git_321 -C "$GATE_321" remote add origin "$TMP_321/remote.git"
+git_321 -C "$GATE_321" config core.hooksPath "$TMP_321/hooks"
+git_321 -C "$GATE_321" worktree add -q "$WT_321" -b feature/321-worktree
+push_321
+assert_exit 0 "$RC_321" "#321 AK6: Push aus dem Worktree ohne Kollision geht durch"
+hook_git_dir_321="$(cat "$TMP_321/hook-git-dir" 2>/dev/null)"
+assert_contains_286 "$hook_git_dir_321" "/worktrees/" "#321 AK6: der pre-push-Hook lief mit GIT_DIR des Worktrees"
+[ "$RC_321" -eq 0 ] || printf '%s\n' "$OUT_321"
+add_adr_321 "$WT_321" 014-zwei.md
+git_321 -C "$WT_321" commit -q -m kollision
+push_321
+assert_exit 1 "$RC_321" "#321 AK5: Push aus dem Worktree mit doppelter Nummer wird abgelehnt"
+assert_contains_286 "$OUT_321" "014-eins.md 014-zwei.md" "#321 AK5: die Push-Ausgabe nennt die betroffenen Dateien"
 
 rm -rf "$TMP_321"
 trap - EXIT INT TERM
@@ -164,6 +201,8 @@ for renamed_321 in 063:027 064:032; do
   renamed_flat_321="$(cat "$FACTORY_ROOT"/docs/adr/"${renamed_321%:*}"-*.md | tr '\n' ' ')"
   assert_contains_286 "$renamed_flat_321" "vormals ADR-${renamed_321#*:}, umnummeriert wegen Nummernkollision (#321)" \
     "#321 AK4: ADR-${renamed_321%:*} trägt den Nachtrag mit der alten Nummer"
+  grep -qE "Nachtrag [0-9]{4}-[0-9]{2}-[0-9]{2}:[*]{2} vormals ADR-${renamed_321#*:}," <<< "$renamed_flat_321"
+  assert_true "$?" "#321 AK4: der Nachtrag in ADR-${renamed_321%:*} ist datiert"
 done
 
 # AK2/AK10: kein Verweis auf eine ADR-Datei läuft ins Leere.
