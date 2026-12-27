@@ -57,6 +57,9 @@ Keine. `runWithUniqueCheck` bleibt in den Katalog-Actions (Spec Q1); kein ADR n�
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
 
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 
