@@ -1547,6 +1547,17 @@ describe("ensureThekeAction", () => {
     },
   );
 
+  it.each(DB_FEHLER_FORMEN)(
+    "should_rethrow_when_thekeFailsWithOtherSqlState (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      const error = dbFehler("23503");
+      ensureThekeMock.mockRejectedValue(error);
+      await expect(ensureThekeAction(undefined, form({ kasse: "montagsrunde" }))).rejects.toBe(
+        error,
+      );
+    },
+  );
+
   it("should_rethrow_when_nonUniqueErrorOccurs", async () => {
     ensureThekeMock.mockRejectedValue(new Error("Connection lost"));
     await expect(ensureThekeAction(undefined, form({ kasse: "montagsrunde" }))).rejects.toThrow(

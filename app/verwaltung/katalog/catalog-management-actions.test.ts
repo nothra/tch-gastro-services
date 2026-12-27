@@ -99,6 +99,18 @@ describe("createCatalogAction", () => {
     },
   );
 
+  it.each(DB_FEHLER_FORMEN)(
+    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      const error = dbFehler("23503");
+      createCatalogMock.mockRejectedValue(error);
+
+      await expect(createCatalogAction(undefined, form({ name: "Montagsrunde" }))).rejects.toBe(
+        error,
+      );
+    },
+  );
+
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));
 
@@ -156,6 +168,18 @@ describe("renameCatalogAction", () => {
 
       expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
       expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(DB_FEHLER_FORMEN)(
+    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      const error = dbFehler("23503");
+      renameCatalogMock.mockRejectedValue(error);
+
+      await expect(
+        renameCatalogAction(undefined, form({ id: "cat-1", name: "Montagsrunde" })),
+      ).rejects.toBe(error);
     },
   );
 
@@ -285,6 +309,19 @@ describe("duplicateCatalogAction", () => {
       // aus `runWithUniqueCheck`'s Default (Kritisch 2).
       expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
       expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(DB_FEHLER_FORMEN)(
+    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      getCatalogByIdMock.mockResolvedValue(activeCatalog);
+      const error = dbFehler("23503");
+      duplicateCatalogMock.mockRejectedValue(error);
+
+      await expect(
+        duplicateCatalogAction(undefined, form({ sourceId: "cat-1", name: "Kopie" })),
+      ).rejects.toBe(error);
     },
   );
 
