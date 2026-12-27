@@ -5,9 +5,9 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Eine abgeschlossene Veranstaltung darf sich auch dann nicht mehr ändern, wenn ein zweites Gerät gleichzeitig schreibt.
@@ -108,3 +108,5 @@ verschoben (Nitpick in `review-387.md`), ohne Verhaltensänderung.
 ---
 Branch: `fix/387-veranstaltung-status-atomar-pruefen`
 Erstellt: 2026-12-27 11:35
+
+PR-Shepherd 2026-12-27: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
