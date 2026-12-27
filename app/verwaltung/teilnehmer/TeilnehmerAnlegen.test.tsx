@@ -174,4 +174,54 @@ describe("TeilnehmerAnlegen (spec-373 AK8.1, AK1)", () => {
     );
     expect(confirmDuplicate()).toHaveValue("Schmidt");
   });
+
+  it("should_confirmWithChangedTypAndMitglied_when_onlyThoseChangedAfterWarning", async () => {
+    // spec-416 AK2: Typ und Mitglied heben die Bestätigung nicht auf.
+    createMock.mockResolvedValueOnce({ duplikatName: "Anna" });
+    renderUndOeffnen();
+    tippeName("Anna");
+    await klicke("Anlegen");
+    fireEvent.change(screen.getByLabelText("Typ"), { target: { value: "familie" } });
+    fireEvent.click(screen.getByLabelText("Mitglied"));
+
+    await klicke("Trotzdem anlegen");
+
+    const formData = createMock.mock.calls[1][1];
+    expect(formData.get("confirmDuplicate")).toBe("Anna");
+    expect(formData.get("typ")).toBe("familie");
+    expect(formData.get("mitglied")).toBe("on");
+  });
+
+  it("should_createAndCloseWithoutConfirmation_when_nameChangedToUnusedAfterWarning", async () => {
+    // spec-416 AK3
+    createMock.mockResolvedValueOnce({ duplikatName: "Anna" });
+    renderUndOeffnen();
+    tippeName("Anna");
+    await klicke("Anlegen");
+    tippeName("Berta");
+
+    await klicke("Anlegen");
+
+    expect(createMock.mock.calls[1][1].get("name")).toBe("Berta");
+    expect(createMock.mock.calls[1][1].get("confirmDuplicate")).toBe("");
+    expect(document.querySelector("dialog")).not.toHaveAttribute("open");
+    expect(meldeErfolgMock).toHaveBeenCalledWith("Teilnehmer angelegt");
+  });
+
+  it("should_showValidationErrorInsteadOfWarning_when_nameEmptiedAfterWarning", async () => {
+    // spec-416 FS2
+    createMock.mockResolvedValueOnce({ duplikatName: "Anna" });
+    createMock.mockResolvedValueOnce({ error: "Anzeigename ist erforderlich." });
+    renderUndOeffnen();
+    tippeName("Anna");
+    await klicke("Anlegen");
+    tippeName("   ");
+
+    await klicke("Anlegen");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Anzeigename ist erforderlich.");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Anlegen" })).toBeEnabled();
+    expect(meldeErfolgMock).not.toHaveBeenCalled();
+  });
 });

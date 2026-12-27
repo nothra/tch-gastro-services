@@ -489,6 +489,58 @@ describe("TeilnehmerHinzufuegenDialog – Schritt „Teilnehmer anlegen“ (spec
     );
   });
 
+  async function warneVorAnnaBeispiel() {
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Anna Beispiel" });
+    renderDialog();
+    oeffnen();
+    zumAnlegen();
+    fireEvent.change(nameFeld(), { target: { value: "Anna Beispiel" } });
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+  }
+
+  it("should_confirmWithChangedTypAndMitglied_when_onlyThoseChangedAfterWarning", async () => {
+    // spec-416 AK2: Typ und Mitglied heben die Bestätigung nicht auf.
+    await warneVorAnnaBeispiel();
+    fireEvent.change(im(anlegeSchritt()).getByRole("combobox", { name: "Typ" }), {
+      target: { value: "familie" },
+    });
+    fireEvent.click(im(anlegeSchritt()).getByRole("checkbox", { name: "Mitglied" }));
+
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Trotzdem anlegen" }));
+
+    const formData = createWalkInActionMock.mock.calls[1][1];
+    expect(formData.get("confirmDuplicate")).toBe("Anna Beispiel");
+    expect(formData.get("typ")).toBe("familie");
+    expect(formData.get("mitglied")).toBe("on");
+  });
+
+  it("should_createAddAndCloseWithoutConfirmation_when_nameChangedToUnusedAfterWarning", async () => {
+    // spec-416 AK3
+    await warneVorAnnaBeispiel();
+    fireEvent.change(nameFeld(), { target: { value: "Gustav Neu" } });
+
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+
+    expect(createWalkInActionMock.mock.calls[1][1].get("name")).toBe("Gustav Neu");
+    expect(createWalkInActionMock.mock.calls[1][1].get("confirmDuplicate")).toBe("");
+    expect(dialogElement()).not.toHaveAttribute("open");
+    expect(meldeErfolgMock).toHaveBeenCalledWith("Teilnehmer angelegt und hinzugefügt");
+  });
+
+  it("should_showValidationErrorInsteadOfWarning_when_nameEmptiedAfterWarning", async () => {
+    // spec-416 FS2
+    await warneVorAnnaBeispiel();
+    createWalkInActionMock.mockResolvedValueOnce({ error: "Anzeigename ist erforderlich." });
+    fireEvent.change(nameFeld(), { target: { value: "   " } });
+
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+
+    expect(nameFeld()).toHaveAccessibleDescription("Anzeigename ist erforderlich.");
+    expect(im(anlegeSchritt()).queryByRole("status")).not.toBeInTheDocument();
+    expect(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" })).toBeEnabled();
+    expect(meldeErfolgMock).not.toHaveBeenCalled();
+  });
+
   it("should_warn_when_prefilledNameSubmittedUnchanged", async () => {
     // Der übernommene Suchtext löst kein Änderungsereignis aus – er zählt trotzdem als Name im Feld.
     createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Zacharias" });
