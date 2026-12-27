@@ -1,15 +1,20 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, notExists, sql, type SQL } from "drizzle-orm";
 import { db } from "./index";
-import { runAtomic } from "./atomic";
+import { runAtomic, type SqlExecutor } from "./atomic";
+import { JETZT, offeneVeranstaltungGesperrt, wert } from "./schreibschutz";
+import type { TeilnehmerData } from "./teilnehmer";
 import type { EreignisAkteur } from "./veranstaltung-ereignis";
 import {
   catalogItems,
+  teilnehmer,
   veranstaltung,
   veranstaltungEreignis,
   veranstaltungZeile,
   verzehrPosition,
   type Kasse,
   type Veranstaltung,
+  type VeranstaltungEreignisArt,
+  type VeranstaltungStatus,
   type VeranstaltungZeile,
 } from "./schema";
 
@@ -172,58 +177,116 @@ export async function ensureThekeForKasse(kasse: Kasse): Promise<Veranstaltung> 
   return created;
 }
 
-// Legt eine Zeile mit Namens-Snapshot an (ADR-022/ADR-023 D5): `anzeigename` wird aus
-// teilnehmer.name kopiert und bleibt danach stabil.
+// Ein Teilnehmer, wie ihn eine neue Zeile braucht: der Name wird als Snapshot kopiert und bleibt
+// danach stabil (ADR-022/ADR-023 D5).
+type ZeilenTeilnehmer = { id: string; name: string };
+
+// EIN Multi-Row-INSERT, der nur schreibt, solange die Veranstaltung offen ist (ADR-066 D1).
+function zeilenInsert(
+  exec: SqlExecutor,
+  veranstaltungId: string,
+  teilnehmerListe: readonly ZeilenTeilnehmer[],
+) {
+  const offen = offeneVeranstaltungGesperrt(veranstaltungId).as("offen");
+  const personen = sql.join(
+    teilnehmerListe.map((person) => sql`(${crypto.randomUUID()}, ${person.id}, ${person.name})`),
+    sql`, `,
+  );
+  return exec
+    .insert(veranstaltungZeile)
+    .select(
+      exec
+        .select({
+          id: wert(sql`person.zeile_id`, veranstaltungZeile.id),
+          veranstaltungId: offen.id,
+          teilnehmerId: wert(sql`person.teilnehmer_id`, veranstaltungZeile.teilnehmerId),
+          anzeigename: wert(sql`person.name`, veranstaltungZeile.anzeigename),
+          erhaltenCents: wert(null, veranstaltungZeile.erhaltenCents),
+          createdAt: wert(JETZT, veranstaltungZeile.createdAt),
+          updatedAt: wert(JETZT, veranstaltungZeile.updatedAt),
+        })
+        .from(offen)
+        .crossJoin(sql`(values ${personen}) as person(zeile_id, teilnehmer_id, name)`),
+    )
+    .returning();
+}
+
+// Legt eine Zeile an; `undefined`, wenn die Veranstaltung nicht (mehr) offen ist.
 export async function addZeile(
   veranstaltungId: string,
-  teilnehmer: { id: string; name: string },
-): Promise<VeranstaltungZeile> {
-  const [created] = await db
-    .insert(veranstaltungZeile)
-    .values({ veranstaltungId, teilnehmerId: teilnehmer.id, anzeigename: teilnehmer.name })
-    .returning();
+  person: ZeilenTeilnehmer,
+): Promise<VeranstaltungZeile | undefined> {
+  const [created] = await addZeilen(veranstaltungId, [person]);
   return created;
 }
 
-// Legt mehrere Zeilen mit Namens-Snapshot an (#369, ADR-053 D3). Bewusst EIN Multi-Row-INSERT:
-// ein einzelnes Statement ist in PostgreSQL atomar, ohne Transaktionsklammer – deshalb weder
+// Legt mehrere Zeilen an (#369, ADR-053 D3); leer, wenn die Veranstaltung nicht (mehr) offen ist.
+// Bewusst EIN Statement: es ist in PostgreSQL atomar, ohne Transaktionsklammer – deshalb weder
 // `db.transaction()` noch `runAtomic`, und der Neon-HTTP-Treiber braucht keinen Sonderfall. Eine
 // Dublette (Unique-Index je Veranstaltung und Teilnehmer) lässt den ganzen Schwung scheitern;
 // ein stiller Teilerfolg per `onConflictDoNothing` wäre die verwirrendere Variante (FS2).
 export async function addZeilen(
   veranstaltungId: string,
-  teilnehmerListe: readonly { id: string; name: string }[],
+  teilnehmerListe: readonly ZeilenTeilnehmer[],
 ): Promise<VeranstaltungZeile[]> {
-  // Drizzle lehnt ein leeres `values([])` ab – ohne Teilnehmer gibt es schlicht nichts anzulegen.
+  // Eine leere VALUES-Liste ist kein gültiges SQL – ohne Teilnehmer gibt es nichts anzulegen.
   if (teilnehmerListe.length === 0) return [];
-  return db
-    .insert(veranstaltungZeile)
-    .values(
-      teilnehmerListe.map((person) => ({
-        veranstaltungId,
-        teilnehmerId: person.id,
-        anzeigename: person.name,
-      })),
-    )
-    .returning();
+  return zeilenInsert(db, veranstaltungId, teilnehmerListe);
 }
 
-// Löscht eine Zeile nur, wenn sie zur angegebenen Veranstaltung gehört. Die Bindung an
-// veranstaltungId ist der serverseitige Schreibschutz: ohne sie könnte ein manipulierter
-// Request über eine offene Veranstaltung eine fremde Zeile (abgeschlossene Veranstaltung
-// oder Theke) löschen.
+// Legt einen Teilnehmer in den Stammdaten an und erfasst ihn sofort (Walk-in, ADR-022) – beides oder
+// nichts (spec-387 AK2, ADR-066 D2). `undefined`, wenn die Veranstaltung nicht (mehr) offen ist.
+export async function createTeilnehmerMitZeile(
+  veranstaltungId: string,
+  data: TeilnehmerData,
+): Promise<VeranstaltungZeile | undefined> {
+  const person = { id: crypto.randomUUID(), name: data.name };
+  const offen = offeneVeranstaltungGesperrt(veranstaltungId).as("offen");
+  const results = await runAtomic((exec) => [
+    // Ohne Statusbedingung, damit die Sperre in jedem Fall bis zum Ende hält: sonst könnte ein
+    // Wiederöffnen zwischen den beiden INSERTs nur den zweiten durchlassen.
+    exec
+      .select({ id: veranstaltung.id })
+      .from(veranstaltung)
+      .where(eq(veranstaltung.id, veranstaltungId))
+      .for("share"),
+    exec.insert(teilnehmer).select(
+      exec
+        .select({
+          id: wert(person.id, teilnehmer.id),
+          name: wert(person.name, teilnehmer.name),
+          typ: wert(data.typ, teilnehmer.typ),
+          mitglied: wert(data.mitglied ?? false, teilnehmer.mitglied),
+          active: wert(true, teilnehmer.active),
+          createdAt: wert(JETZT, teilnehmer.createdAt),
+          updatedAt: wert(JETZT, teilnehmer.updatedAt),
+        })
+        .from(offen),
+    ),
+    zeilenInsert(exec, veranstaltungId, [person]),
+  ]);
+  const [zeile] = results[2] as VeranstaltungZeile[]; // Index 2 = Zeilen-INSERT (Reihenfolge oben)
+  return zeile;
+}
+
+// Genau diese Zeile, nur in genau dieser, offenen Veranstaltung. Die Bindung an veranstaltungId ist
+// der IDOR-Schutz (Codify #51), die Sperre der Schreibschutz (ADR-066 D1).
+function zeileOffenerVeranstaltung(zeileId: string, veranstaltungId: string) {
+  return and(
+    eq(veranstaltungZeile.id, zeileId),
+    inArray(veranstaltungZeile.veranstaltungId, offeneVeranstaltungGesperrt(veranstaltungId)),
+  );
+}
+
+// Löscht eine Zeile. Ohne die Bindung könnte ein manipulierter Request über eine offene
+// Veranstaltung eine fremde Zeile (abgeschlossene Veranstaltung oder Theke) löschen.
 export async function removeZeile(
   zeileId: string,
   veranstaltungId: string,
 ): Promise<VeranstaltungZeile | undefined> {
   const [removed] = await db
     .delete(veranstaltungZeile)
-    .where(
-      and(
-        eq(veranstaltungZeile.id, zeileId),
-        eq(veranstaltungZeile.veranstaltungId, veranstaltungId),
-      ),
-    )
+    .where(zeileOffenerVeranstaltung(zeileId, veranstaltungId))
     .returning();
   return removed;
 }
@@ -258,9 +321,9 @@ export function listZeilen(veranstaltungId: string): Promise<VeranstaltungZeile[
 }
 
 // Setzt/löscht den bar kassierten Betrag einer Zeile (F8, #55, ADR-033 D6). `null` = Erhalten
-// zurücksetzen (noch nicht kassiert). Bindet veranstaltungId ins WHERE (IDOR-Schutz, Codify #51):
-// bei Mismatch kommt `undefined` zurück, nicht die fremde Zeile. Der Zeilenstatus (bezahlt/offen)
-// wird NICHT gespeichert – er ist aus erhalten/verzehr abgeleitet (ADR-033 D1).
+// zurücksetzen (noch nicht kassiert). `undefined`, wenn die Zeile nicht zu dieser Veranstaltung
+// gehört oder die Veranstaltung nicht offen ist. Der Zeilenstatus (bezahlt/offen) wird NICHT
+// gespeichert – er ist aus erhalten/verzehr abgeleitet (ADR-033 D1).
 export async function setErhalten(
   zeileId: string,
   veranstaltungId: string,
@@ -269,82 +332,138 @@ export async function setErhalten(
   const [updated] = await db
     .update(veranstaltungZeile)
     .set({ erhaltenCents, updatedAt: new Date() })
-    .where(
-      and(
-        eq(veranstaltungZeile.id, zeileId),
-        eq(veranstaltungZeile.veranstaltungId, veranstaltungId),
-      ),
-    )
+    .where(zeileOffenerVeranstaltung(zeileId, veranstaltungId))
     .returning();
   return updated;
 }
 
-// Alle Positionen dieser Veranstaltung (über ihre Zeilen) als Sub-Select-Filter – für den
-// korrelierten Bulk-UPDATE des Preis-Snapshots bzw. dessen Reset.
-function positionenDieserVeranstaltung(veranstaltungId: string) {
-  return sql`${verzehrPosition.zeileId} in (select ${veranstaltungZeile.id} from ${veranstaltungZeile} where ${veranstaltungZeile.veranstaltungId} = ${veranstaltungId})`;
+// „Keine Zeile ist offen" als SQL-Bedingung (ADR-066 D5). Zweite Fassung der Regel aus
+// app/veranstaltung/kassierSummen.ts, nur für die Schreibentscheidung des Abschlusses; der
+// Abgleichtest in db/schreibschutz.test.ts hält beide zusammen. `bigint`, weil Menge × Preis den
+// Wertebereich von `int4` überschreiten kann.
+function alleZeilenBezahlt(exec: SqlExecutor, veranstaltungId: string) {
+  const verzehrGesamt = exec
+    .select({
+      summe: sql`coalesce(sum(${verzehrPosition.menge}::bigint * coalesce(${verzehrPosition.einzelpreisCents}, ${catalogItems.priceCents})), 0)`,
+    })
+    .from(verzehrPosition)
+    .innerJoin(catalogItems, eq(verzehrPosition.catalogItemId, catalogItems.id))
+    .where(eq(verzehrPosition.zeileId, veranstaltungZeile.id));
+  return notExists(
+    exec
+      .select({ id: veranstaltungZeile.id })
+      .from(veranstaltungZeile)
+      .where(
+        and(
+          eq(veranstaltungZeile.veranstaltungId, veranstaltungId),
+          sql`coalesce(${veranstaltungZeile.erhaltenCents}, 0) < ${verzehrGesamt}`,
+        ),
+      ),
+  );
 }
 
-// Schließt eine Veranstaltung transaktional & fail-closed ab (ADR-033 D3): (1) Preis-Snapshot je
-// Position (aktueller Katalogpreis → `einzelpreis_cents`, ADR-033 D2), (2) guarded `status`-UPDATE
-// (`WHERE status = 'offen'` gegen Doppel-Abschluss), (3) Protokoll-Eintrag – als EINE atomare
-// Klammer (runAtomic). Der „alle bezahlt"-Check sitzt vor dem Aufruf in der Action (ADR-033 D6);
-// hier wird nur atomar geschrieben. Gibt die aktualisierte Veranstaltung zurück (bzw. `undefined`,
-// wenn der guarded UPDATE keine Zeile traf – nebenläufiger Zweit-Abschluss).
-export async function abschliessenVeranstaltung(
+type StatusWechsel = {
+  von: VeranstaltungStatus;
+  nach: VeranstaltungStatus;
+  ereignis: VeranstaltungEreignisArt;
+  einzelpreisCents: SQL;
+  bedingung?: (exec: SqlExecutor) => SQL;
+};
+
+// Wechselt den Status mit allen Folgen – oder ändert gar nichts (ADR-066 D3/D4). Zwei Statements:
+// (1) Sperre der Veranstaltung. Sie wartet auf laufende Schreibvorgänge und muss ein eigenes
+//     Statement sein, weil erst das folgende deren Ergebnis sieht.
+// (2) Status-UPDATE; die Preise der Positionen und der Protokoll-Eintrag hängen an dessen RETURNING.
+// Gibt `undefined` zurück, wenn der Wechsel nicht zulässig war.
+async function wechsleStatus(
   veranstaltungId: string,
   akteur: EreignisAkteur,
+  { von, nach, ereignis, einzelpreisCents, bedingung }: StatusWechsel,
 ): Promise<Veranstaltung | undefined> {
-  const results = await runAtomic((exec) => [
-    exec
-      .update(verzehrPosition)
-      .set({
-        einzelpreisCents: sql`(select ${catalogItems.priceCents} from ${catalogItems} where ${catalogItems.id} = ${verzehrPosition.catalogItemId})`,
-        updatedAt: new Date(),
-      })
-      .where(positionenDieserVeranstaltung(veranstaltungId)),
-    exec
-      .update(veranstaltung)
-      .set({ status: "abgeschlossen", updatedAt: new Date() })
-      .where(and(eq(veranstaltung.id, veranstaltungId), eq(veranstaltung.status, "offen")))
-      .returning(),
-    exec.insert(veranstaltungEreignis).values({
-      veranstaltungId,
-      art: "abgeschlossen",
-      akteurUserId: akteur.userId,
-      akteurName: akteur.name,
-    }),
-  ]);
-  const [updated] = results[1] as Veranstaltung[]; // Index 1 = Status-UPDATE (Query-Reihenfolge oben)
+  const results = await runAtomic((exec) => {
+    const gewechselt = exec.$with("gewechselt").as(
+      exec
+        .update(veranstaltung)
+        .set({ status: nach, updatedAt: new Date() })
+        .where(
+          and(
+            eq(veranstaltung.id, veranstaltungId),
+            eq(veranstaltung.status, von),
+            bedingung?.(exec),
+          ),
+        )
+        .returning(),
+    );
+    const betroffeneZeilen = exec
+      .select({ id: veranstaltungZeile.id })
+      .from(veranstaltungZeile)
+      .innerJoin(gewechselt, eq(veranstaltungZeile.veranstaltungId, gewechselt.id));
+    const preise = exec
+      .$with("preise")
+      .as(
+        exec
+          .update(verzehrPosition)
+          .set({ einzelpreisCents, updatedAt: new Date() })
+          .where(inArray(verzehrPosition.zeileId, betroffeneZeilen))
+          .returning({ id: verzehrPosition.id }),
+      );
+    const protokoll = exec.$with("protokoll").as(
+      exec
+        .insert(veranstaltungEreignis)
+        .select(
+          exec
+            .select({
+              id: wert(crypto.randomUUID(), veranstaltungEreignis.id),
+              veranstaltungId: gewechselt.id,
+              art: wert(ereignis, veranstaltungEreignis.art),
+              akteurUserId: wert(akteur.userId, veranstaltungEreignis.akteurUserId),
+              akteurName: wert(akteur.name, veranstaltungEreignis.akteurName),
+              createdAt: wert(JETZT, veranstaltungEreignis.createdAt),
+            })
+            .from(gewechselt),
+        )
+        .returning({ id: veranstaltungEreignis.id }),
+    );
+    return [
+      exec
+        .select({ id: veranstaltung.id })
+        .from(veranstaltung)
+        .where(eq(veranstaltung.id, veranstaltungId))
+        .for("update"),
+      exec.with(gewechselt, preise, protokoll).select().from(gewechselt),
+    ];
+  });
+  const [updated] = results[1] as Veranstaltung[]; // Index 1 = Statuswechsel (Reihenfolge oben)
   return updated;
 }
 
-// Öffnet eine abgeschlossene Veranstaltung transaktional wieder (ADR-033 D3): (1) Preis-Snapshots
-// je Position auf `NULL` zurücksetzen (Korrekturen rechnen wieder gegen den Live-Katalog),
-// (2) guarded `status`-UPDATE (`WHERE status = 'abgeschlossen'`), (3) Protokoll-Eintrag – atomar.
-export async function wiedereroeffnenVeranstaltung(
+// Schließt eine offene Veranstaltung ab, wenn in diesem Moment alle Zeilen bezahlt sind, und friert
+// je Position den aktuellen Katalogpreis ein (ADR-033 D2). `undefined` = abgelehnt, ohne Spuren.
+export function abschliessenVeranstaltung(
   veranstaltungId: string,
   akteur: EreignisAkteur,
 ): Promise<Veranstaltung | undefined> {
-  const results = await runAtomic((exec) => [
-    exec
-      .update(verzehrPosition)
-      .set({ einzelpreisCents: null, updatedAt: new Date() })
-      .where(positionenDieserVeranstaltung(veranstaltungId)),
-    exec
-      .update(veranstaltung)
-      .set({ status: "offen", updatedAt: new Date() })
-      .where(and(eq(veranstaltung.id, veranstaltungId), eq(veranstaltung.status, "abgeschlossen")))
-      .returning(),
-    exec.insert(veranstaltungEreignis).values({
-      veranstaltungId,
-      art: "wiedereroeffnet",
-      akteurUserId: akteur.userId,
-      akteurName: akteur.name,
-    }),
-  ]);
-  const [updated] = results[1] as Veranstaltung[]; // Index 1 = Status-UPDATE (Query-Reihenfolge oben)
-  return updated;
+  return wechsleStatus(veranstaltungId, akteur, {
+    von: "offen",
+    nach: "abgeschlossen",
+    ereignis: "abgeschlossen",
+    einzelpreisCents: sql`(select ${catalogItems.priceCents} from ${catalogItems} where ${catalogItems.id} = ${verzehrPosition.catalogItemId})`,
+    bedingung: (exec) => alleZeilenBezahlt(exec, veranstaltungId),
+  });
+}
+
+// Öffnet eine abgeschlossene Veranstaltung wieder und löst die eingefrorenen Preise, damit
+// Korrekturen gegen den Live-Katalog rechnen (ADR-033 D3). `undefined` = abgelehnt, ohne Spuren.
+export function wiedereroeffnenVeranstaltung(
+  veranstaltungId: string,
+  akteur: EreignisAkteur,
+): Promise<Veranstaltung | undefined> {
+  return wechsleStatus(veranstaltungId, akteur, {
+    von: "abgeschlossen",
+    nach: "offen",
+    ereignis: "wiedereroeffnet",
+    einzelpreisCents: sql`null`,
+  });
 }
 
 // Prüft die Teilnehmer-Zugehörigkeit zur Veranstaltung (ADR-028 D1/D5): eine Auslage ist einem

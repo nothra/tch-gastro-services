@@ -6,6 +6,7 @@ import { createTeilnehmer } from "./teilnehmer";
 import { STANDARD_CATALOG_ID, createItem, updateItem } from "./catalog";
 import { adjustMenge, listPositionen } from "./verzehr";
 import { createAuslage, listAuslagen } from "./auslage";
+import { zeileAnlegen } from "./veranstaltung.fixtures";
 import { listEreignisse } from "./veranstaltung-ereignis";
 import {
   abschliessenVeranstaltung,
@@ -262,7 +263,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Anna");
 
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     expect(zeile.anzeigename).toBe(person.name);
     expect(zeile.teilnehmerId).toBe(person.id);
 
@@ -273,7 +274,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_keepSnapshot_when_teilnehmerRenamedAfterwards", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Bernd");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
 
     // Name in den Stammdaten ändern → die Zeile bleibt namenstreu (ADR-022-Vertrag).
     await db
@@ -288,7 +289,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_rejectDuplicateTeilnehmer_when_addedTwice", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Clara");
-    await addZeile(v.id, person);
+    await zeileAnlegen(v.id, person);
     await expect(addZeile(v.id, person)).rejects.toThrow();
   });
 
@@ -313,7 +314,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const v = await trackVeranstaltung(datierte());
     const greta = await trackTeilnehmer("Greta");
     const hans = await trackTeilnehmer("Hans");
-    await addZeile(v.id, greta);
+    await zeileAnlegen(v.id, greta);
 
     const fehler = await addZeilen(v.id, [hans, greta]).catch((error: unknown) => error);
 
@@ -336,7 +337,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_removeZeile_when_removeZeile", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Dora");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
 
     const removed = await removeZeile(zeile.id, v.id);
     expect(removed?.id).toBe(zeile.id);
@@ -347,7 +348,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const fremde = await trackVeranstaltung(datierte());
     const eigene = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Emil");
-    const zeile = await addZeile(fremde.id, person);
+    const zeile = await zeileAnlegen(fremde.id, person);
 
     // Löschversuch mit der id einer fremden Zeile, aber der eigenen (offenen) Veranstaltung:
     // die Bindung an veranstaltungId muss das verhindern (Schreibschutz nicht umgehbar).
@@ -360,7 +361,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_findZeile_when_teilnehmerBelongsToVeranstaltung", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Frank");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
 
     const found = await getZeileByTeilnehmer(v.id, person.id);
     expect(found?.id).toBe(zeile.id);
@@ -395,7 +396,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_setAndResetErhalten_when_setErhalten", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Hilde");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
 
     const set = await setErhalten(zeile.id, v.id, 1500);
     expect(set?.erhaltenCents).toBe(1500);
@@ -409,7 +410,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const fremde = await trackVeranstaltung(datierte());
     const eigene = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Ida");
-    const zeile = await addZeile(fremde.id, person);
+    const zeile = await zeileAnlegen(fremde.id, person);
 
     // IDOR-Bindung (Codify #51): die veranstaltungId muss zur Zeile passen, sonst kein Schreibzugriff.
     const updated = await setErhalten(zeile.id, eigene.id, 999);
@@ -537,10 +538,10 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     // Fehler, sondern in einen rohen FK-Verstoß (23503), den kein Wrapper übersetzt (#345/#353).
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Kim");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("Loesch-Cola", 250);
-    await adjustMenge(zeile.id, item.id, 1);
-    await adjustMenge(zeile.id, item.id, -1);
+    await adjustMenge(zeile.id, v.id, item.id, 1);
+    await adjustMenge(zeile.id, v.id, item.id, -1);
     await createAuslage({
       veranstaltungId: v.id,
       teilnehmerId: person.id,
@@ -597,9 +598,10 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
   it("should_freezePriceAndLogEvent_when_abschliessen", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Jörg");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("Cola", 250);
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, v.id, item.id, 1);
+    await setErhalten(zeile.id, v.id, 250);
 
     const closed = await abschliessenVeranstaltung(v.id, AKTEUR);
     expect(closed?.status).toBe("abgeschlossen");
@@ -632,9 +634,10 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const fremder = await trackCatalog("D5-Fremdkatalog");
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Mira");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("FremdkatalogBier", 250, fremder.id);
-    await adjustMenge(zeile.id, item.id, 2);
+    await adjustMenge(zeile.id, v.id, item.id, 2);
+    await setErhalten(zeile.id, v.id, 500);
 
     // (1) Auflösung: der Join findet den Artikel über seine global eindeutige id.
     expect((await listPositionen(v.id)).find((p) => p.catalogItemId === item.id)).toMatchObject({
@@ -664,21 +667,18 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const second = await abschliessenVeranstaltung(v.id, AKTEUR);
     expect(second).toBeUndefined();
 
-    // Dokumentierte Ist-Semantik (Review-Finding W1, #55): nur der Status-UPDATE ist guarded –
-    // der Ereignis-Insert läuft innerhalb der atomaren Klammer UNBEDINGT. Der Zweit-Aufruf
-    // schreibt daher ein zweites „abgeschlossen"-Ereignis. Die Data-Layer-Funktion ist bewusst
-    // ein reiner atomarer Writer; der Idempotenz-Guard sitzt eine Ebene höher in `setStatusAction`
-    // (Status-Vor-Check + Auswertung des `undefined`-Rückgabewerts). Der verbleibende Rest ist die
-    // in ADR-033 D3 bewusst akzeptierte TOCTOU eines echten Nebenläufigkeits-Rennens.
-    expect(await listEreignisse(v.id)).toHaveLength(2);
+    // Der Protokoll-Eintrag hängt am Status-UPDATE (ADR-066 D3): ein abgelehnter Abschluss
+    // hinterlässt keinen (spec-387 AK8).
+    expect(await listEreignisse(v.id)).toHaveLength(1);
   });
 
   it("should_resetPriceAndLogEvent_when_wiedereroeffnen", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Klara");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("Fanta", 250);
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, v.id, item.id, 1);
+    await setErhalten(zeile.id, v.id, 250);
     await abschliessenVeranstaltung(v.id, AKTEUR);
     await updateItem(item.id, STANDARD_CATALOG_ID, {
       name: item.name,
@@ -708,10 +708,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const result = await wiedereroeffnenVeranstaltung(v.id, AKTEUR);
     expect(result).toBeUndefined();
 
-    // Dokumentierte Ist-Semantik (Review-Finding W1, #55): der Ereignis-Insert ist ungeguarded –
-    // der Aufruf gegen eine ohnehin offene Veranstaltung schreibt trotz No-op-Status ein
-    // „wiedereroeffnet"-Ereignis. Produktiv verhindert `setStatusAction` diesen Aufruf über den
-    // Status-Vor-Check; die rohe Data-Layer-Funktion bleibt ein reiner atomarer Writer (s. o.).
-    expect(await listEreignisse(v.id)).toHaveLength(1);
+    // Auch hier ohne Protokoll-Eintrag (ADR-066 D4, spec-387 AK12).
+    expect(await listEreignisse(v.id)).toEqual([]);
   });
 });

@@ -19,7 +19,10 @@ import { db } from "./index";
 // ausgeführt; die lokalen Integrationstests laufen über node-postgres und decken den
 // transaction-Zweig ab. Der Zweig-Selektor ist reine Treiber-Erkennung (analog db/index.ts).
 
-type SqlExecutor = Pick<typeof db, "insert" | "update" | "delete" | "select">;
+export type SqlExecutor = Pick<
+  typeof db,
+  "insert" | "update" | "delete" | "select" | "with" | "$with"
+>;
 
 type Batchable = { batch?: (queries: readonly unknown[]) => Promise<unknown[]> };
 

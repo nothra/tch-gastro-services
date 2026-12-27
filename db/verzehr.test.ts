@@ -4,7 +4,8 @@ import { db } from "./index";
 import { catalogItems, teilnehmer, veranstaltung } from "./schema";
 import { STANDARD_CATALOG_ID, createItem, setItemActive } from "./catalog";
 import { createTeilnehmer } from "./teilnehmer";
-import { addZeile, createVeranstaltung } from "./veranstaltung";
+import { createVeranstaltung } from "./veranstaltung";
+import { zeileAnlegen } from "./veranstaltung.fixtures";
 import { adjustMenge, getPosition, listPositionen } from "./verzehr";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog veranstaltung.test.ts).
@@ -81,7 +82,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   async function setup() {
     const v = await trackVeranstaltung();
     const person = await trackTeilnehmer("Anna");
-    const zeile = await addZeile(v.id, person);
+    const zeile = await zeileAnlegen(v.id, person);
     return { v, zeile };
   }
 
@@ -89,7 +90,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     const { zeile } = await setup();
     const item = await trackItem("Cola", 250, "getraenk");
 
-    const row = await adjustMenge(zeile.id, item.id, 1);
+    const row = await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     expect(row?.menge).toBe(1);
   });
@@ -98,9 +99,9 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     const { zeile } = await setup();
     const item = await trackItem("Bier", 300, "getraenk");
 
-    await adjustMenge(zeile.id, item.id, 1);
-    await adjustMenge(zeile.id, item.id, 1);
-    const row = await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
+    const row = await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     expect(row?.menge).toBe(3);
   });
@@ -113,7 +114,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     const { zeile } = await setup();
     const item = await trackItem("Saft", 200, "getraenk");
 
-    const row = await adjustMenge(zeile.id, item.id, -1);
+    const row = await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, -1);
 
     expect(row?.menge).toBe(0);
   });
@@ -122,9 +123,9 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     const { zeile } = await setup();
     const item = await trackItem("Wasser", 150, "getraenk");
 
-    await adjustMenge(zeile.id, item.id, 1);
-    const row = await adjustMenge(zeile.id, item.id, -1);
-    const stillZero = await adjustMenge(zeile.id, item.id, -1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
+    const row = await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, -1);
+    const stillZero = await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, -1);
 
     expect(row?.menge).toBe(0);
     expect(stillZero?.menge).toBe(0);
@@ -135,8 +136,8 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     const cola = await trackItem("Cola", 250, "getraenk");
     const kaffee = await trackItem("Kaffee", 100, "kaffee");
 
-    await adjustMenge(zeile.id, cola.id, 1);
-    await adjustMenge(zeile.id, kaffee.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, cola.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, kaffee.id, 1);
 
     const positionen = await listPositionen(v.id);
     expect(positionen.find((p) => p.catalogItemId === cola.id)?.menge).toBe(1);
@@ -146,7 +147,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   it("should_joinPriceAndCategory_when_listingPositionen", async () => {
     const { v, zeile } = await setup();
     const essen = await trackItem("Schnitzel", 890, "essen");
-    await adjustMenge(zeile.id, essen.id, 2);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, essen.id, 2);
 
     const positionen = await listPositionen(v.id);
     const eintrag = positionen.find((p) => p.catalogItemId === essen.id);
@@ -163,7 +164,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   it("should_onlyReturnPositionsOfGivenVeranstaltung_when_listing", async () => {
     const { v, zeile } = await setup();
     const item = await trackItem("Cola", 250, "getraenk");
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     const fremde = await trackVeranstaltung();
     const positionen = await listPositionen(fremde.id);
@@ -175,7 +176,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   it("should_reportActiveTrue_when_catalogItemIsActive", async () => {
     const { v, zeile } = await setup();
     const item = await trackItem("Cola", 250, "getraenk");
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     const positionen = await listPositionen(v.id);
 
@@ -187,7 +188,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
     // das Read-Model macht den Soft-Delete-Status explizit sichtbar.
     const { v, zeile } = await setup();
     const item = await trackItem("Bier", 300, "getraenk");
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     await setItemActive(item.id, STANDARD_CATALOG_ID, false);
     const positionen = await listPositionen(v.id);
@@ -198,7 +199,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   it("should_joinSize_when_listingPositionen", async () => {
     const { v, zeile } = await setup();
     const item = await trackItem("Cola", 250, "getraenk", "0,5 l");
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     const positionen = await listPositionen(v.id);
 
@@ -217,7 +218,7 @@ describe.skipIf(!hasDb)("verzehr data-layer (integration)", () => {
   it("should_returnPosition_when_positionExistsForZeileAndItem", async () => {
     const { zeile } = await setup();
     const item = await trackItem("Cola", 250, "getraenk");
-    await adjustMenge(zeile.id, item.id, 1);
+    await adjustMenge(zeile.id, zeile.veranstaltungId, item.id, 1);
 
     const result = await getPosition(zeile.id, item.id);
 

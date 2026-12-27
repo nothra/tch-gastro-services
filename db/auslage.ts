@@ -1,5 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./index";
+import { JETZT, offeneVeranstaltungGesperrt, wert } from "./schreibschutz";
 import {
   auslage,
   teilnehmer,
@@ -32,9 +33,27 @@ export type AuslageData = {
   zweck: string | null;
 };
 
-// INSERT ist nach Erfolg garantiert vorhanden (Codify #50) → Promise<Auslage>, nicht optional.
-export async function createAuslage(data: AuslageData): Promise<Auslage> {
-  const [created] = await db.insert(auslage).values(data).returning();
+// `undefined`, wenn die Veranstaltung nicht (mehr) offen ist (ADR-066 D1).
+export async function createAuslage(data: AuslageData): Promise<Auslage | undefined> {
+  const offen = offeneVeranstaltungGesperrt(data.veranstaltungId).as("offen");
+  const [created] = await db
+    .insert(auslage)
+    .select(
+      db
+        .select({
+          id: wert(crypto.randomUUID(), auslage.id),
+          veranstaltungId: offen.id,
+          teilnehmerId: wert(data.teilnehmerId, auslage.teilnehmerId),
+          kategorie: wert(data.kategorie, auslage.kategorie),
+          betragCents: wert(data.betragCents, auslage.betragCents),
+          zweck: wert(data.zweck, auslage.zweck),
+          status: wert("offen", auslage.status),
+          createdAt: wert(JETZT, auslage.createdAt),
+          updatedAt: wert(JETZT, auslage.updatedAt),
+        })
+        .from(offen),
+    )
+    .returning();
   return created;
 }
 
@@ -76,8 +95,15 @@ export type AuslageUpdateData = {
   zweck: string | null;
 };
 
-// Bindet veranstaltungId ins WHERE (IDOR-Schutz, Codify #51): bei Mismatch kommt `undefined`
-// zurück, nicht die fremde Zeile.
+// Genau diese Auslage, nur in genau dieser, offenen Veranstaltung (IDOR-Schutz, Codify #51, und
+// Schreibschutz, ADR-066 D1). Sonst treffen Ändern, Statuswechsel und Löschen nichts → `undefined`.
+function auslageOffenerVeranstaltung(id: string, veranstaltungId: string) {
+  return and(
+    eq(auslage.id, id),
+    inArray(auslage.veranstaltungId, offeneVeranstaltungGesperrt(veranstaltungId)),
+  );
+}
+
 export async function updateAuslage(
   id: string,
   veranstaltungId: string,
@@ -86,7 +112,7 @@ export async function updateAuslage(
   const [updated] = await db
     .update(auslage)
     .set({ ...data, updatedAt: new Date() })
-    .where(and(eq(auslage.id, id), eq(auslage.veranstaltungId, veranstaltungId)))
+    .where(auslageOffenerVeranstaltung(id, veranstaltungId))
     .returning();
   return updated;
 }
@@ -100,7 +126,7 @@ export async function setAuslageStatus(
   const [updated] = await db
     .update(auslage)
     .set({ status, updatedAt: new Date() })
-    .where(and(eq(auslage.id, id), eq(auslage.veranstaltungId, veranstaltungId)))
+    .where(auslageOffenerVeranstaltung(id, veranstaltungId))
     .returning();
   return updated;
 }
@@ -112,7 +138,7 @@ export async function removeAuslage(
 ): Promise<Auslage | undefined> {
   const [removed] = await db
     .delete(auslage)
-    .where(and(eq(auslage.id, id), eq(auslage.veranstaltungId, veranstaltungId)))
+    .where(auslageOffenerVeranstaltung(id, veranstaltungId))
     .returning();
   return removed;
 }

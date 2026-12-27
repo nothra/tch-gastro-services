@@ -5,12 +5,7 @@ import { requireAnyRole, requireRole } from "@/lib/authz";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { firstIssueMessage } from "@/lib/form-errors";
 import { selfServiceVerzehrRateLimiter } from "@/lib/rate-limit";
-import {
-  createTeilnehmer,
-  findActiveByName,
-  getTeilnehmer,
-  getTeilnehmerByIds,
-} from "@/db/teilnehmer";
+import { findActiveByName, getTeilnehmer, getTeilnehmerByIds } from "@/db/teilnehmer";
 import { getCatalogById, getCatalogItem } from "@/db/catalog";
 import { TEILNEHMER_DUPLIKAT_WARNUNG, teilnehmerSchema } from "@/app/verwaltung/teilnehmer/schema";
 import {
@@ -19,11 +14,12 @@ import {
   type Kasse,
   type Teilnehmer,
   type Veranstaltung,
+  type VeranstaltungZeile,
 } from "@/db/schema";
 import {
   abschliessenVeranstaltung,
-  addZeile,
   addZeilen,
+  createTeilnehmerMitZeile,
   createVeranstaltung,
   deleteVeranstaltung,
   ensureThekeForKasse,
@@ -144,6 +140,15 @@ async function assertVeranstaltungAenderbar(id: string): Promise<string | undefi
   if (ziel.typ !== "veranstaltung") return THEKE_NICHT_AENDERBAR;
   if (ziel.status !== "offen") return NOT_OFFEN;
   return undefined;
+}
+
+// Warum ein Schreibvorgang nichts traf, obwohl der Vor-Check eine offene Veranstaltung sah (#387,
+// ADR-066 D6): liest den Stand neu und meldet „abgeschlossen" nur, wenn sie es wirklich ist, sonst
+// `sonst` (das Ziel ist weg). Anlagen hängen allein am Status – sie übergeben `NOT_OFFEN`.
+async function ursacheNichtGeschrieben(veranstaltungId: string, sonst: string): Promise<string> {
+  const aktuell = await getVeranstaltung(veranstaltungId);
+  if (!aktuell) return NOT_FOUND;
+  return aktuell.status === "offen" ? sonst : NOT_OFFEN;
 }
 
 export async function createVeranstaltungAction(
@@ -373,12 +378,16 @@ export async function addZeilenAction(
     return { error: auswahl.error };
   }
 
+  let angelegt: VeranstaltungZeile[];
   try {
-    await addZeilen(veranstaltungId, auswahl.personen);
+    angelegt = await addZeilen(veranstaltungId, auswahl.personen);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     revalidatePath(detailPath(veranstaltungId));
     return { error: GLEICHZEITIG_ERFASST };
+  }
+  if (angelegt.length === 0) {
+    return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
   }
   revalidatePath(detailPath(veranstaltungId));
   return { ok: true };
@@ -409,8 +418,8 @@ export async function createWalkInAction(
     return { needsConfirm: true, warning: TEILNEHMER_DUPLIKAT_WARNUNG };
   }
 
-  const person = await createTeilnehmer(parsed.data);
-  await addZeile(veranstaltungId, person);
+  const zeile = await createTeilnehmerMitZeile(veranstaltungId, parsed.data);
+  if (!zeile) return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
   revalidatePath(detailPath(veranstaltungId));
   return { ok: true };
 }
@@ -462,8 +471,14 @@ export async function removeZeileAction(
   if (istGesperrt(sperren)) return { error: entfernenSperreMeldung(zeile.anzeigename, sperren) };
 
   const removed = await removeZeile(zeileId, veranstaltungId);
+  if (!removed) {
+    const ursache = await ursacheNichtGeschrieben(veranstaltungId, ZEILE_NOT_FOUND);
+    // Nur die schon entfernte Zeile braucht das Neurendern (FS3, wie oben). Bei „abgeschlossen"
+    // verschwände damit der offene Dialog samt Meldung.
+    if (ursache === ZEILE_NOT_FOUND) revalidatePath(detailPath(veranstaltungId));
+    return { error: ursache };
+  }
   revalidatePath(detailPath(veranstaltungId));
-  if (!removed) return { error: ZEILE_NOT_FOUND };
   return { ok: true };
 }
 
@@ -483,6 +498,16 @@ async function offeneZeilenCount(veranstaltungId: string): Promise<number> {
     listPositionen(veranstaltungId),
   ]);
   return kassierTagessummen(kassierZeilen(zeilen, positionen)).offeneZeilen;
+}
+
+// Warum der Abschluss beim Schreiben abgelehnt wurde (ADR-066 D6, spec-387 AK7/AK8): ein anderes
+// Gerät war schneller, oder eine Zeile wurde nach dem Vor-Check wieder offen.
+async function ursacheNichtAbgeschlossen(veranstaltungId: string): Promise<string> {
+  const aktuell = await getVeranstaltung(veranstaltungId);
+  if (!aktuell) return NOT_FOUND;
+  if (aktuell.status !== "offen") return BEREITS_ABGESCHLOSSEN;
+  // Mindestens 1: beim Schreiben war eine Zeile offen, auch wenn sie inzwischen bezahlt ist.
+  return offeneZeilenFehler(Math.max(1, await offeneZeilenCount(veranstaltungId)));
 }
 
 // Schließt eine Veranstaltung ab bzw. öffnet sie wieder (F8, #55, ADR-033 D3/D6). Erweitert die
@@ -512,9 +537,8 @@ export async function setStatusAction(
   // Akteur-Snapshot für das Protokoll (ADR-033 D4/D7): id aus der Session, Name display-ready.
   const akteur = { userId: session.user.id || null, name: session.user.name ?? null };
 
-  // Der guarded UPDATE der Data-Layer (`WHERE status = …`, ADR-033 D3) liefert `undefined`, wenn
-  // eine nebenläufige Anfrage den Wechsel schon vollzogen hat (TOCTOU nach diesem Vor-Check).
-  // Diesen No-op als „bereits …"-Fehler ausweisen, statt fälschlich `{ ok: true }` zu melden.
+  // Die Prüfungen hier liefern die Meldungen; verbindlich entscheidet die Data-Layer unter Sperre
+  // (ADR-066 D3/D4). Ihr `undefined` heißt: der Wechsel wurde abgelehnt, nichts ist geschrieben.
   if (status === "abgeschlossen") {
     if (ziel.typ === "theke") return { error: THEKE_NICHT_ABSCHLIESSBAR };
     if (ziel.status !== "offen") return { error: BEREITS_ABGESCHLOSSEN };
@@ -523,7 +547,7 @@ export async function setStatusAction(
       return { error: offeneZeilenFehler(offene) };
     }
     const closed = await abschliessenVeranstaltung(id, akteur);
-    if (!closed) return { error: BEREITS_ABGESCHLOSSEN };
+    if (!closed) return { error: await ursacheNichtAbgeschlossen(id) };
   } else {
     if (ziel.status !== "abgeschlossen") return { error: BEREITS_OFFEN };
     const reopened = await wiedereroeffnenVeranstaltung(id, akteur);
@@ -561,7 +585,9 @@ export async function kassiereZeileAction(
   const zeile = await getZeile(zeileId, veranstaltungId);
   if (!zeile) return { error: ZEILE_NOT_FOUND };
 
-  await setErhalten(zeileId, veranstaltungId, parsed.data.erhalten);
+  const updated = await setErhalten(zeileId, veranstaltungId, parsed.data.erhalten);
+  if (!updated) return { error: await ursacheNichtGeschrieben(veranstaltungId, ZEILE_NOT_FOUND) };
+
   revalidatePath(kassierenPath(veranstaltungId));
   // Der normalisierte, tatsächlich gespeicherte Wert – nicht die Roheingabe (ADR-055 D2).
   return { ok: true, erhaltenCents: parsed.data.erhalten };
@@ -607,8 +633,9 @@ async function applyVerzehrAdjust(
     if (!existing) return { error: ITEM_NOT_FOUND };
   }
 
-  const position = await adjustMenge(zeileId, catalogItemId, delta);
-  return { ok: true, menge: position?.menge };
+  const position = await adjustMenge(zeileId, ziel.id, catalogItemId, delta);
+  if (!position) return { error: await ursacheNichtGeschrieben(ziel.id, ZEILE_NOT_FOUND) };
+  return { ok: true, menge: position.menge };
 }
 
 // Erfasst einen Strich (Delta ±1) auf einer (Zeile, Katalogartikel)-Position (F5, ADR-025 D6).
@@ -714,13 +741,15 @@ export async function createAuslageAction(
   );
   if (guardError) return { error: guardError };
 
-  await createAuslage({
+  const created = await createAuslage({
     veranstaltungId,
     teilnehmerId: parsed.data.teilnehmerId,
     kategorie: parsed.data.kategorie,
     betragCents: parsed.data.betrag,
     zweck: parsed.data.zweck,
   });
+  if (!created) return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
+
   revalidatePath(auslagenPath(veranstaltungId));
   return { ok: true };
 }
@@ -755,7 +784,7 @@ export async function updateAuslageAction(
     betragCents: parsed.data.betrag,
     zweck: parsed.data.zweck,
   });
-  if (!updated) return { error: AUSLAGE_NOT_FOUND };
+  if (!updated) return { error: await ursacheNichtGeschrieben(veranstaltungId, AUSLAGE_NOT_FOUND) };
 
   revalidatePath(auslagenPath(veranstaltungId));
   return { ok: true };
@@ -790,7 +819,9 @@ export async function setAuslageStatusAction(
   if ("error" in auslage) return auslage;
 
   const updated = await setAuslageStatus(auslage.id, auslage.veranstaltungId, parsed.data.status);
-  if (!updated) return { error: AUSLAGE_NOT_FOUND };
+  if (!updated) {
+    return { error: await ursacheNichtGeschrieben(auslage.veranstaltungId, AUSLAGE_NOT_FOUND) };
+  }
 
   revalidatePath(auslagenPath(auslage.veranstaltungId));
   return { ok: true };
@@ -808,7 +839,9 @@ export async function removeAuslageAction(
   if ("error" in auslage) return auslage;
 
   const removed = await removeAuslage(auslage.id, auslage.veranstaltungId);
-  if (!removed) return { error: AUSLAGE_NOT_FOUND };
+  if (!removed) {
+    return { error: await ursacheNichtGeschrieben(auslage.veranstaltungId, AUSLAGE_NOT_FOUND) };
+  }
 
   revalidatePath(auslagenPath(auslage.veranstaltungId));
   return { ok: true };

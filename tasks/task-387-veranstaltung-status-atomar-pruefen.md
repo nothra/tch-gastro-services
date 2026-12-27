@@ -1,7 +1,7 @@
 # Task 387: veranstaltung-status-atomar-pruefen
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,21 +17,21 @@ Abschluss nur, wenn in diesem Moment wirklich alle Zeilen bezahlt sind.
 ## Akzeptanzkriterien
 Volltext: `docs/specs/spec-387-veranstaltung-status-atomar-pruefen.md`
 
-- [ ] AK1 – Teilnehmer hinzufügen
-- [ ] AK2 – Teilnehmer neu anlegen
-- [ ] AK3 – Teilnehmer entfernen
-- [ ] AK4 – Verzehr
-- [ ] AK5 – Kassieren
-- [ ] AK6 – Auslagen
-- [ ] AK7 – Offene Zeile im letzten Moment
-- [ ] AK8 – Abgelehnter Abschluss ohne Spuren
-- [ ] AK9 – Genau ein Ausgang
-- [ ] AK12 – Doppeltes Wiederöffnen
-- [ ] AK10 – Offene Veranstaltung und Theke
-- [ ] AK11 – Wieder geöffnet
-- [ ] FS1 – Richtige Ursache melden
-- [ ] FS2 – Kein falscher Erfolg
-- [ ] FS3 – Dublette bleibt Dublette
+- [x] AK1 – Teilnehmer hinzufügen
+- [x] AK2 – Teilnehmer neu anlegen
+- [x] AK3 – Teilnehmer entfernen
+- [x] AK4 – Verzehr
+- [x] AK5 – Kassieren
+- [x] AK6 – Auslagen
+- [x] AK7 – Offene Zeile im letzten Moment
+- [x] AK8 – Abgelehnter Abschluss ohne Spuren
+- [x] AK9 – Genau ein Ausgang
+- [x] AK12 – Doppeltes Wiederöffnen
+- [x] AK10 – Offene Veranstaltung und Theke
+- [x] AK11 – Wieder geöffnet
+- [x] FS1 – Richtige Ursache melden
+- [x] FS2 – Kein falscher Erfolg
+- [x] FS3 – Dublette bleibt Dublette
 
 ## Technische Notizen
 Entscheidung: `docs/adr/066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md`. Hinweise für `/implement`:
@@ -50,6 +50,24 @@ Entscheidung: `docs/adr/066-schreibschutz-abgeschlossener-veranstaltungen-zeilen
 - **Tests mit zwei Verbindungen:** eigener `pg`-Pool im Test hält eine offene Transaktion, die Data-Layer-Funktion läuft
   dagegen. DB-Tests laufen lokal nur mit `pnpm dotenv -e .env.local -- vitest run` und laufender DB (`pnpm db:up`).
 - **Nach dem Merge auf INT prüfen:** Abschluss und Neuanlage (`batch()`-Zweig, lokal nicht abgedeckt).
+
+### Umsetzung (2026-12-27)
+- **Gemeinsamer Ausdruck:** `offeneVeranstaltungGesperrt` in `db/schreibschutz.ts`. INSERTs nutzen den typisierten
+  Builder statt rohem SQL: Drizzle wirft, wenn eine Spalte fehlt oder die Reihenfolge nicht stimmt.
+- **Wiederöffnen** sperrt ebenfalls vorab. ADR-066 D4 verlangt nur die CTE-Form; so teilen sich beide Richtungen
+  `wechsleStatus`.
+- **`addZeile`** hat in der App keinen Aufrufer mehr (Walk-in nutzt `createTeilnehmerMitZeile`), nur noch in Tests.
+- **Meldungen, die die Spec nicht festlegt:** Ist beim Nachzählen nach einem abgelehnten Abschluss schon wieder alles
+  bezahlt, meldet die Action 1 offene Zeile statt 0. Trifft eine Anlage nichts und ist die Veranstaltung beim Nachlesen
+  schon wieder offen, meldet sie „abgeschlossen", weil das beim Schreiben der Grund war.
+- **`removeZeileAction`** rendert bei „abgeschlossen" nicht neu, sonst verschwände der Dialog samt Meldung.
+- **Drei bestehende Tests** in `db/veranstaltung.test.ts` schlossen mit unbezahltem Verzehr ab; sie kassieren jetzt vorher.
+- **Nachweise:** `db/schreibschutz.test.ts` (zwei überlappende Verbindungen je Schreibweg, Wettlauf über 25 Runden,
+  Abgleich der Bezahlt-Regel), `db/schreibschutz-driver.test.ts` (Neon-Treiber mit abgefangener HTTP-Anfrage: Sperre und
+  Schreiben in einer Anfrage; ersetzt die INT-Prüfung nicht). Mutationsbeleg: ohne `FOR SHARE` 12 Tests rot, ohne Sperre
+  vor dem Abschluss 7.
+- **Oberflächentests:** 23 E2E-Tests aus 9 Specs der betroffenen Seiten lokal grün. Das Zeitfenster zwischen Vor-Check
+  und Schreiben lässt sich über die Oberfläche nicht gezielt treffen; das decken die DB- und Action-Tests ab.
 
 ## Offene Fragen
 Keine. OF1 und OF2 sind mit ADR-066 entschieden.
