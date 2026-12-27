@@ -52,6 +52,8 @@ function sessionWithRoles(roles: string[]): Session {
   return { user: { roles }, expires: "2099-01-01T00:00:00.000Z" } as Session;
 }
 
+const KATALOG_DUPLIKAT = "Ein Katalog mit diesem Namen existiert bereits.";
+
 const activeCatalog: Catalog = {
   id: "cat-1",
   name: "Montagsrunde",
@@ -87,29 +89,25 @@ describe("createCatalogAction", () => {
     expect(createCatalogMock).not.toHaveBeenCalled();
   });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_returnDuplicateMessage_when_uniqueViolation (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form", ({ dbFehler }) => {
+    it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
       createCatalogMock.mockRejectedValue(dbFehler("23505"));
 
       const result = await createCatalogAction(undefined, form({ name: "Montagsrunde" }));
 
-      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(result).toEqual({ error: KATALOG_DUPLIKAT });
       expect(revalidatePathMock).not.toHaveBeenCalled();
-    },
-  );
+    });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+    it("should_rethrow_when_otherSqlState", async () => {
       const error = dbFehler("23503");
       createCatalogMock.mockRejectedValue(error);
 
       await expect(createCatalogAction(undefined, form({ name: "Montagsrunde" }))).rejects.toBe(
         error,
       );
-    },
-  );
+    });
+  });
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));
@@ -156,9 +154,8 @@ describe("renameCatalogAction", () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_returnDuplicateMessage_when_uniqueViolation (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form", ({ dbFehler }) => {
+    it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
       renameCatalogMock.mockRejectedValue(dbFehler("23505"));
 
       const result = await renameCatalogAction(
@@ -166,22 +163,19 @@ describe("renameCatalogAction", () => {
         form({ id: "cat-1", name: "Montagsrunde" }),
       );
 
-      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(result).toEqual({ error: KATALOG_DUPLIKAT });
       expect(revalidatePathMock).not.toHaveBeenCalled();
-    },
-  );
+    });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+    it("should_rethrow_when_otherSqlState", async () => {
       const error = dbFehler("23503");
       renameCatalogMock.mockRejectedValue(error);
 
       await expect(
         renameCatalogAction(undefined, form({ id: "cat-1", name: "Montagsrunde" })),
       ).rejects.toBe(error);
-    },
-  );
+    });
+  });
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));
@@ -294,9 +288,8 @@ describe("duplicateCatalogAction", () => {
     expect(duplicateCatalogMock).not.toHaveBeenCalled();
   });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_returnCatalogDuplicateMessage_when_targetNameAlreadyExists (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form", ({ dbFehler }) => {
+    it("should_returnCatalogDuplicateMessage_when_targetNameAlreadyExists", async () => {
       getCatalogByIdMock.mockResolvedValue(activeCatalog);
       duplicateCatalogMock.mockRejectedValue(dbFehler("23505"));
 
@@ -307,14 +300,11 @@ describe("duplicateCatalogAction", () => {
 
       // Muss die katalogspezifische Meldung sein, nicht die generische Artikel-Duplikat-Message
       // aus `runWithUniqueCheck`'s Default (Kritisch 2).
-      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(result).toEqual({ error: KATALOG_DUPLIKAT });
       expect(revalidatePathMock).not.toHaveBeenCalled();
-    },
-  );
+    });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_rethrow_when_otherSqlState (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+    it("should_rethrow_when_otherSqlState", async () => {
       getCatalogByIdMock.mockResolvedValue(activeCatalog);
       const error = dbFehler("23503");
       duplicateCatalogMock.mockRejectedValue(error);
@@ -322,8 +312,8 @@ describe("duplicateCatalogAction", () => {
       await expect(
         duplicateCatalogAction(undefined, form({ sourceId: "cat-1", name: "Kopie" })),
       ).rejects.toBe(error);
-    },
-  );
+    });
+  });
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));

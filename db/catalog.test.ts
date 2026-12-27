@@ -167,7 +167,7 @@ async function withClient<T>(run: (client: Client) => Promise<T>): Promise<T> {
 
 // Liefert den tatsächlich geworfenen DB-Fehler: die Tests messen die gemeinsame SQLSTATE-Prüfung an
 // der echten Fehlerform statt an einer nachgebauten (spec-385 AK7).
-async function geworfenerFehler(operation: Promise<unknown>): Promise<unknown> {
+function geworfenerFehler(operation: Promise<unknown>): Promise<unknown> {
   return operation.then(
     () => expect.fail("Die Operation hätte an der DB scheitern müssen."),
     (error: unknown) => error,

@@ -1538,25 +1538,21 @@ describe("ensureThekeAction", () => {
     expect(ensureThekeMock).not.toHaveBeenCalled();
   });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_reportOk_when_thekeAlreadyExistsRace (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form", ({ dbFehler }) => {
+    it("should_reportOk_when_thekeAlreadyExistsRace", async () => {
       ensureThekeMock.mockRejectedValue(dbFehler("23505"));
       const result = await ensureThekeAction(undefined, form({ kasse: "montagsrunde" }));
       expect(result).toEqual({ ok: true });
-    },
-  );
+    });
 
-  it.each(DB_FEHLER_FORMEN)(
-    "should_rethrow_when_thekeFailsWithOtherSqlState (DB-Fehler $form)",
-    async ({ dbFehler }) => {
+    it("should_rethrow_when_thekeFailsWithOtherSqlState", async () => {
       const error = dbFehler("23503");
       ensureThekeMock.mockRejectedValue(error);
       await expect(ensureThekeAction(undefined, form({ kasse: "montagsrunde" }))).rejects.toBe(
         error,
       );
-    },
-  );
+    });
+  });
 
   it("should_rethrow_when_nonUniqueErrorOccurs", async () => {
     ensureThekeMock.mockRejectedValue(new Error("Connection lost"));

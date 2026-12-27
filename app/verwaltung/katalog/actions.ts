@@ -55,9 +55,10 @@ async function runWithUniqueCheck<T>(fn: () => Promise<T>): Promise<UniqueCheckO
 // Wichtig): fängt ausschließlich die FK-Violation dieses einen Aufrufs ab, nicht auch
 // nachfolgende, unabhängige Schritte wie `revalidatePath` – ein dort auftretender Fehler soll
 // nie fälschlich als „Katalog nicht gefunden" gemeldet werden.
-// Nur hier erreichbar: `createCatalogItemAction` liest `catalogId` aus einem clientseitigen
-// FormData-Feld (#345); ein nicht (mehr) existierender Katalog lässt den INSERT am Fremdschlüssel
-// scheitern. Alle anderen Actions binden `catalogId` ins WHERE (Parent-Key) und melden stattdessen
+//
+// Die FK-Violation ist nur hier erreichbar: `createCatalogItemAction` liest `catalogId` aus einem
+// clientseitigen FormData-Feld (#345); ein nicht (mehr) existierender Katalog lässt den INSERT am
+// Fremdschlüssel scheitern. Alle anderen Actions binden `catalogId` ins WHERE (Parent-Key) und melden stattdessen
 // `undefined`/„nicht gefunden" (Security-Review #345, Issue #353).
 async function createItemOrCatalogNotFound(
   catalogId: string,

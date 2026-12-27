@@ -6,7 +6,7 @@ function direkterDbFehler(code: string): Error {
 }
 
 // Drizzle ≥ 0.44 bei Einzelabfragen: SQLSTATE auf `cause`, nicht am Fehler selbst (am echten Fehler
-// belegt in db/catalog.test.ts und db/veranstaltung.test.ts).
+// belegt in db/veranstaltung.test.ts).
 function umhuellterDbFehler(code: string): Error {
   return new Error("Failed query", { cause: direkterDbFehler(code) });
 }

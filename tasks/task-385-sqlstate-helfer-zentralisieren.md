@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -59,6 +59,15 @@ Keine. `runWithUniqueCheck` bleibt in den Katalog-Actions (Spec Q1); kein ADR n�
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
 - Tests: Sub-Agent factory-test
+
+## Refactoring
+Ohne Verhaltensänderung, aus den Nitpicks des Reviews (Runde 2):
+- Kommentare in `lib/db-errors.fixtures.ts` (Beleg-Verweis) und `app/verwaltung/katalog/actions.ts` (FK-Violation) präzisiert.
+- Überflüssiges `async` an `geworfenerFehler` in `db/catalog.test.ts` entfernt.
+- Action-Tests: `it.each`-Paare zu `describe.each` gebündelt, Katalog-Duplikat-Meldung als Konstante.
+- Offen für `/codify`: Konvention für `*.fixtures.ts` (kein Import aus Produktionscode).
+- Gates grün (1927 Tests, 113 übersprungen). Die DB-Integrationstests liefen in diesem Schritt nicht (Kommando nicht
+  freigegeben).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
