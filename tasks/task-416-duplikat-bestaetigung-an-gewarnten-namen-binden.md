@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Eine Duplikat-Bestätigung beim Anlegen eines Teilnehmers gilt nur für den Namen, vor dem gewarnt wurde – in der
@@ -63,6 +63,11 @@ Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md
 - `docs/ux/glossar.md`: durch diese Task verschobene Zeilenangaben (`TeilnehmerAnlegen.tsx`, `schema.ts`) nachgezogen.
 - Lauf: Vitest gesamt 2001 grün, 195 übersprungen (DB-Tests ohne `.env.local`); `tsc --noEmit`, `format:check`, Lint grün.
   E2E nicht gelaufen (Nachtest oben bleibt offen).
+
+**PR-Shepherd (2026-12-27)**
+- Nachtest E2E erledigt: Job `e2e` an PR #492 (Commit 723d55e) grün, `e2e/teilnehmer-anlegen.spec.ts` ist gelaufen
+  (44 Tests bestanden). Das manuelle Durchklicken im Browser wurde nicht nachgeholt.
+- Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Offene Fragen
 _Keine._
