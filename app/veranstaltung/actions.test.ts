@@ -10,6 +10,7 @@ import type {
 } from "@/db/schema";
 import { ForbiddenError } from "@/lib/authz";
 import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
+import { TEILNEHMER_NAME_MAX } from "@/app/verwaltung/teilnehmer/schema";
 
 // Gemockt wird die externe Grenze (auth()) sowie Data-Layer und Cache. Der Rollen-Guard
 // (lib/authz) läuft echt – er gehört zur selben Server-Schicht (Testing-Standards).
@@ -1110,18 +1111,21 @@ describe("createWalkInAction", () => {
   });
 
   it.each([
-    ["  ", "Anzeigename ist erforderlich."],
-    ["x".repeat(201), "Anzeigename ist zu lang."],
-  ])("should_returnValidationError_when_nameInvalidAfterWarning%#", async (name, meldung) => {
-    // spec-416 FS2
-    const result = await createWalkInAction(
-      undefined,
-      form({ ...walkIn, name, confirmDuplicate: "Gustav Neu" }),
-    );
+    ["leer", "  ", "Anzeigename ist erforderlich."],
+    ["zu lang", "x".repeat(TEILNEHMER_NAME_MAX + 1), "Anzeigename ist zu lang."],
+  ])(
+    "should_returnValidationError_when_nameInvalidAfterWarning: %s",
+    async (_fall, name, meldung) => {
+      // spec-416 FS2
+      const result = await createWalkInAction(
+        undefined,
+        form({ ...walkIn, name, confirmDuplicate: "Gustav Neu" }),
+      );
 
-    expect(result).toEqual({ error: meldung });
-    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ error: meldung });
+      expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("should_notWarn_when_veranstaltungClosedAndNameDuplicate", async () => {
     // spec-404 AK4.4: eine nicht offene Veranstaltung lehnt ab, bevor die Warnung greift – sonst

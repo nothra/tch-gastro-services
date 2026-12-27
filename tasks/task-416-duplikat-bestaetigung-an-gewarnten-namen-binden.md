@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -56,6 +56,13 @@ Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md
 - **Nachtest offen:** `e2e/teilnehmer-anlegen.spec.ts` ist erweitert (AK1, AK2, AK4–AK6 aus der Veranstaltung), aber lokal
   **nicht gelaufen** – die lokale DB ließ sich in der Session nicht starten, auch kein Durchklicken im Browser. Nachweis:
   Job `e2e` am PR oder lokal `E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-anlegen.spec.ts`.
+
+**Refactoring (2026-12-27)**
+- Produktionscode strukturell unverändert; nur ein Kommentar in `createWalkInAction` neu umbrochen.
+- Tests: Grenzwert `TEILNEHMER_NAME_MAX + 1` statt `201`, sprechende Fallnamen statt `%#`.
+- `docs/ux/glossar.md`: durch diese Task verschobene Zeilenangaben (`TeilnehmerAnlegen.tsx`, `schema.ts`) nachgezogen.
+- Lauf: Vitest gesamt 2001 grün, 195 übersprungen (DB-Tests ohne `.env.local`); `tsc --noEmit`, `format:check`, Lint grün.
+  E2E nicht gelaufen (Nachtest oben bleibt offen).
 
 ## Offene Fragen
 _Keine._

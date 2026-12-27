@@ -37,7 +37,7 @@ describe("DuplikatWarnung (spec-405 AK4.2, ADR-060 D2)", () => {
   it.each([
     ["Schmidt", "Trotzdem anlegen"],
     [undefined, "Anlegen"],
-  ])("should_labelSubmit_when_gewarnterName%#", (gewarnterName, erwartet) => {
+  ])("should_labelSubmit_when_gewarnterName: %s", (gewarnterName, erwartet) => {
     expect(anlegenLabel(gewarnterName)).toBe(erwartet);
   });
 });

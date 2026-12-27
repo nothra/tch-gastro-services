@@ -402,8 +402,8 @@ export async function addZeilenAction(
 // „Teilnehmer anlegen" aus der Veranstaltung (ADR-022 Walk-in, spec-404): legt den Teilnehmer an
 // und fügt ihn sofort hinzu. Fail-closed: Rolle → Veranstaltung offen → Eingabe (Zod) →
 // Duplikat-Warnung wie in der Verwaltung, überstimmbar per `confirmDuplicate` mit dem gewarnten
-// Namen (AK4.3, spec-416). Die Veranstaltung wird vor der Warnung geprüft, damit „Trotzdem anlegen" nicht in die nächste
-// Ablehnung läuft.
+// Namen (AK4.3, spec-416). Die Veranstaltung wird vor der Warnung geprüft, damit „Trotzdem anlegen"
+// nicht in die nächste Ablehnung läuft.
 export async function createWalkInAction(
   _prevState: VeranstaltungFormState | undefined,
   formData: FormData,

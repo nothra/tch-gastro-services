@@ -27,6 +27,7 @@ import {
   setTeilnehmerActiveAction,
   updateTeilnehmerAction,
 } from "./actions";
+import { TEILNEHMER_NAME_MAX } from "./schema";
 
 const authMock = vi.mocked(auth as unknown as () => Promise<Session | null>);
 const createTeilnehmerMock = vi.mocked(createTeilnehmer);
@@ -164,18 +165,21 @@ describe("createTeilnehmerAction", () => {
   });
 
   it.each([
-    ["  ", "Anzeigename ist erforderlich."],
-    ["x".repeat(201), "Anzeigename ist zu lang."],
-  ])("should_returnValidationError_when_nameInvalidAfterWarning%#", async (name, meldung) => {
-    // spec-416 FS2
-    const result = await createTeilnehmerAction(
-      undefined,
-      form({ ...validFields, name, confirmDuplicate: "Familie Müller" }),
-    );
+    ["leer", "  ", "Anzeigename ist erforderlich."],
+    ["zu lang", "x".repeat(TEILNEHMER_NAME_MAX + 1), "Anzeigename ist zu lang."],
+  ])(
+    "should_returnValidationError_when_nameInvalidAfterWarning: %s",
+    async (_fall, name, meldung) => {
+      // spec-416 FS2
+      const result = await createTeilnehmerAction(
+        undefined,
+        form({ ...validFields, name, confirmDuplicate: "Familie Müller" }),
+      );
 
-    expect(result).toEqual({ error: meldung });
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ error: meldung });
+      expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("updateTeilnehmerAction", () => {
