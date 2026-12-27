@@ -112,22 +112,69 @@ describe("createTeilnehmerAction", () => {
 
     const result = await createTeilnehmerAction(undefined, form(validFields));
 
-    expect(result.needsConfirm).toBe(true);
-    expect(result.warning).toMatch(/existiert bereits/);
+    expect(result).toEqual({ duplikatName: "Familie Müller" });
     expect(createTeilnehmerMock).not.toHaveBeenCalled();
   });
 
-  it("should_createDespiteDuplicate_when_confirmDuplicateTrue", async () => {
+  // Die Bestätigung gilt nur für den gewarnten Namen (spec-416, ADR-022 Nachtrag #416).
+  it.each([
+    ["gleicher Name", "Familie Müller"],
+    ["Leerzeichen am Rand des Namens (AK2)", "  Familie Müller "],
+  ])("should_createDespiteDuplicate_when_warnedNameConfirmed: %s", async (_fall, name) => {
     findActiveByNameMock.mockResolvedValue(existing);
 
     const result = await createTeilnehmerAction(
       undefined,
-      form({ ...validFields, confirmDuplicate: "true" }),
+      form({ ...validFields, name, confirmDuplicate: "Familie Müller" }),
     );
 
     expect(result).toEqual({ ok: true });
-    expect(findActiveByNameMock).not.toHaveBeenCalled();
-    expect(createTeilnehmerMock).toHaveBeenCalled();
+    expect(createTeilnehmerMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Familie Müller" }),
+    );
+  });
+
+  it.each([
+    ["Name nach der Warnung geändert (AK1)", "Familie Schmidt"],
+    ["pauschales true (FS1)", "true"],
+    ["andere Schreibweise (FS1)", "familie müller"],
+    ["leer (FS1)", ""],
+  ])("should_warnWithoutPersisting_when_confirmationIsForeign: %s", async (_fall, bestaetigung) => {
+    findActiveByNameMock.mockResolvedValue(existing);
+
+    const result = await createTeilnehmerAction(
+      undefined,
+      form({ ...validFields, confirmDuplicate: bestaetigung }),
+    );
+
+    expect(result).toEqual({ duplikatName: "Familie Müller" });
+    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+  });
+
+  it("should_createWithoutWarning_when_nameChangedToUnusedAfterWarning", async () => {
+    // spec-416 AK3
+    const result = await createTeilnehmerAction(
+      undefined,
+      form({ ...validFields, name: "Familie Neu", confirmDuplicate: "Familie Müller" }),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(findActiveByNameMock).toHaveBeenCalledWith("Familie Neu");
+    expect(createTeilnehmerMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["  ", "Anzeigename ist erforderlich."],
+    ["x".repeat(201), "Anzeigename ist zu lang."],
+  ])("should_returnValidationError_when_nameInvalidAfterWarning%#", async (name, meldung) => {
+    // spec-416 FS2
+    const result = await createTeilnehmerAction(
+      undefined,
+      form({ ...validFields, name, confirmDuplicate: "Familie Müller" }),
+    );
+
+    expect(result).toEqual({ error: meldung });
+    expect(createTeilnehmerMock).not.toHaveBeenCalled();
   });
 });
 

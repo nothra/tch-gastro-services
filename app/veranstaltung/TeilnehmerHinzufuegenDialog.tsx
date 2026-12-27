@@ -14,6 +14,7 @@ import {
 } from "@/app/components/FormularDialog";
 import { anlegenLabel, DuplikatWarnung } from "@/app/verwaltung/teilnehmer/DuplikatWarnung";
 import { TeilnehmerFields } from "@/app/verwaltung/teilnehmer/TeilnehmerFields";
+import { useGewarnterName } from "@/app/verwaltung/teilnehmer/useGewarnterName";
 import type { Teilnehmer } from "@/db/schema";
 import { addZeilenAction, createWalkInAction } from "./actions";
 
@@ -284,6 +285,7 @@ function AnlegeSchritt({
   const { state, pending, absenden } = useDialogFormular(createWalkInAction, steuerung, {
     erfolgsMeldung: "Teilnehmer angelegt und hinzugefügt",
   });
+  const { gewarnterName, onNameChange } = useGewarnterName(state?.duplikatName, namensVorschlag);
 
   return (
     <form onSubmit={absenden} className="flex flex-col gap-3">
@@ -303,12 +305,13 @@ function AnlegeSchritt({
         namensVorschlag={namensVorschlag}
         nameFehler={state?.error}
         nameFokussieren
+        onNameChange={onNameChange}
       />
-      <DuplikatWarnung state={state} />
+      <DuplikatWarnung gewarnterName={gewarnterName} />
       <DialogAktionen
         steuerung={steuerung}
         pending={pending}
-        label={anlegenLabel(state)}
+        label={anlegenLabel(gewarnterName)}
         laufLabel="Anlegen …"
       />
     </form>

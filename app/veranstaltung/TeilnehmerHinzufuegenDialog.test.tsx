@@ -18,7 +18,8 @@ const VERFUEGBAR = [
   { id: "t-3", name: "Familie Annabell" },
 ];
 
-const DUPLIKAT_WARNUNG = "Ein aktiver Teilnehmer mit diesem Namen existiert bereits.";
+const DUPLIKAT_WARNUNG =
+  "Ein aktiver Teilnehmer „Anna Beispiel“ existiert bereits. Zum Anlegen erneut bestätigen.";
 const HINWEIS_DIREKT_HINZUGEFUEGT =
   "Der Teilnehmer wird angelegt und direkt zu dieser Veranstaltung hinzugefügt.";
 
@@ -420,14 +421,14 @@ describe("TeilnehmerHinzufuegenDialog – Schritt „Teilnehmer anlegen“ (spec
     expect(formData.get("name")).toBe("Gustav Neu");
     expect(formData.get("typ")).toBe("person");
     expect(formData.get("mitglied")).toBe("on");
-    expect(formData.get("confirmDuplicate")).toBe("false");
+    expect(formData.get("confirmDuplicate")).toBe("");
     expect(dialogElement()).not.toHaveAttribute("open");
     expect(meldeErfolgMock).toHaveBeenCalledWith("Teilnehmer angelegt und hinzugefügt");
   });
 
   it("should_warnKeepInputAndConfirmOnRetry_when_nameIsDuplicate", async () => {
     // AK4.3 / Q3 (ADR-022)
-    createWalkInActionMock.mockResolvedValueOnce({ needsConfirm: true, warning: DUPLIKAT_WARNUNG });
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Anna Beispiel" });
     renderDialog();
     oeffnen();
     zumAnlegen();
@@ -441,9 +442,65 @@ describe("TeilnehmerHinzufuegenDialog – Schritt „Teilnehmer anlegen“ (spec
 
     await absenden(im(anlegeSchritt()).getByRole("button", { name: "Trotzdem anlegen" }));
 
-    expect(createWalkInActionMock.mock.calls[1][1].get("confirmDuplicate")).toBe("true");
+    expect(createWalkInActionMock.mock.calls[1][1].get("confirmDuplicate")).toBe("Anna Beispiel");
     expect(dialogElement()).not.toHaveAttribute("open");
     expect(meldeErfolgMock).toHaveBeenCalledWith("Teilnehmer angelegt und hinzugefügt");
+  });
+
+  it("should_resetWarningAndRestoreIt_when_nameLeavesAndReturnsToWarned", async () => {
+    // spec-416 AK4/AK5
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Anna Beispiel" });
+    renderDialog();
+    oeffnen();
+    zumAnlegen();
+    fireEvent.change(nameFeld(), { target: { value: "Anna Beispiel" } });
+    fireEvent.click(im(anlegeSchritt()).getByRole("checkbox", { name: "Mitglied" }));
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+
+    fireEvent.change(nameFeld(), { target: { value: "Anna Beispiele" } });
+
+    expect(im(anlegeSchritt()).queryByRole("status")).not.toBeInTheDocument();
+    expect(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" })).toBeEnabled();
+    expect(im(anlegeSchritt()).getByRole("checkbox", { name: "Mitglied" })).toBeChecked();
+
+    fireEvent.change(nameFeld(), { target: { value: "Anna Beispiel" } });
+
+    expect(im(anlegeSchritt()).getByRole("status")).toHaveTextContent(DUPLIKAT_WARNUNG);
+    expect(im(anlegeSchritt()).getByRole("button", { name: "Trotzdem anlegen" })).toBeEnabled();
+    expect(createWalkInActionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("should_warnForNewName_when_changedNameIsDuplicateToo", async () => {
+    // spec-416 AK1/AK6
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Anna Beispiel" });
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Bernd Muster" });
+    renderDialog();
+    oeffnen();
+    zumAnlegen();
+    fireEvent.change(nameFeld(), { target: { value: "Anna Beispiel" } });
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+    fireEvent.change(nameFeld(), { target: { value: "Bernd Muster" } });
+
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+
+    expect(createWalkInActionMock.mock.calls[1][1].get("confirmDuplicate")).toBe("");
+    expect(im(anlegeSchritt()).getByRole("status")).toHaveTextContent(
+      "Ein aktiver Teilnehmer „Bernd Muster“ existiert bereits. Zum Anlegen erneut bestätigen.",
+    );
+  });
+
+  it("should_warn_when_prefilledNameSubmittedUnchanged", async () => {
+    // Der übernommene Suchtext löst kein Änderungsereignis aus – er zählt trotzdem als Name im Feld.
+    createWalkInActionMock.mockResolvedValueOnce({ duplikatName: "Zacharias" });
+    renderDialog();
+    oeffnen();
+    suche("Zacharias");
+    zumAnlegen("„Zacharias“ als Teilnehmer anlegen");
+
+    await absenden(im(anlegeSchritt()).getByRole("button", { name: "Anlegen" }));
+
+    expect(im(anlegeSchritt()).getByRole("status")).toHaveTextContent("„Zacharias“");
+    expect(im(anlegeSchritt()).getByRole("button", { name: "Trotzdem anlegen" })).toBeEnabled();
   });
 
   it("should_stayInSchrittAndShowFieldError_when_actionRejects", async () => {

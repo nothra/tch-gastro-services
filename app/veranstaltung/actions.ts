@@ -5,9 +5,10 @@ import { requireAnyRole, requireRole } from "@/lib/authz";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { firstIssueMessage } from "@/lib/form-errors";
 import { selfServiceVerzehrRateLimiter } from "@/lib/rate-limit";
-import { findActiveByName, getTeilnehmer, getTeilnehmerByIds } from "@/db/teilnehmer";
+import { getTeilnehmer, getTeilnehmerByIds } from "@/db/teilnehmer";
 import { getCatalogById, getCatalogItem } from "@/db/catalog";
-import { TEILNEHMER_DUPLIKAT_WARNUNG, teilnehmerSchema } from "@/app/verwaltung/teilnehmer/schema";
+import { istUnbestaetigtesDuplikat } from "@/app/verwaltung/teilnehmer/duplikatPruefung";
+import { teilnehmerSchema } from "@/app/verwaltung/teilnehmer/schema";
 import {
   KASSEN,
   veranstaltungStatus,
@@ -90,9 +91,9 @@ export type VeranstaltungFormState = {
   // Nur `kassiereZeileAction`: der soeben gespeicherte Betrag für die Rückmeldung (ADR-055 D2);
   // `null` heißt „Kassieren zurückgenommen".
   erhaltenCents?: number | null;
-  // Nur `createWalkInAction`: die überstimmbare Duplikat-Warnung (ADR-022, spec-404 AK4.3).
-  needsConfirm?: boolean;
-  warning?: string;
+  // Nur `createWalkInAction`: die überstimmbare Duplikat-Warnung, gebunden an diesen Namen
+  // (ADR-022, spec-404 AK4.3, spec-416).
+  duplikatName?: string;
 };
 
 // Jede Ablehnung der Mehrfach-Anlage stellt klar, dass kein Teilerfolg entstanden ist (#369 FS2).
@@ -400,8 +401,8 @@ export async function addZeilenAction(
 
 // „Teilnehmer anlegen" aus der Veranstaltung (ADR-022 Walk-in, spec-404): legt den Teilnehmer an
 // und fügt ihn sofort hinzu. Fail-closed: Rolle → Veranstaltung offen → Eingabe (Zod) →
-// Duplikat-Warnung wie in der Verwaltung, überstimmbar per `confirmDuplicate` (AK4.3). Die
-// Veranstaltung wird vor der Warnung geprüft, damit „Trotzdem anlegen" nicht in die nächste
+// Duplikat-Warnung wie in der Verwaltung, überstimmbar per `confirmDuplicate` mit dem gewarnten
+// Namen (AK4.3, spec-416). Die Veranstaltung wird vor der Warnung geprüft, damit „Trotzdem anlegen" nicht in die nächste
 // Ablehnung läuft.
 export async function createWalkInAction(
   _prevState: VeranstaltungFormState | undefined,
@@ -418,9 +419,9 @@ export async function createWalkInAction(
   const parsed = teilnehmerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssueMessage(parsed.error) };
 
-  const confirmDuplicate = formData.get("confirmDuplicate") === "true";
-  if (!confirmDuplicate && (await findActiveByName(parsed.data.name))) {
-    return { needsConfirm: true, warning: TEILNEHMER_DUPLIKAT_WARNUNG };
+  const { name } = parsed.data;
+  if (await istUnbestaetigtesDuplikat(name, formData.get("confirmDuplicate"))) {
+    return { duplikatName: name };
   }
 
   const zeile = await createTeilnehmerMitZeile(veranstaltungId, parsed.data);

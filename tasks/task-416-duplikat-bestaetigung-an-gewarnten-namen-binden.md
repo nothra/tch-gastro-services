@@ -1,7 +1,7 @@
 # Task 416: duplikat-bestaetigung-an-gewarnten-namen-binden
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,14 +17,14 @@ Spec: [`docs/specs/spec-416-duplikat-bestaetigung-an-gewarnten-namen-binden.md`]
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1 – Name nach der Warnung auf ein anderes Duplikat geändert: nichts angelegt, neue Warnung (beide Wege)
-- [ ] AK2 – Gewarnter Name unverändert bestätigt: wird angelegt (beide Wege)
-- [ ] AK3 – Name auf einen nicht vorhandenen geändert: wird ohne weitere Warnung angelegt (beide Wege)
-- [ ] AK4 – Bei abweichendem Namen verschwinden Warnung und „Trotzdem anlegen" sofort (beide Wege)
-- [ ] AK5 – Zurück zum gewarnten Namen: Warnung und „Trotzdem anlegen" erscheinen wieder (beide Wege)
-- [ ] AK6 – Warntext nennt den betroffenen Namen (beide Wege)
-- [ ] FS1 – Pauschale oder fremde Bestätigung (auch `true`) überstimmt serverseitig nichts (beide Wege)
-- [ ] FS2 – Ungültiger Name nach der Warnung: bisherige Validierungsmeldung, nichts angelegt
+- [x] AK1 – Name nach der Warnung auf ein anderes Duplikat geändert: nichts angelegt, neue Warnung (beide Wege)
+- [x] AK2 – Gewarnter Name unverändert bestätigt: wird angelegt (beide Wege)
+- [x] AK3 – Name auf einen nicht vorhandenen geändert: wird ohne weitere Warnung angelegt (beide Wege)
+- [x] AK4 – Bei abweichendem Namen verschwinden Warnung und „Trotzdem anlegen" sofort (beide Wege)
+- [x] AK5 – Zurück zum gewarnten Namen: Warnung und „Trotzdem anlegen" erscheinen wieder (beide Wege)
+- [x] AK6 – Warntext nennt den betroffenen Namen (beide Wege)
+- [x] FS1 – Pauschale oder fremde Bestätigung (auch `true`) überstimmt serverseitig nichts (beide Wege)
+- [x] FS2 – Ungültiger Name nach der Warnung: bisherige Validierungsmeldung, nichts angelegt
 
 ## Technische Notizen
 Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md). Keine Migration, keine neue Route.
@@ -48,6 +48,14 @@ Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md
 - Anzupassen (bisher `true` bzw. alter Warntext): `actions.test.ts` (beide), `DuplikatWarnung.test.tsx`,
   `TeilnehmerAnlegen.test.tsx`, `TeilnehmerHinzufuegenDialog.test.tsx`, `e2e/teilnehmer-anlegen.spec.ts`.
 - E2E: vorhandene Spec um „Name nach Warnung geändert" erweitern.
+
+**Umsetzung (2026-12-27)**
+- Server: `duplikatPruefung.ts` (`istUnbestaetigtesDuplikat`); Oberfläche: `useGewarnterName.ts`. Der Warntext liegt als
+  private Funktion in `DuplikatWarnung.tsx` statt in `schema.ts`: seit die Actions nur `duplikatName` melden, braucht ihn
+  allein die Komponente (ADR-022, Nachtrag Punkt 3).
+- **Nachtest offen:** `e2e/teilnehmer-anlegen.spec.ts` ist erweitert (AK1, AK2, AK4–AK6 aus der Veranstaltung), aber lokal
+  **nicht gelaufen** – die lokale DB ließ sich in der Session nicht starten, auch kein Durchklicken im Browser. Nachweis:
+  Job `e2e` am PR oder lokal `E2E_DATEN=1 pnpm exec dotenv -e .env.local -- playwright test e2e/teilnehmer-anlegen.spec.ts`.
 
 ## Offene Fragen
 _Keine._
