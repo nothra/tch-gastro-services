@@ -53,6 +53,9 @@ Typ-Enum statt getrennter Tabellen:
    ein erneutes Absenden mit `confirmDuplicate=true` legt an. Kein DB-Constraint, kein
    `23505`-Pfad für Teilnehmer.
 
+   > **Nachtrag (#416):** Die Bestätigung trägt seitdem den gewarnten Namen statt `true`, und der
+   > Zustand meldet `duplikatName` statt `needsConfirm`/`warning` – siehe unten.
+
 3. **Data-Layer `db/teilnehmer.ts`** als einziger Ort mit Drizzle-Queries auf die Tabelle
    (Separation of Concerns, PROJECT-CONTEXT), analog `db/catalog.ts`:
    `listTeilnehmer()` (inkl. inaktive, Pflegeansicht), `listActiveTeilnehmer()`
@@ -128,3 +131,38 @@ Stammdaten mutabel und schlank und verhindert eine verfrühte Snapshot-Mechanik 
   Als verbindliche Vorgabe hier dokumentiert (Vertrag für #51).
 - Migration führt ein neues Enum `teilnehmer_typ` ein → Standard-Drizzle-Migration; kein
   Enum-Wert-Wechsel, daher nicht von der Drop-and-recreate-Falle (#48) betroffen.
+
+---
+
+## Nachtrag (2026-12-27, #416): Bestätigung an den gewarnten Namen gebunden
+
+**Anlass:** `confirmDuplicate=true` sagt nur, *dass* bestätigt wurde, nicht *was*. Wird der Name nach der
+Warnung auf ein anderes Duplikat geändert, überspringt die Action die Prüfung, und es entsteht ein Duplikat
+ohne eigene Warnung (spec-416). Die Grundentscheidung – überstimmbare Warnung, kein Unique – bleibt.
+
+**Entscheidung:**
+
+1. **Vertrag:** Das Formularfeld `confirmDuplicate` enthält den Namen, vor dem gewarnt wurde (leer: keine
+   Bestätigung). Die Action überspringt die Prüfung nur, wenn er dem getrimmten, validierten Namen exakt
+   gleicht. Jeder andere Wert, auch `true`, zählt als nicht bestätigt (fail-closed).
+2. **Eine Regel für beide Wege:** Vergleich und `findActiveByName` liegen in einer gemeinsamen
+   Server-Funktion, die `createTeilnehmerAction` und `createWalkInAction` aufrufen. Der Guard bleibt in der
+   Action.
+3. **Zustand:** Die Actions melden `duplikatName` statt `needsConfirm` + `warning`. Ein Feld statt zweier,
+   die auseinanderlaufen können; den Warntext bildet die Komponente `DuplikatWarnung` daraus.
+4. **Oberfläche:** Warnung, Button-Beschriftung und Bestätigungswert leiten sich aus *einem* Wert ab: dem
+   gewarnten Namen, solange er dem getrimmten Namen im Feld gleicht. Das Zurücksetzen ist Bedienhilfe, die
+   Schutzwirkung liegt allein in Punkt 1.
+
+**Verworfene Alternativen:**
+
+- **Nur im Client zurücksetzen, `true` beibehalten:** kleinster Eingriff, aber die Action vertraut weiter
+  einer pauschalen Bestätigung (spec-416 FS1 nicht erfüllbar).
+- **Signiertes Token oder serverseitig gemerkte Warnung:** würde beweisen, dass wirklich gewarnt wurde.
+  Unverhältnismäßig: Duplikate sind erlaubt, die Warnung schützt vor Versehen, nicht vor Missbrauch durch
+  berechtigte Rollen.
+- **ID des gefundenen Teilnehmers als Bestätigung:** bei mehreren Gleichnamigen liefert `findActiveByName`
+  ohne Sortierung nicht verlässlich denselben Treffer; der Name ist zudem das, was der Nutzer bestätigt.
+
+**Konsequenzen:** Keine Migration. Wer den gewarnten Namen direkt mitsendet, kann die Warnung weiterhin
+übergehen – bewusst akzeptiert (siehe Token-Alternative). Tests, die mit `true` überstimmen, ändern sich.

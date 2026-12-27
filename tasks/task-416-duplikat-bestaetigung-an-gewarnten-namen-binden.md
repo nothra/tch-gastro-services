@@ -10,17 +10,47 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Eine Duplikat-Bestätigung beim Anlegen eines Teilnehmers gilt nur für den Namen, vor dem gewarnt wurde – in der
+Verwaltung und beim Anlegen aus der Veranstaltung.
+
+Spec: [`docs/specs/spec-416-duplikat-bestaetigung-an-gewarnten-namen-binden.md`](../docs/specs/spec-416-duplikat-bestaetigung-an-gewarnten-namen-binden.md)
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK1 – Name nach der Warnung auf ein anderes Duplikat geändert: nichts angelegt, neue Warnung (beide Wege)
+- [ ] AK2 – Gewarnter Name unverändert bestätigt: wird angelegt (beide Wege)
+- [ ] AK3 – Name auf einen nicht vorhandenen geändert: wird ohne weitere Warnung angelegt (beide Wege)
+- [ ] AK4 – Bei abweichendem Namen verschwinden Warnung und „Trotzdem anlegen" sofort (beide Wege)
+- [ ] AK5 – Zurück zum gewarnten Namen: Warnung und „Trotzdem anlegen" erscheinen wieder (beide Wege)
+- [ ] AK6 – Warntext nennt den betroffenen Namen (beide Wege)
+- [ ] FS1 – Pauschale oder fremde Bestätigung (auch `true`) überstimmt serverseitig nichts (beide Wege)
+- [ ] FS2 – Ungültiger Name nach der Warnung: bisherige Validierungsmeldung, nichts angelegt
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md). Keine Migration, keine neue Route.
+
+**Server**
+- Gemeinsame Prüffunktion in einem eigenen Modul unter `app/verwaltung/teilnehmer/` (nicht in einer `"use server"`-Datei –
+  deren Exporte werden zu aufrufbaren Endpunkten). Eingabe: validierter Name + `formData.get("confirmDuplicate")`.
+- `createTeilnehmerAction` und `createWalkInAction` geben bei Treffer `{ duplikatName }` zurück; `needsConfirm`/`warning`
+  entfallen in beiden State-Typen. Reihenfolge der Prüfungen in `createWalkInAction` bleibt (Rolle → offen → Zod → Duplikat).
+- `TEILNEHMER_DUPLIKAT_WARNUNG` wird zu einer Funktion des Namens (Wortlaut: spec-416 AK6).
+
+**Oberfläche**
+- `TeilnehmerFields`: optionaler Callback für Namensänderungen; das Feld bleibt unkontrolliert (`defaultValue`), das
+  Bearbeiten in `TeilnehmerRow` bleibt unberührt.
+- Hook neben `DuplikatWarnung`, genutzt von beiden Formularen: hält den aktuellen Namen (Startwert `namensVorschlag`) und
+  liefert den gewarnten Namen nur, solange er dem getrimmten Namen gleicht. Daraus: Warnung, `anlegenLabel`, Wert von
+  `confirmDuplicate`. Ableiten, nicht per Effekt zurücksetzen – AK5 ergibt sich dann von selbst.
+
+**Tests**
+- Beide Actions: AK1–AK3, FS1 (`true` und fremder Name), FS2; beide Formulare: AK4–AK6.
+- Anzupassen (bisher `true` bzw. alter Warntext): `actions.test.ts` (beide), `DuplikatWarnung.test.tsx`,
+  `TeilnehmerAnlegen.test.tsx`, `TeilnehmerHinzufuegenDialog.test.tsx`, `e2e/teilnehmer-anlegen.spec.ts`.
+- E2E: vorhandene Spec um „Name nach Warnung geändert" erweitern.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+_Keine._
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
