@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Session } from "next-auth";
 import { ForbiddenError } from "@/lib/authz";
+import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
 
 // Gemockt wird die externe Grenze (auth()) sowie Data-Layer und Cache. Der Rollen-Guard
 // selbst (lib/authz) läuft echt – er gehört zur selben Server-Schicht und wird über die
@@ -61,6 +62,8 @@ function form(fields: Record<string, string>): FormData {
 function sessionWithRoles(roles: string[]): Session {
   return { user: { roles }, expires: "2099-01-01T00:00:00.000Z" } as Session;
 }
+
+const ARTIKEL_DUPLIKAT = "Ein Artikel mit dieser Bezeichnung und Größe existiert bereits.";
 
 const validFields = {
   catalogId: "standard", // (#345) catalogId ist jetzt erforderlich
@@ -134,25 +137,44 @@ describe("createCatalogItemAction", () => {
     expect(createItemMock).not.toHaveBeenCalled();
   });
 
-  it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
-    createItemMock.mockRejectedValue(Object.assign(new Error("dup"), { code: "23505" }));
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form (#385)", ({ dbFehler }) => {
+    it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
+      createItemMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await createCatalogItemAction(undefined, form(validFields));
+      const result = await createCatalogItemAction(undefined, form(validFields));
 
-    expect(result.error).toMatch(/existiert bereits/);
+      expect(result).toEqual({ error: ARTIKEL_DUPLIKAT });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("should_returnCatalogNotFoundMessage_when_foreignKeyViolation", async () => {
+      // #353: catalogId kommt aus einem clientseitigen FormData-Feld (#345) und kann auf einen
+      // nicht (mehr) existierenden Katalog zeigen – der INSERT wirft dann SQLSTATE 23503
+      // (foreign_key_violation) statt einer Zeile.
+      createItemMock.mockRejectedValue(dbFehler("23503"));
+
+      const result = await createCatalogItemAction(undefined, form(validFields));
+
+      expect(result).toEqual({ error: "Katalog nicht gefunden." });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("should_rethrow_when_otherSqlState", async () => {
+      const error = dbFehler("23502");
+      createItemMock.mockRejectedValue(error);
+
+      await expect(createCatalogItemAction(undefined, form(validFields))).rejects.toBe(error);
+    });
   });
 
-  it("should_returnCatalogNotFoundMessage_when_foreignKeyViolation", async () => {
-    // #353: catalogId kommt aus einem clientseitigen FormData-Feld (#345) und kann auf einen
-    // nicht (mehr) existierenden Katalog zeigen – der INSERT wirft dann SQLSTATE 23503
-    // (foreign_key_violation) statt einer Zeile.
-    createItemMock.mockRejectedValue(Object.assign(new Error("fk"), { code: "23503" }));
+  it.each([null, undefined, "23505"])(
+    "should_rethrowUnchanged_when_nonErrorThrown (%s)",
+    async (thrown) => {
+      createItemMock.mockRejectedValue(thrown);
 
-    const result = await createCatalogItemAction(undefined, form(validFields));
-
-    expect(result).toEqual({ error: "Katalog nicht gefunden." });
-    expect(revalidatePathMock).not.toHaveBeenCalled();
-  });
+      await expect(createCatalogItemAction(undefined, form(validFields))).rejects.toBe(thrown);
+    },
+  );
 
   it("should_rethrow_when_unexpectedDbError", async () => {
     createItemMock.mockRejectedValue(new Error("boom"));
@@ -236,12 +258,24 @@ describe("updateCatalogItemAction", () => {
     expect(updateItemMock).not.toHaveBeenCalled();
   });
 
-  it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
-    updateItemMock.mockRejectedValue(Object.assign(new Error("dup"), { code: "23505" }));
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form (#385)", ({ dbFehler }) => {
+    it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
+      updateItemMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await updateCatalogItemAction(undefined, form({ ...validFields, id: "abc" }));
+      const result = await updateCatalogItemAction(undefined, form({ ...validFields, id: "abc" }));
 
-    expect(result.error).toMatch(/existiert bereits/);
+      expect(result).toEqual({ error: ARTIKEL_DUPLIKAT });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("should_rethrow_when_foreignKeyViolation", async () => {
+      const error = dbFehler("23503");
+      updateItemMock.mockRejectedValue(error);
+
+      await expect(
+        updateCatalogItemAction(undefined, form({ ...validFields, id: "abc" })),
+      ).rejects.toBe(error);
+    });
   });
 
   it("should_rethrow_when_unexpectedDbError", async () => {

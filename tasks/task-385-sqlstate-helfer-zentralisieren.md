@@ -1,7 +1,7 @@
 # Task 385: sqlstate-helfer-zentralisieren
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -23,25 +23,29 @@ Gemeinsame Umsetzung von #385 (Bug) und #118 (Tech-Debt); beide Issues schließt
 Volltext: [`docs/specs/spec-385-sqlstate-helfer-zentralisieren.md`](../docs/specs/spec-385-sqlstate-helfer-zentralisieren.md).
 „Beide Fehlerformen" = SQLSTATE direkt am Fehler und auf `cause`.
 
-- [ ] AK1 – Artikel anlegen, Duplikat: Meldung statt Fehler (beide Fehlerformen)
-- [ ] AK2 – Artikel ändern, Duplikat: Meldung statt Fehler (beide Fehlerformen)
-- [ ] AK3 – Katalogname vergeben (anlegen, umbenennen, duplizieren): Meldung statt Fehler (beide Fehlerformen)
-- [ ] AK4 – Unbekannter Katalog beim Artikel-Anlegen: „Katalog nicht gefunden." (beide Fehlerformen)
-- [ ] AK5 – SQLSTATE-Prüfung existiert genau einmal, Katalog- und Veranstaltungs-Actions nutzen sie
-- [ ] AK6 – Veranstaltungs-Actions verhalten sich unverändert (beide Fehlerformen)
+- [x] AK1 – Artikel anlegen, Duplikat: Meldung statt Fehler (beide Fehlerformen)
+- [x] AK2 – Artikel ändern, Duplikat: Meldung statt Fehler (beide Fehlerformen)
+- [x] AK3 – Katalogname vergeben (anlegen, umbenennen, duplizieren): Meldung statt Fehler (beide Fehlerformen)
+- [x] AK4 – Unbekannter Katalog beim Artikel-Anlegen: „Katalog nicht gefunden." (beide Fehlerformen)
+- [x] AK5 – SQLSTATE-Prüfung existiert genau einmal, Katalog- und Veranstaltungs-Actions nutzen sie
+- [x] AK6 – Veranstaltungs-Actions verhalten sich unverändert (beide Fehlerformen)
 - [ ] AK7 – DB-Integrationstest belegt die Erkennung am echten Fehler (`23505` und `23503`)
-- [ ] FS1 – Anderer SQLSTATE wird weitergeworfen
-- [ ] FS2 – Fehler ohne Code/`cause` und Nicht-Fehler werden weitergeworfen, kein Absturz der Prüfung
-- [ ] FS3 – `23503` und `23505` werden nie verwechselt
+  – Test geschrieben, aber noch nicht gelaufen (siehe Notizen „Nachtest")
+- [x] FS1 – Anderer SQLSTATE wird weitergeworfen
+- [x] FS2 – Fehler ohne Code/`cause` und Nicht-Fehler werden weitergeworfen, kein Absturz der Prüfung
+- [x] FS3 – `23503` und `23505` werden nie verwechselt
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
 - Vorlage: `isUniqueViolation` in `app/veranstaltung/actions.ts` prüft seit #369 bereits `error` und `error.cause`.
 - Die beiden Kopien sind nicht mehr byte-gleich, wie #118 noch beschreibt; der dort genannte Pfad
   `app/abrechnung/veranstaltung/` heißt heute `app/veranstaltung/`.
-- Die Katalog-Tests (`actions.test.ts`, `catalog-management-actions.test.ts`) stellen nur die unumhüllte Form
-  `{ code }` nach und bleiben deshalb trotz Bug grün. Umhüllte Form: `umhuellterDbFehler` in
-  `app/veranstaltung/actions.test.ts`; Beleg gegen die echte DB: `db/veranstaltung.test.ts`.
+- Die Katalog-Tests (`actions.test.ts`, `catalog-management-actions.test.ts`) stellten nur die unumhüllte Form
+  `{ code }` nach und blieben deshalb trotz Bug grün. Beide Formen liefert jetzt `lib/db-errors.fixtures.ts` an alle
+  Action-Tests; Beleg gegen die echte DB: `db/veranstaltung.test.ts`, `db/catalog.test.ts`.
+- RED-Beleg: mit der alten Katalog-Logik im neuen Helfer scheiterten genau die 8 Fälle der umhüllten Form.
+- **Nachtest (offen, AK7):** Die DB-Tests in `db/catalog.test.ts` liefen in der /implement-Session nicht (Kommando mit
+  `.env.local` nicht freigegeben). Vor dem Merge lokal ausführen (Kommando unten) oder am PR in der CI ablesen.
 - In Produktion kommen beide Formen vor: Einzelabfragen umhüllt, `runAtomic` → `batch()` (Katalog duplizieren) direkt.
   Lokal ist auch dieser Weg umhüllt; die direkte Form braucht deshalb Unit-Tests.
 - DB-Tests werden ohne `.env.local` still übersprungen: `pnpm dotenv -e .env.local -- vitest run db/catalog.test.ts`.

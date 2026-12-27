@@ -9,6 +9,7 @@ import type {
   VeranstaltungZeile,
 } from "@/db/schema";
 import { ForbiddenError } from "@/lib/authz";
+import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
 
 // Gemockt wird die externe Grenze (auth()) sowie Data-Layer und Cache. Der Rollen-Guard
 // (lib/authz) läuft echt – er gehört zur selben Server-Schicht (Testing-Standards).
@@ -869,12 +870,6 @@ describe("deleteVeranstaltungAction", () => {
   });
 });
 
-// Wie Drizzle ≥ 0.44 einen Treiberfehler umhüllt: SQLSTATE auf `cause`, nicht am Fehler selbst
-// (belegt im DB-Integrationstest von `addZeilen`).
-function umhuellterDbFehler(code: string) {
-  return Object.assign(new Error("Failed query"), { cause: { code } });
-}
-
 describe("addZeilenAction (#369 AK12/AK14/FS1/FS2/FS4, ADR-053 D3)", () => {
   const berta: Teilnehmer = { ...person, id: "t2", name: "Berta Beispiel" };
 
@@ -984,29 +979,23 @@ describe("addZeilenAction (#369 AK12/AK14/FS1/FS2/FS4, ADR-053 D3)", () => {
   const RENNEN_MELDUNG =
     "Bereits erfasst: jemand aus der Auswahl wurde gerade auf einem anderen Gerät erfasst. Es wurde niemand hinzugefügt.";
 
-  it("should_returnDuplicateMessage_when_insertHitsUniqueViolationInRace", async () => {
-    // Das Rennen NACH dem Vor-Check: der Unique-Index ist die verbindliche Grenze. Der Fehler
-    // kommt so an, wie Drizzle ihn tatsächlich wirft.
-    addZeilenMock.mockRejectedValue(umhuellterDbFehler("23505"));
+  describe.each(DB_FEHLER_FORMEN)("DB-Fehler $form", ({ dbFehler }) => {
+    it("should_returnDuplicateMessage_when_insertHitsUniqueViolationInRace", async () => {
+      // Das Rennen NACH dem Vor-Check: der Unique-Index ist die verbindliche Grenze.
+      addZeilenMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await addZeilenAction(undefined, auswahl("v1", ["t1"]));
+      const result = await addZeilenAction(undefined, auswahl("v1", ["t1"]));
 
-    expect(result.error).toBe(RENNEN_MELDUNG);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/veranstaltung/v1");
-  });
+      expect(result.error).toBe(RENNEN_MELDUNG);
+      expect(revalidatePathMock).toHaveBeenCalledWith("/veranstaltung/v1");
+    });
 
-  it("should_returnDuplicateMessage_when_driverReportsSqlStateDirectly", async () => {
-    addZeilenMock.mockRejectedValue({ code: "23505" });
+    it("should_rethrow_when_insertFailsWithOtherDbError", async () => {
+      const error = dbFehler("23503");
+      addZeilenMock.mockRejectedValue(error);
 
-    const result = await addZeilenAction(undefined, auswahl("v1", ["t1"]));
-
-    expect(result.error).toBe(RENNEN_MELDUNG);
-  });
-
-  it("should_rethrow_when_insertFailsWithOtherDbError", async () => {
-    addZeilenMock.mockRejectedValue(umhuellterDbFehler("23503"));
-
-    await expect(addZeilenAction(undefined, auswahl("v1", ["t1"]))).rejects.toThrow("Failed query");
+      await expect(addZeilenAction(undefined, auswahl("v1", ["t1"]))).rejects.toBe(error);
+    });
   });
 });
 
@@ -1549,19 +1538,14 @@ describe("ensureThekeAction", () => {
     expect(ensureThekeMock).not.toHaveBeenCalled();
   });
 
-  it("should_reportOk_when_thekeAlreadyExistsRace", async () => {
-    ensureThekeMock.mockRejectedValue({ code: "23505" });
-    const result = await ensureThekeAction(undefined, form({ kasse: "montagsrunde" }));
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("should_reportOk_when_thekeAlreadyExistsRaceWithWrappedDbError", async () => {
-    // Seit #369 prüft `isUniqueViolation` auch `cause` – die Form, in der Drizzle den Fehler
-    // tatsächlich wirft. Vorher lief dieser Fall still in einen Fehler statt in `ok`.
-    ensureThekeMock.mockRejectedValue(umhuellterDbFehler("23505"));
-    const result = await ensureThekeAction(undefined, form({ kasse: "montagsrunde" }));
-    expect(result).toEqual({ ok: true });
-  });
+  it.each(DB_FEHLER_FORMEN)(
+    "should_reportOk_when_thekeAlreadyExistsRace (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      ensureThekeMock.mockRejectedValue(dbFehler("23505"));
+      const result = await ensureThekeAction(undefined, form({ kasse: "montagsrunde" }));
+      expect(result).toEqual({ ok: true });
+    },
+  );
 
   it("should_rethrow_when_nonUniqueErrorOccurs", async () => {
     ensureThekeMock.mockRejectedValue(new Error("Connection lost"));

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Session } from "next-auth";
 import { ForbiddenError } from "@/lib/authz";
+import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
 
 // Gemockt wird die externe Grenze (auth()) sowie Data-Layer und Cache – wie in actions.test.ts.
 // Diese Datei deckt die Katalog-Management-Actions ab (#345), die dort bislang ungetestet waren:
@@ -51,8 +52,6 @@ function sessionWithRoles(roles: string[]): Session {
   return { user: { roles }, expires: "2099-01-01T00:00:00.000Z" } as Session;
 }
 
-const uniqueViolation = Object.assign(new Error("dup"), { code: "23505" });
-
 const activeCatalog: Catalog = {
   id: "cat-1",
   name: "Montagsrunde",
@@ -88,13 +87,17 @@ describe("createCatalogAction", () => {
     expect(createCatalogMock).not.toHaveBeenCalled();
   });
 
-  it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
-    createCatalogMock.mockRejectedValue(uniqueViolation);
+  it.each(DB_FEHLER_FORMEN)(
+    "should_returnDuplicateMessage_when_uniqueViolation (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      createCatalogMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await createCatalogAction(undefined, form({ name: "Montagsrunde" }));
+      const result = await createCatalogAction(undefined, form({ name: "Montagsrunde" }));
 
-    expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
-  });
+      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));
@@ -141,16 +144,20 @@ describe("renameCatalogAction", () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it("should_returnDuplicateMessage_when_uniqueViolation", async () => {
-    renameCatalogMock.mockRejectedValue(uniqueViolation);
+  it.each(DB_FEHLER_FORMEN)(
+    "should_returnDuplicateMessage_when_uniqueViolation (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      renameCatalogMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await renameCatalogAction(
-      undefined,
-      form({ id: "cat-1", name: "Montagsrunde" }),
-    );
+      const result = await renameCatalogAction(
+        undefined,
+        form({ id: "cat-1", name: "Montagsrunde" }),
+      );
 
-    expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
-  });
+      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));
@@ -263,19 +270,23 @@ describe("duplicateCatalogAction", () => {
     expect(duplicateCatalogMock).not.toHaveBeenCalled();
   });
 
-  it("should_returnCatalogDuplicateMessage_when_targetNameAlreadyExists", async () => {
-    getCatalogByIdMock.mockResolvedValue(activeCatalog);
-    duplicateCatalogMock.mockRejectedValue(uniqueViolation);
+  it.each(DB_FEHLER_FORMEN)(
+    "should_returnCatalogDuplicateMessage_when_targetNameAlreadyExists (DB-Fehler $form)",
+    async ({ dbFehler }) => {
+      getCatalogByIdMock.mockResolvedValue(activeCatalog);
+      duplicateCatalogMock.mockRejectedValue(dbFehler("23505"));
 
-    const result = await duplicateCatalogAction(
-      undefined,
-      form({ sourceId: "cat-1", name: "Montagsrunde" }),
-    );
+      const result = await duplicateCatalogAction(
+        undefined,
+        form({ sourceId: "cat-1", name: "Montagsrunde" }),
+      );
 
-    // Muss die katalogspezifische Meldung sein, nicht die generische Artikel-Duplikat-Message
-    // aus `runWithUniqueCheck`'s Default (Kritisch 2).
-    expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
-  });
+      // Muss die katalogspezifische Meldung sein, nicht die generische Artikel-Duplikat-Message
+      // aus `runWithUniqueCheck`'s Default (Kritisch 2).
+      expect(result).toEqual({ error: "Ein Katalog mit diesem Namen existiert bereits." });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("should_rejectAndNotPersist_when_userLacksVerwalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["veranstalter"]));

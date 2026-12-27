@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db-errors";
 import { firstIssueMessage } from "@/lib/form-errors";
 import {
   createItem,
@@ -30,36 +31,8 @@ const ITEM_CATALOG_REFERENCE_MISSING_MESSAGE = "Kein Katalog angegeben.";
 
 export type CatalogFormState = { ok?: boolean; error?: string };
 
-// node-postgres und der Neon-HTTP-Treiber legen den Postgres-SQLSTATE-Code eines DB-Fehlers auf
-// `.code` – gemeinsame Grundlage für die beiden Fehlerklassen-Prädikate unten (Review-Finding
-// #353 Runde 1, Nitpick).
-function hasSqlState(error: unknown, code: string): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === code
-  );
-}
-
-// unique_violation: so wird der Duplikat-Fall (seit ADR-050 D2 UNIQUE(catalog_id, name, size))
-// von einem echten Fehler unterschieden und in eine Nutzer-Meldung übersetzt (spec-49,
-// unveränderter Wortlaut: spec-59 FS3).
-function isUniqueViolation(error: unknown): boolean {
-  return hasSqlState(error, "23505");
-}
-
-// foreign_key_violation. Nur an einer Stelle erreichbar: `createCatalogItemAction` liest
-// `catalogId` aus einem clientseitigen FormData-Feld (#345) statt ihn serverseitig fix zu
-// setzen; ein nicht (mehr) existierender Katalog löst beim INSERT diesen SQLSTATE aus statt
-// eine Zeile zu liefern. Alle anderen Actions binden `catalogId` bereits ins WHERE (Parent-Key)
-// und melden dort stattdessen `undefined`/„nicht gefunden" – für sie ist dieser Fehlerpfad
-// unerreichbar (Security-Review #345, Issue #353).
-function isForeignKeyViolation(error: unknown): boolean {
-  return hasSqlState(error, "23503");
-}
-
-// Führt eine DB-Operation aus und übersetzt Unique-Violations in eine Nutzermeldung. Das
+// Führt eine DB-Operation aus und übersetzt Unique-Violations in eine Nutzermeldung (Duplikat-Fall,
+// seit ADR-050 D2 UNIQUE(catalog_id, name, size); Wortlaut: spec-49, spec-59 FS3). Das
 // Ergebnis wird durchgereicht statt verworfen: die guarded UPDATEs melden einen No-Match über
 // ihren Rückgabewert, nicht über eine Exception (Kern-Kurzregel 1).
 // Invariante: `ok: false` bedeutet IMMER eine echte Unique-Violation (23505) – jeder andere
@@ -82,6 +55,10 @@ async function runWithUniqueCheck<T>(fn: () => Promise<T>): Promise<UniqueCheckO
 // Wichtig): fängt ausschließlich die FK-Violation dieses einen Aufrufs ab, nicht auch
 // nachfolgende, unabhängige Schritte wie `revalidatePath` – ein dort auftretender Fehler soll
 // nie fälschlich als „Katalog nicht gefunden" gemeldet werden.
+// Nur hier erreichbar: `createCatalogItemAction` liest `catalogId` aus einem clientseitigen
+// FormData-Feld (#345); ein nicht (mehr) existierender Katalog lässt den INSERT am Fremdschlüssel
+// scheitern. Alle anderen Actions binden `catalogId` ins WHERE (Parent-Key) und melden stattdessen
+// `undefined`/„nicht gefunden" (Security-Review #345, Issue #353).
 async function createItemOrCatalogNotFound(
   catalogId: string,
   data: CatalogItemData,
