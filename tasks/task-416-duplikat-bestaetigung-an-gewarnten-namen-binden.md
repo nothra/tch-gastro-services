@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -59,6 +59,9 @@ Entscheidung: [ADR-022, Nachtrag #416](../docs/adr/022-teilnehmer-datenmodell.md
 
 ## Offene Fragen
 _Keine._
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
