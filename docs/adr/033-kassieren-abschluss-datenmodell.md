@@ -105,6 +105,10 @@ immer aus den (dann eingefrorenen) Werten **neu berechnet**:
 
 ### D3 — Abschluss ist **transaktional & fail-closed guarded** (block bei offener Zeile)
 
+> **Nachtrag 2026-12-27 (#387):** Reihenfolge der Schreibgruppe und das unten akzeptierte Restrisiko sind durch
+> [ADR-066](066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md) ersetzt. Der Abschluss sperrt zuerst die
+> Veranstaltung und prüft „alle bezahlt" beim Schreiben selbst.
+
 Der Abschluss vereint drei Schreibvorgänge, die **atomar** sein müssen: Preis-Snapshot (D2),
 `status → abgeschlossen`, Protokoll-Eintrag (D4).
 
