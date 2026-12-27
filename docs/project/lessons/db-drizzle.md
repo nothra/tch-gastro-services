@@ -273,3 +273,16 @@ FK-Referenz-Prüfung auf abhängige Tabellen) und das in der Task-Datei festhalt
 für die Verifikations-**Datei**, nicht automatisch für die von ihr erzeugten **Daten** in einer
 geteilten, persistenten Dev-DB.
 
+### DB-Fehlercode: Drizzle umhüllt den Treiberfehler, `batch()` nicht (aus #385/#118)
+
+`hasSqlState` in den Katalog-Actions prüfte nur `error.code`. Drizzle (≥ 0.44) umhüllt den Treiberfehler in
+`DrizzleQueryError` und legt den SQLSTATE auf `cause`: Duplikat- und FK-Meldung griffen nicht. Die Tests mockten nur
+`{ code }` und blieben grün. #369 hatte dasselbe schon in der Kopie der Veranstaltungs-Actions behoben, die zweite
+Kopie blieb stehen.
+
+**Regel:** SQLSTATE nur über `lib/db-errors.ts` prüfen, nie in der Action selbst. Ein weiterer Code bekommt dort ein
+eigenes Prädikat. Action-Tests laufen über beide Fehlerformen (`DB_FEHLER_FORMEN` aus `lib/db-errors.fixtures.ts`):
+umhüllt (Einzelabfrage) und direkt (Neon-HTTP `batch()` in `runAtomic`). Der direkte Zweig ist nicht tot, obwohl er
+lokal und in der CI nie vorkommt. Wird eine kopierte Prüfung gefixt, per Grep die Geschwister-Kopien suchen und
+zusammenführen.
+

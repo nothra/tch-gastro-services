@@ -61,6 +61,7 @@
 - Serverseitig-fix → client-gelesenes Feld (FK-Bezug) öffnet neue DB-Fehlerklassen (z. B. `23503`), die der bestehende Error-Translation-Wrapper nicht abdeckt (aus #345, Security-Review-Hinweis, Issue #353)
 - Zweiter Fehler-Übersetzungs-Wrapper um einen einzelnen DB-Call: Catch-Scope exakt auf den riskanten Aufruf begrenzen, nicht auf nachfolgende unabhängige Schritte (z. B. `revalidatePath`) ausweiten (aus #353, Review-Runde-1-Finding)
 - Wegwerf-E2E-Verifikation gegen den lokalen Dev-Server schreibt in dieselbe geteilte Dev-DB wie die DB-Integrationstests – ohne `__test__`-Präfix oder manuelles Aufräumen danach bricht eine spätere, fremde DB-Regressionstest-Annahme (aus #346, /test-Selbstfund) · **Laden bei:** `/implement` – bei Wegwerf-E2E-Verifikation gegen die lokale Dev-DB; `/test` – bei unerklärtem, diff-unabhängigem DB-Integrationstest-Fehlschlag
+- DB-Fehlercode nur über `lib/db-errors.ts` prüfen: Drizzle umhüllt (`cause`), `batch()` nicht; Tests über beide Formen, Geschwister-Kopien greppen (aus #385/#118) · **Laden bei:** `/implement`, `/review`, `/test` – beim Fangen oder Mocken von DB-Fehlern
 
 **[`docs/project/lessons/testing.md`](testing.md)** – Vitest, Coverage, Zod-Meldungs-Tests, React-/E2E-/Playwright-Tests der App · **Laden bei:** `/implement`, `/test`, `/review` beim Testschreiben/Coverage der App
 
@@ -95,6 +96,7 @@
 - Seitentest mit ungemockter Data-Layer wird nur durch parallele DB-Tests grün – alle Aufrufe mocken, Vergleich auf den Zielbereich begrenzen (aus #358) · **Laden bei:** `/implement`, `/test`, `/review` – bei Seiten-Tests oder neuem DB-Testlauf
 - Guard über eine Verbindungs-URL muss sie so lesen wie der Treiber (`pg`: `host`-Parameter, `[::1]`) – erlaubte Werte real verbinden (aus #358) · **Laden bei:** `/implement`, `/review`, `/security-review` – bei Prüfungen auf URLs/Verbindungs-Strings
 - Test, der `playwright test --list` aufruft, überschreibt `playwright-report/` – `--reporter=list` und Exit-Code prüfen (aus #483, Review-Runde 1) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests, die ein Werkzeug als Kindprozess aufrufen
+- Nachgestellte Bibliotheksfehler am echten Fehler belegen; geteilte Formen in `<modul>.fixtures.ts`, Import nur aus Testcode (aus #385) · **Laden bei:** `/implement`, `/test`, `/review` – bei Mocks für Fehler einer Bibliothek oder neuer `*.fixtures.ts`
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAnyRole, requireRole } from "@/lib/authz";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { firstIssueMessage } from "@/lib/form-errors";
 import { selfServiceVerzehrRateLimiter } from "@/lib/rate-limit";
 import {
@@ -110,19 +111,6 @@ const GLEICHZEITIG_ERFASST = `Bereits erfasst: jemand aus der Auswahl wurde gera
 function nichtsAngelegt(grund: string, personen: readonly Teilnehmer[]): string {
   const namen = personen.map((person) => person.name).join(", ");
   return `${grund}: ${namen}. ${NIEMAND_ANGELEGT}`;
-}
-
-// Postgres unique_violation (SQLSTATE 23505) – unterscheidet den Duplikat-Fall von einem echten
-// Fehler. Drizzle (≥ 0.44) umhüllt den Treiberfehler in einen `DrizzleQueryError` und legt ihn auf
-// `cause` (belegt in db/veranstaltung.test.ts); geprüft werden deshalb beide Stellen.
-function isUniqueViolation(error: unknown): boolean {
-  const kandidaten = [error, (error as { cause?: unknown } | null)?.cause];
-  return kandidaten.some(
-    (kandidat) =>
-      typeof kandidat === "object" &&
-      kandidat !== null &&
-      (kandidat as { code?: unknown }).code === "23505",
-  );
 }
 
 // Serverseitige Durchsetzung der Katalogwahl (#346 FS1/AK6): eine Katalog-Id aus FormData ist

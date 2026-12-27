@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { Client } from "pg";
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db-errors";
 import { db } from "./index";
 import { catalog, catalogItems } from "./schema";
 import {
@@ -162,6 +163,15 @@ async function withClient<T>(run: (client: Client) => Promise<T>): Promise<T> {
   } finally {
     await client.end();
   }
+}
+
+// Liefert den tatsächlich geworfenen DB-Fehler: die Tests messen die gemeinsame SQLSTATE-Prüfung an
+// der echten Fehlerform statt an einer nachgebauten (spec-385 AK7).
+function geworfenerFehler(operation: Promise<unknown>): Promise<unknown> {
+  return operation.then(
+    () => expect.fail("Die Operation hätte an der DB scheitern müssen."),
+    (error: unknown) => error,
+  );
 }
 
 // Aufräumroutine des `afterEach` als benannte Funktion: der Regressionstest unten führt damit
@@ -329,7 +339,10 @@ describe.skipIf(!hasDb)("catalog data-layer (integration)", () => {
 
   it("should_rejectItem_when_catalogDoesNotExist", async () => {
     // Referenzieller Teil von AK3: der Bezug muss auf einen existierenden Katalog zeigen.
-    await expect(track(drink("FremderKatalog"), "gibt-es-nicht")).rejects.toThrow();
+    const fehler = await geworfenerFehler(track(drink("FremderKatalog"), "gibt-es-nicht"));
+
+    expect(isForeignKeyViolation(fehler)).toBe(true);
+    expect(isUniqueViolation(fehler)).toBe(false);
   });
 
   // ── AK4 – Duplikat-Regel gilt je Katalog (beide Richtungen) ────────────────
@@ -340,7 +353,23 @@ describe.skipIf(!hasDb)("catalog data-layer (integration)", () => {
   it("should_rejectDuplicate_when_sameNameAndSizeInSameCatalog", async () => {
     await track(drink("Bier", { size: "0,5 l" }));
 
-    await expect(track(drink("Bier", { size: "0,5 l" }))).rejects.toThrow();
+    const fehler = await geworfenerFehler(track(drink("Bier", { size: "0,5 l" })));
+
+    expect(isUniqueViolation(fehler)).toBe(true);
+    expect(isForeignKeyViolation(fehler)).toBe(false);
+  });
+
+  it("should_rejectUpdateAndKeepItem_when_nameAndSizeBelongToOtherItem", async () => {
+    // spec-385 AK2: Ändern auf Bezeichnung und Größe eines anderen Artikels im selben Katalog.
+    await track(drink("Aendern-Vergeben"));
+    const item = await track(drink("Aendern-Probe"));
+
+    const fehler = await geworfenerFehler(
+      updateItem(item.id, STANDARD_CATALOG_ID, drink("Aendern-Vergeben")),
+    );
+
+    expect(isUniqueViolation(fehler)).toBe(true);
+    expect((await getCatalogItem(item.id, STANDARD_CATALOG_ID))?.name).toBe(item.name);
   });
 
   it("should_allowDuplicate_when_sameNameAndSizeInOtherCatalog", async () => {
@@ -505,7 +534,9 @@ describe.skipIf(!hasDb)("catalog data-layer (integration)", () => {
     // FS1: Namenskonflikt beim Anlegen wird abgelehnt.
     const k1 = await trackCatalog("DupFS1");
 
-    await expect(createCatalog(k1.name)).rejects.toThrow();
+    const fehler = await geworfenerFehler(createCatalog(k1.name));
+
+    expect(isUniqueViolation(fehler)).toBe(true);
   });
 
   it("should_renameExistingCatalog_when_renameCatalogIsCalledWithUniqueName", async () => {
@@ -527,7 +558,9 @@ describe.skipIf(!hasDb)("catalog data-layer (integration)", () => {
     const k1 = await trackCatalog("RenameFS1-K1");
     const k2 = await trackCatalog("RenameFS1-K2");
 
-    await expect(renameCatalog(k2.id, k1.name)).rejects.toThrow();
+    const fehler = await geworfenerFehler(renameCatalog(k2.id, k1.name));
+
+    expect(isUniqueViolation(fehler)).toBe(true);
   });
 
   it("should_toggleCatalogActive_when_setCatalogActiveIsCalled", async () => {
@@ -615,7 +648,9 @@ describe.skipIf(!hasDb)("catalog data-layer (integration)", () => {
     const existing = await trackCatalog("DupFS1-Existing");
     await track(drink("DupFS1-SourceItem"), source.id);
 
-    await expect(duplicateCatalog(source.id, existing.name)).rejects.toThrow();
+    const fehler = await geworfenerFehler(duplicateCatalog(source.id, existing.name));
+
+    expect(isUniqueViolation(fehler)).toBe(true);
 
     // Architektur-Review-Finding #345 Runde 2/3: `runAtomic` darf keinen halb-befüllten
     // Katalog zurücklassen. Der Katalog-Insert ist immer die erste Anweisung der Batch
