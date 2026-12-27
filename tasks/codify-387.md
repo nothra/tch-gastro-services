@@ -17,10 +17,8 @@
 ### Keine Änderungen
 - Keine Factory-Lesson und kein neuer Check: kein wiederholtes Muster an Factory-Dateien.
 
-### Offen vor dem PR
-- `Tests vollständig`: Die Ergänzungen in `db/schreibschutz.test.ts` und `db/veranstaltung.test.ts` sind nie
-  gelaufen und nicht committet.
-- `Refactoring abgeschlossen`: wartet auf denselben DB-Lauf.
+### Offen vor dem PR (Stand zum Codify-Zeitpunkt, inzwischen erledigt)
+- Die neuen DB-Tests sind mit Datenbank gelaufen und committet; der Statuswechsel ist ausgelagert.
 
 ### Empfehlung für nächste Features
 - Die Freigabe für den DB-Testlauf vor `/test` klären; hier fehlte sie in `/test` und `/refactor`.

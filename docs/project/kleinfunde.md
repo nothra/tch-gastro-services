@@ -409,6 +409,7 @@
   [`docs/adr/025-verzehr-erfassung-datenmodell.md:141`](../adr/025-verzehr-erfassung-datenmodell.md)
   (verifiziert am 2026-12-27).
 - **Was:** ADR-022 sieht `createTeilnehmer` für den Walk-in vor (heute `createTeilnehmerMitZeile`); bei
-  `adjustMenge` in ADR-025 fehlt die `veranstaltungId`.
+  `adjustMenge` in ADR-025 fehlt die `veranstaltungId`; die Signaturliste in
+  [`ADR-023`](../adr/023-veranstaltung-datenmodell.md) nennt noch das entfernte `addZeile`.
 - **Fix:** Kurzer Nachtrag mit Verweis auf ADR-066.
 - **Herkunft:** `/review` #387 (Nitpick).
