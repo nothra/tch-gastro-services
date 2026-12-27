@@ -23,7 +23,8 @@ import {
   type VeranstaltungZeile,
 } from "./schema";
 
-// Einziger Ort mit Drizzle-Queries auf veranstaltung/veranstaltung_zeile (ADR-023).
+// Data-Layer für veranstaltung/veranstaltung_zeile (ADR-023). Die Schreibsperre liegt in
+// `db/schreibschutz.ts`; die Walk-in-Anlage schreibt von hier auch `teilnehmer` (ADR-066 D1/D2).
 // Bewusst rollen-neutral – der RBAC-Guard sitzt in der jeweiligen Action.
 
 const THEKE_BEZEICHNUNG = "Stehende Theke";

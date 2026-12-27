@@ -85,7 +85,8 @@ export default async function KassierenPage({
   const kasseLabel = KASSE_LABEL[veranstaltung.kasse as Kasse];
 
   // SINGLE SOURCE (ADR-033 D5): dieselbe Berechnung speist Summenkarte, Zeilenanzeige, Tagessummen
-  // und (in der Action) das Abschluss-Gate. Die Reihenfolge entspricht `zeilen` (map-stabil) → per
+  // und (in der Action) den Vor-Check des Abschlusses; verbindlich entscheidet das SQL-Gate in
+  // `db/veranstaltung.ts` (ADR-066 D5). Die Reihenfolge entspricht `zeilen` (map-stabil) → per
   // Index zippen.
   const kassierRows = kassierZeilen(zeilen, positionen);
   // Dieselben Positionen speisen die Zeilensummen (`kassierZeilen`) und die Aufschlüsselung

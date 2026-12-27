@@ -91,6 +91,20 @@ Keine. OF1 und OF2 sind mit ADR-066 entschieden.
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
+**Offen (2026-12-27):** Die neuen DB-Tests in `db/schreibschutz.test.ts` (2) und `db/veranstaltung.test.ts` (1) sind
+nie gelaufen (Freigabe für den DB-Lauf fehlte) und deshalb nicht committet. Nachholen: `pnpm db:up`,
+`pnpm db:migrate`, `pnpm dotenv -e .env.local -- vitest run`; bei grünem Lauf committen und `Tests vollständig` abhaken.
+
+## Refactoring-Notizen
+**2026-12-27:** Nur drei durch ADR-066 veraltete Kommentare berichtigt (`kassieren/page.tsx`,
+`kassierSummen.test.ts`, `db/veranstaltung.ts`), kein Code geändert. Gate `pre-push.sh` vorher grün (1972 Tests,
+195 DB-Tests übersprungen). Der DB-Lauf war erneut nicht freigegeben, deshalb ist `Refactoring abgeschlossen` offen.
+Zurückgestellt bis zum DB-Lauf: Statuswechsel aus `db/veranstaltung.ts` in ein eigenes Modul (Nitpick in
+`review-387.md`).
+
 ---
 Branch: `fix/387-veranstaltung-status-atomar-pruefen`
 Erstellt: 2026-12-27 11:35
