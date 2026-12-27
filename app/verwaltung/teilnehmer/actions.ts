@@ -3,25 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { firstIssueMessage } from "@/lib/form-errors";
-import {
-  createTeilnehmer,
-  findActiveByName,
-  setTeilnehmerActive,
-  updateTeilnehmer,
-} from "@/db/teilnehmer";
-import { TEILNEHMER_DUPLIKAT_WARNUNG, teilnehmerSchema } from "./schema";
+import { createTeilnehmer, setTeilnehmerActive, updateTeilnehmer } from "@/db/teilnehmer";
+import { istUnbestaetigtesDuplikat } from "./duplikatPruefung";
+import { teilnehmerSchema } from "./schema";
 
 const TEILNEHMER_PATH = "/verwaltung/teilnehmer";
 const NO_TEILNEHMER = "Kein Teilnehmer angegeben.";
 const TEILNEHMER_NOT_FOUND = "Teilnehmer nicht gefunden.";
 
-// needsConfirm/warning tragen die nicht-blockierende Duplikat-Warnung (ADR-022): kein
-// DB-Unique, stattdessen ein überstimmbarer Hinweis an der Server-Grenze.
+// duplikatName trägt die nicht-blockierende Duplikat-Warnung (ADR-022): kein DB-Unique,
+// stattdessen ein überstimmbarer Hinweis an der Server-Grenze, gebunden an diesen Namen (#416).
 export type TeilnehmerFormState = {
   ok?: boolean;
   error?: string;
-  needsConfirm?: boolean;
-  warning?: string;
+  duplikatName?: string;
 };
 
 export async function createTeilnehmerAction(
@@ -32,11 +27,11 @@ export async function createTeilnehmerAction(
   const parsed = teilnehmerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssueMessage(parsed.error) };
 
-  // Duplikat-Warnung ist überstimmbar: erst ohne confirmDuplicate prüfen, bei Treffer
-  // ohne zu speichern zurückmelden; erst der bestätigte Zweitversuch legt an (ADR-022).
-  const confirmDuplicate = formData.get("confirmDuplicate") === "true";
-  if (!confirmDuplicate && (await findActiveByName(parsed.data.name))) {
-    return { needsConfirm: true, warning: TEILNEHMER_DUPLIKAT_WARNUNG };
+  // Duplikat-Warnung ist überstimmbar: bei Treffer ohne zu speichern zurückmelden; erst der
+  // Zweitversuch, der genau diesen Namen bestätigt, legt an (ADR-022).
+  const { name } = parsed.data;
+  if (await istUnbestaetigtesDuplikat(name, formData.get("confirmDuplicate"))) {
+    return { duplikatName: name };
   }
 
   await createTeilnehmer(parsed.data);

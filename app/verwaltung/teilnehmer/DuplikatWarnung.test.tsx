@@ -2,43 +2,42 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { anlegenLabel, DuplikatWarnung } from "./DuplikatWarnung";
 
-const WARNUNG = "Es gibt bereits einen aktiven Teilnehmer mit diesem Namen.";
-
 function versteckterWert(container: HTMLElement) {
   return container.querySelector<HTMLInputElement>("input[name='confirmDuplicate']")!.value;
 }
 
 describe("DuplikatWarnung (spec-405 AK4.2, ADR-060 D2)", () => {
-  it("should_showWarnungAsNotice_when_confirmNeeded", () => {
-    render(<DuplikatWarnung state={{ needsConfirm: true, warning: WARNUNG }} />);
+  it("should_showWarnungWithNameAsNotice_when_nameWarned", () => {
+    render(<DuplikatWarnung gewarnterName="Schmidt" />);
 
     const warnung = screen.getByRole("status");
-    expect(warnung).toHaveTextContent(WARNUNG);
+    // spec-416 AK6
+    expect(warnung).toHaveTextContent(
+      "Ein aktiver Teilnehmer „Schmidt“ existiert bereits. Zum Anlegen erneut bestätigen.",
+    );
     // Notice-Art `warnung`: Token-Farbe plus sichtbares Zeichen, nicht nur Farbe.
     expect(warnung).toHaveClass("bg-warning-subtle", "text-warning");
     expect(warnung.querySelector("[aria-hidden='true']")).toHaveTextContent("⚠");
   });
 
-  it("should_sendConfirmTrue_when_confirmNeeded", () => {
-    // ADR-022: der Zweitversuch überstimmt die Warnung.
-    const { container } = render(
-      <DuplikatWarnung state={{ needsConfirm: true, warning: WARNUNG }} />,
-    );
+  it("should_sendWarnedName_when_nameWarned", () => {
+    // ADR-022, Nachtrag #416: der Zweitversuch bestätigt genau den gewarnten Namen.
+    const { container } = render(<DuplikatWarnung gewarnterName="Schmidt" />);
 
-    expect(versteckterWert(container)).toBe("true");
+    expect(versteckterWert(container)).toBe("Schmidt");
   });
 
-  it("should_showNoWarnungAndSendConfirmFalse_when_noConfirmNeeded", () => {
-    const { container } = render(<DuplikatWarnung state={undefined} />);
+  it("should_showNoWarnungAndSendEmpty_when_noNameWarned", () => {
+    const { container } = render(<DuplikatWarnung gewarnterName={undefined} />);
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(versteckterWert(container)).toBe("false");
+    expect(versteckterWert(container)).toBe("");
   });
 
   it.each([
-    [{ needsConfirm: true }, "Trotzdem anlegen"],
+    ["Schmidt", "Trotzdem anlegen"],
     [undefined, "Anlegen"],
-  ])("should_labelSubmit_when_state%#", (state, erwartet) => {
-    expect(anlegenLabel(state)).toBe(erwartet);
+  ])("should_labelSubmit_when_gewarnterName: %s", (gewarnterName, erwartet) => {
+    expect(anlegenLabel(gewarnterName)).toBe(erwartet);
   });
 });

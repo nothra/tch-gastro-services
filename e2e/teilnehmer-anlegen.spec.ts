@@ -131,16 +131,40 @@ test.describe("Teilnehmer anlegen aus der Veranstaltung (#404)", () => {
     await anlegeSchritt(page).getByRole("button", { name: "Anlegen", exact: true }).click();
     // Über den Text, nicht `getByRole("status")`: der Toast des vorigen Anlegens ist noch sichtbar
     // und hängt im offenen Dialog (Portal, #372) – zwei Status-Elemente.
-    await expect(
-      anlegeSchritt(page).getByText("Ein aktiver Teilnehmer mit diesem Namen existiert bereits."),
-    ).toBeVisible();
+    const warnung = (name: string) =>
+      anlegeSchritt(page).getByText(`Ein aktiver Teilnehmer „${name}“ existiert bereits.`);
+    await expect(warnung(vorhanden)).toBeVisible();
     await expect(anlegeSchritt(page).getByLabel("Name", { exact: true })).toHaveValue(vorhanden);
     await expect(page.getByRole("link", { name: vorhanden, exact: true })).toHaveCount(0);
-    await anlegeSchritt(page)
-      .getByRole("button", { name: "Trotzdem anlegen", exact: true })
-      .click();
+
+    // ── spec-416 AK4/AK5: anderer Name setzt sofort zurück, der gewarnte warnt wieder ──────
+    const nameFeld = anlegeSchritt(page).getByLabel("Name", { exact: true });
+    const anlegen = anlegeSchritt(page).getByRole("button", { name: "Anlegen", exact: true });
+    const trotzdem = anlegeSchritt(page).getByRole("button", {
+      name: "Trotzdem anlegen",
+      exact: true,
+    });
+    await nameFeld.fill(neu);
+    await expect(warnung(vorhanden)).toBeHidden();
+    await expect(anlegen).toBeVisible();
+    await nameFeld.fill(vorhanden);
+    await expect(warnung(vorhanden)).toBeVisible();
+    await expect(trotzdem).toBeVisible();
+
+    // ── spec-416 AK1/AK6: der geänderte Name ist auch ein Duplikat – eigene Warnung ────────
+    await nameFeld.fill(neu);
+    await anlegen.click();
+    await expect(warnung(neu)).toBeVisible();
+
+    // ── spec-416 AK2: erst nach seiner eigenen Warnung lässt sich ein Name bestätigen ──────
+    await nameFeld.fill(vorhanden);
+    await anlegen.click();
+    await expect(warnung(vorhanden)).toBeVisible();
+    await trotzdem.click();
     await expect(anlegeSchritt(page)).toBeHidden();
     await expect(page.getByRole("link", { name: vorhanden, exact: true })).toBeVisible();
+    // `neu` stammt aus AK4.2; ein zweiter Eintrag wäre das Duplikat ohne eigene Bestätigung.
+    await expect(page.getByRole("link", { name: neu, exact: true })).toHaveCount(1);
 
     await oeffneLoeschDialog(page);
     await page.getByRole("button", { name: "Endgültig löschen", exact: true }).click();

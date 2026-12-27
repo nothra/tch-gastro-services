@@ -10,6 +10,7 @@ import type {
 } from "@/db/schema";
 import { ForbiddenError } from "@/lib/authz";
 import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
+import { TEILNEHMER_NAME_MAX } from "@/app/verwaltung/teilnehmer/schema";
 
 // Gemockt wird die externe Grenze (auth()) sowie Data-Layer und Cache. Der Rollen-Guard
 // (lib/authz) läuft echt – er gehört zur selben Server-Schicht (Testing-Standards).
@@ -1053,27 +1054,78 @@ describe("createWalkInAction", () => {
 
     const result = await createWalkInAction(undefined, form(walkIn));
 
-    expect(result).toEqual({
-      needsConfirm: true,
-      warning:
-        "Ein aktiver Teilnehmer mit diesem Namen existiert bereits. Zum Anlegen erneut bestätigen.",
-    });
+    expect(result).toEqual({ duplikatName: "Gustav Neu" });
     expect(findActiveByNameMock).toHaveBeenCalledWith("Gustav Neu");
     expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
-  it("should_createAndAddDespiteDuplicate_when_duplicateConfirmed", async () => {
+  // Die Bestätigung gilt nur für den gewarnten Namen (spec-416, ADR-022 Nachtrag #416).
+  it.each([
+    ["gleicher Name", "Gustav Neu"],
+    ["Leerzeichen am Rand des Namens (AK2)", "  Gustav Neu "],
+  ])("should_createAndAddDespiteDuplicate_when_warnedNameConfirmed: %s", async (_fall, name) => {
     // spec-404 AK4.3: erst der bestätigte Zweitversuch legt an und fügt hinzu.
     findActiveByNameMock.mockResolvedValue(person);
 
     const result = await createWalkInAction(
       undefined,
-      form({ ...walkIn, confirmDuplicate: "true" }),
+      form({ ...walkIn, name, confirmDuplicate: "Gustav Neu" }),
     );
 
     expect(result).toEqual({ ok: true });
+    expect(createTeilnehmerMitZeileMock).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({ name: "Gustav Neu" }),
+    );
+  });
+
+  it.each([
+    ["Name nach der Warnung geändert (AK1)", "Anna Beispiel"],
+    ["pauschales true (FS1)", "true"],
+    ["andere Schreibweise (FS1)", "gustav neu"],
+    ["leer (FS1)", ""],
+  ])("should_warnWithoutPersisting_when_confirmationIsForeign: %s", async (_fall, bestaetigung) => {
+    findActiveByNameMock.mockResolvedValue(person);
+
+    const result = await createWalkInAction(
+      undefined,
+      form({ ...walkIn, confirmDuplicate: bestaetigung }),
+    );
+
+    expect(result).toEqual({ duplikatName: "Gustav Neu" });
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
+  });
+
+  it("should_createWithoutWarning_when_nameChangedToUnusedAfterWarning", async () => {
+    // spec-416 AK3
+    findActiveByNameMock.mockResolvedValue(undefined);
+
+    const result = await createWalkInAction(
+      undefined,
+      form({ ...walkIn, confirmDuplicate: "Anna Beispiel" }),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(findActiveByNameMock).toHaveBeenCalledWith("Gustav Neu");
     expect(createTeilnehmerMitZeileMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["leer", "  ", "Anzeigename ist erforderlich."],
+    ["zu lang", "x".repeat(TEILNEHMER_NAME_MAX + 1), "Anzeigename ist zu lang."],
+  ])(
+    "should_returnValidationError_when_nameInvalidAfterWarning: %s",
+    async (_fall, name, meldung) => {
+      // spec-416 FS2
+      const result = await createWalkInAction(
+        undefined,
+        form({ ...walkIn, name, confirmDuplicate: "Gustav Neu" }),
+      );
+
+      expect(result).toEqual({ error: meldung });
+      expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("should_notWarn_when_veranstaltungClosedAndNameDuplicate", async () => {
     // spec-404 AK4.4: eine nicht offene Veranstaltung lehnt ab, bevor die Warnung greift – sonst

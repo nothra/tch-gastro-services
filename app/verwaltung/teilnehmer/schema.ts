@@ -8,11 +8,6 @@ import { teilnehmerTyp } from "@/db/schema";
 // Exportiert, damit Eingabefelder ihr `maxLength` aus derselben Grenze beziehen (#369).
 export const TEILNEHMER_NAME_MAX = 200;
 
-// Die überstimmbare Duplikat-Warnung (ADR-022) – hier statt in einer `"use server"`-Datei, weil die
-// Verwaltung und das Anlegen aus der Veranstaltung (spec-404 AK4.3) denselben Wortlaut melden.
-export const TEILNEHMER_DUPLIKAT_WARNUNG =
-  "Ein aktiver Teilnehmer mit diesem Namen existiert bereits. Zum Anlegen erneut bestätigen.";
-
 export const teilnehmerSchema = z.object({
   name: z
     .string()

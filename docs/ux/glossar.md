@@ -186,9 +186,9 @@ sammelt **#401**.
 | `app/veranstaltung/actions.ts:342` (Text aus `nichtsAngelegt`, `:103–106`) | „Nicht mehr wählbar: <Namen>. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: <Namen> nicht mehr wählbar. Es wurde niemand hinzugefügt." | #401 |
 | `app/veranstaltung/actions.ts:100` | „Bereits erfasst: jemand aus der Auswahl wurde gerade auf einem anderen Gerät erfasst. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: jemand aus der Auswahl wurde gerade auf einem anderen Gerät hinzugefügt. Es wurde niemand hinzugefügt." | #401 |
 | `app/veranstaltung/VeranstaltungAnlegen.tsx:77` | Busy „Speichern …" (Button „Anlegen") | „Anlegen …" | #401 |
-| `app/verwaltung/teilnehmer/TeilnehmerAnlegen.tsx:42` | Busy „Speichern …" (Button „Anlegen") | „Anlegen …" | #401 |
-| `app/verwaltung/teilnehmer/schema.ts:20` | „Anzeigename ist erforderlich." (Feld heißt seit #404 „Name") | „Name ist erforderlich." | #401 |
-| `app/verwaltung/teilnehmer/schema.ts:21` | „Anzeigename ist zu lang." (Feld heißt seit #404 „Name") | „Name ist zu lang." | #401 |
+| `app/verwaltung/teilnehmer/TeilnehmerAnlegen.tsx:44` | Busy „Speichern …" (Button „Anlegen") | „Anlegen …" | #401 |
+| `app/verwaltung/teilnehmer/schema.ts:15` | „Anzeigename ist erforderlich." (Feld heißt seit #404 „Name") | „Name ist erforderlich." | #401 |
+| `app/verwaltung/teilnehmer/schema.ts:16` | „Anzeigename ist zu lang." (Feld heißt seit #404 „Name") | „Name ist zu lang." | #401 |
 | `app/veranstaltung/KassiereZeileForm.tsx:67` | Busy „Speichern …" (Button „Kassieren") | „Kassieren …" | #401 |
 | `app/veranstaltung/KassiereZeileForm.tsx:53` | „Erhalten (EUR)" | „Erhalten (€)" | #401 |
 | `app/verwaltung/katalog/CatalogFields.tsx:45` | „Preis (EUR)" | „Preis (€)" | #401 |

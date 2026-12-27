@@ -19,6 +19,24 @@
 
 ## Offen
 
+### Duplikat-Warnung: „Zurück zum gewarnten Namen" gilt nur für die letzte Action-Antwort
+
+- **Wo:** [`app/verwaltung/teilnehmer/useGewarnterName.ts:16`](../../app/verwaltung/teilnehmer/useGewarnterName.ts)
+  (verifiziert am 2026-12-27).
+- **Was:** Liegt zwischen Warnung und Rückkehr zum Namen ein weiteres Absenden (andere Warnung, Validierungsfehler),
+  erscheint die erste Warnung erst nach erneutem Absenden. Fail-closed, kostet einen Klick; spec-416 AK5 sagt das nicht.
+- **Fix:** Ein Halbsatz in spec-416 AK5.
+- **Herkunft:** `/review` #416 (Nitpick).
+
+### Duplikat-Warnung: Namensänderung während laufender Action bleibt ohne Rückmeldung
+
+- **Wo:** [`app/verwaltung/teilnehmer/useGewarnterName.ts:16`](../../app/verwaltung/teilnehmer/useGewarnterName.ts)
+  (verifiziert am 2026-12-27).
+- **Was:** Die eintreffende Duplikat-Antwort passt nicht mehr zum Feld: keine Meldung, der Button heißt wieder
+  „Anlegen", angelegt wurde nichts. Mit AK4 vereinbar, kein falscher Datensatz.
+- **Fix:** Namensfeld während der laufenden Action sperren (`readOnly`), plus Test.
+- **Herkunft:** `/review` #416 (Nitpick).
+
 ### `app-adr-number-check.sh` übergeht ADR-Dateien mit abweichendem Nummernpräfix still
 
 - **Wo:** [`scripts/project/checks/pre-push.d/app-adr-number-check.sh:40`](../../scripts/project/checks/pre-push.d/app-adr-number-check.sh)

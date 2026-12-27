@@ -17,6 +17,8 @@ interface TeilnehmerFieldsProps {
   nameFehler?: string;
   /** Das Namensfeld bekommt beim Erscheinen den Fokus (Schrittwechsel im Dialog, spec-404). */
   nameFokussieren?: boolean;
+  /** Meldet jede Namensänderung; das Feld selbst bleibt unkontrolliert (spec-416 AK4). */
+  onNameChange?: (name: string) => void;
 }
 
 // Gemeinsame Eingabefelder für Anlegen und Bearbeiten in der Verwaltung und für „Teilnehmer
@@ -28,6 +30,7 @@ export function TeilnehmerFields({
   namensVorschlag,
   nameFehler,
   nameFokussieren = false,
+  onNameChange,
 }: TeilnehmerFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -39,6 +42,7 @@ export function TeilnehmerFields({
         defaultValue={teilnehmer?.name ?? namensVorschlag ?? ""}
         error={nameFehler}
         autoFocus={nameFokussieren}
+        onChange={(event) => onNameChange?.(event.target.value)}
       />
       <SelectField label="Typ" name="typ" defaultValue={teilnehmer?.typ ?? "person"}>
         {(Object.entries(TYP_LABEL) as [Teilnehmer["typ"], string][]).map(([value, label]) => (
