@@ -427,6 +427,41 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
       expect(await listEreignisse(f.id)).toHaveLength(1);
     });
 
+    it("should_leaveNoTraces_when_otherDeviceClosesDuringAbschluss", async () => {
+      // AK8: das andere Gerät hat noch nicht bestätigt, dieser Abschluss wartet darauf.
+      const f = await bezahlteVeranstaltung();
+
+      const { ergebnis, gewartet } = await ueberlappend(setzeStatus(f.id, "abgeschlossen"), () =>
+        abschliessenVeranstaltung(f.id, AKTEUR),
+      );
+
+      expect(gewartet).toBe(true);
+      expect(ergebnis).toBeUndefined();
+      expect(await listEreignisse(f.id)).toEqual([]);
+      expect(await eingefrorenePreise(f.id)).toEqual([null]);
+    });
+
+    it("should_ignoreOtherVeranstaltungen_when_statusChanges", async () => {
+      // Bezahlt-Prüfung und Preise gelten nur für die gewechselte Veranstaltung: die fremde hat
+      // eine offene Zeile und einen festgeschriebenen Preis, beides bleibt außen vor.
+      const f = await bezahlteVeranstaltung();
+      const fremde = await neueVeranstaltung();
+      const fremdeZeile = await neueZeile(fremde.id, "Dora");
+      await db.insert(verzehrPosition).values({
+        zeileId: fremdeZeile.id,
+        catalogItemId: f.cola.id,
+        menge: 1,
+        einzelpreisCents: 111,
+      });
+
+      expect(await abschliessenVeranstaltung(f.id, AKTEUR)).toBeDefined();
+      expect(await eingefrorenePreise(fremde.id)).toEqual([111]);
+
+      expect(await wiedereroeffnenVeranstaltung(f.id, AKTEUR)).toBeDefined();
+      expect(await eingefrorenePreise(fremde.id)).toEqual([111]);
+      expect(await eingefrorenePreise(f.id)).toEqual([null]);
+    });
+
     it("should_haveExactlyOneOutcome_when_strichKassierenAndAbschlussRace", async () => {
       // AK9: echte Gleichzeitigkeit über die Data-Layer, in beiden Ausgängen konsistent.
       const f = await bezahlteVeranstaltung();

@@ -385,3 +385,30 @@
 - **Was:** `postgres:18-alpine` ist ein veränderlicher Tag. Der Job hat nur `contents: read` und keine Secrets.
 - **Fix:** Per `@sha256:…` pinnen, gleichzeitig in `docker-compose.yml` (`ci-db-tests.sh` vergleicht beide).
 - **Herkunft:** `/security-review` #358 (Hinweis).
+
+### Abgelehnter Write kann „nicht gefunden" melden, obwohl das Ziel existiert
+
+- **Wo:** [`app/veranstaltung/actions.ts:148`](../../app/veranstaltung/actions.ts) – `ursacheNichtGeschrieben`
+  (verifiziert am 2026-12-27).
+- **Was:** Wird ein Write wegen „abgeschlossen" abgelehnt und die Veranstaltung vor dem Nachlesen wieder geöffnet,
+  lautet die Meldung „… nicht gefunden.". Kein Datenverlust, kein falscher Erfolg, sehr kleines Zeitfenster.
+- **Fix:** Zusätzlich prüfen, ob das Ziel noch da ist, oder die Grenze im Kommentar nennen.
+- **Herkunft:** `/review` #387 (Nitpick).
+
+### Bezahlt-Prüfung: Annahme „offen heißt Einzelpreis ist NULL" steht nicht im Code
+
+- **Wo:** [`db/veranstaltung.ts:332`](../../db/veranstaltung.ts) – `alleZeilenBezahlt` (verifiziert am 2026-12-27).
+- **Was:** Die Prüfung rechnet mit `coalesce(einzelpreis, Katalogpreis)`, die Festschreibung setzt den Katalogpreis.
+  Die App kann den abweichenden Zustand heute nicht erzeugen.
+- **Fix:** Ein Kommentar zur Annahme.
+- **Herkunft:** `/review` #387 (Nitpick).
+
+### ADR-022 und ADR-025 beschreiben den Stand vor ADR-066
+
+- **Wo:** [`docs/adr/022-teilnehmer-datenmodell.md:56-62`](../adr/022-teilnehmer-datenmodell.md),
+  [`docs/adr/025-verzehr-erfassung-datenmodell.md:141`](../adr/025-verzehr-erfassung-datenmodell.md)
+  (verifiziert am 2026-12-27).
+- **Was:** ADR-022 sieht `createTeilnehmer` für den Walk-in vor (heute `createTeilnehmerMitZeile`); bei
+  `adjustMenge` in ADR-025 fehlt die `veranstaltungId`.
+- **Fix:** Kurzer Nachtrag mit Verweis auf ADR-066.
+- **Herkunft:** `/review` #387 (Nitpick).

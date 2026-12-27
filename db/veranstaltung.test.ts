@@ -258,6 +258,18 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     expect(found?.id).toBe(theke.id);
   });
 
+  it("should_writeZeileVerzehrAndErhalten_when_theke", async () => {
+    // spec-387 AK10: die stehende Theke ist offen, der Schreibschutz darf sie nicht treffen.
+    const theke = await ensureThekeForKasse("vereinskasse");
+    createdVeranstaltungen.push(theke.id);
+    const zeile = await zeileAnlegen(theke.id, await trackTeilnehmer("Theo"));
+    const item = await trackItem("Theken-Cola", 250);
+
+    expect((await adjustMenge(zeile.id, theke.id, item.id, 1))?.menge).toBe(1);
+    expect((await setErhalten(zeile.id, theke.id, 250))?.erhaltenCents).toBe(250);
+    expect((await removeZeile(zeile.id, theke.id))?.id).toBe(zeile.id);
+  });
+
   it("should_addZeileWithNameSnapshot_when_onePerson", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Anna");

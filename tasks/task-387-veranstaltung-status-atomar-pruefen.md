@@ -3,10 +3,10 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -89,14 +89,14 @@ Keine. OF1 und OF2 sind mit ADR-066 entschieden.
 <!-- Wird durch /review befüllt -->
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-387.md`: Schreibsperre und Tests mit zwei Verbindungen als Projekt-Lessons, guarded-UPDATE-Regel
+berichtigt.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
 
-**Offen (2026-12-27):** Die neuen DB-Tests in `db/schreibschutz.test.ts` (2) und `db/veranstaltung.test.ts` (1) sind
-nie gelaufen (Freigabe für den DB-Lauf fehlte) und deshalb nicht committet. Nachholen: `pnpm db:up`,
-`pnpm db:migrate`, `pnpm dotenv -e .env.local -- vitest run`; bei grünem Lauf committen und `Tests vollständig` abhaken.
+**2026-12-27, nach Pipeline-Abbruch:** Die neuen DB-Tests in `db/schreibschutz.test.ts` (2) und
+`db/veranstaltung.test.ts` (1) sind mit Datenbank gelaufen (voller Lauf grün, 0 übersprungen).
 
 ## Refactoring-Notizen
 **2026-12-27:** Nur drei durch ADR-066 veraltete Kommentare berichtigt (`kassieren/page.tsx`,
