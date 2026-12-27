@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray, like } from "drizzle-orm";
 import { Pool, type PoolClient } from "pg";
+// Ausnahme von der Abhängigkeitsrichtung: der Abgleichtest (ADR-066 D5) braucht beide Fassungen.
 import { kassierTagessummen, kassierZeilen } from "@/app/veranstaltung/kassierSummen";
 import { db } from "./index";
 import {
@@ -24,7 +25,6 @@ import { auslageAnlegen, zeileAnlegen } from "./veranstaltung.fixtures";
 import { listEreignisse } from "./veranstaltung-ereignis";
 import {
   abschliessenVeranstaltung,
-  addZeile,
   addZeilen,
   createTeilnehmerMitZeile,
   createVeranstaltung,
@@ -101,8 +101,8 @@ const WALK_IN_NAME = `${PREFIX}Walk-in`;
 
 // Alle Schreibwege unterhalb der Veranstaltung (spec-387 AK1–AK6).
 const SCHREIBWEGE: [string, (f: Fixture) => Promise<unknown>][] = [
-  ["addZeile", (f) => addZeile(f.id, f.weitere[0])],
-  ["addZeilen", (f) => addZeilen(f.id, f.weitere)],
+  ["addZeilen (eine)", (f) => addZeilen(f.id, [f.weitere[0]])],
+  ["addZeilen (mehrere)", (f) => addZeilen(f.id, f.weitere)],
   [
     "createTeilnehmerMitZeile",
     (f) => createTeilnehmerMitZeile(f.id, { name: WALK_IN_NAME, typ: "person", mitglied: true }),
@@ -311,6 +311,23 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
     expect(await datenstand(fremde.id)).toEqual(vorher);
   });
 
+  it.each<[string, (f: Fixture) => string]>([
+    ["bestehende", (f) => f.cola.id],
+    ["neue", (f) => f.bier.id],
+  ])("should_writeNothing_when_zeileRemovedDuringStrichAuf%sPosition", async (_name, artikelId) => {
+    // FS1: die Zeile verschwindet während des Schreibens – ein leeres Ergebnis, kein FK-Fehler.
+    const f = await bezahlteVeranstaltung();
+
+    const { ergebnis, gewartet } = await ueberlappend(
+      (client) => client.query("delete from veranstaltung_zeile where id = $1", [f.zeile.id]),
+      () => adjustMenge(f.zeile.id, f.id, artikelId(f), 1),
+    );
+
+    expect(gewartet).toBe(true);
+    expect(ergebnis).toBeUndefined();
+    expect(await listPositionen(f.id)).toEqual([]);
+  });
+
   it("should_keepEveryStrich_when_writtenConcurrently", async () => {
     // AK10: die gemeinsame Sperre lässt gleichzeitige Striche zu, keiner geht verloren.
     const f = await bezahlteVeranstaltung();
@@ -414,6 +431,7 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
       // AK9: echte Gleichzeitigkeit über die Data-Layer, in beiden Ausgängen konsistent.
       const f = await bezahlteVeranstaltung();
       let menge = 2;
+      let abschluesse = 0;
 
       for (let runde = 0; runde < 25; runde++) {
         const strich = () => adjustMenge(f.zeile.id, f.id, f.cola.id, 1);
@@ -429,6 +447,7 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
         const [position] = await listPositionen(f.id);
         expect(position.menge).toBe(menge);
         if (closed) {
+          abschluesse += 1;
           expect(await offeneZeilenNachAnzeige(f.id)).toBe(0);
           expect(await eingefrorenePreise(f.id)).toEqual([COLA_CENTS]);
           await wiedereroeffnenVeranstaltung(f.id, AKTEUR);
@@ -438,6 +457,9 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
         }
         await setErhalten(f.zeile.id, f.id, menge * COLA_CENTS);
       }
+
+      // Ohne einen gelungenen Abschluss liefen die Prüfungen im ersten Zweig nie.
+      expect(abschluesse).toBeGreaterThan(0);
     });
   });
 

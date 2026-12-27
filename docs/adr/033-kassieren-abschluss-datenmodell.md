@@ -161,6 +161,10 @@ export const veranstaltungEreignis = pgTable("veranstaltung_ereignis", {
 
 ### D5 — Reine Kassier-Summen-/Status-Logik als DB-freies Modul `app/veranstaltung/kassierSummen.ts`
 
+> **Nachtrag 2026-12-27 (#387):** „Single source" gilt nur noch für Anzeige, Vor-Check und Meldung. Ob der Abschluss
+> schreibt, entscheidet eine zweite Fassung der Bezahlt-Regel in SQL
+> ([ADR-066](066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md) D5). Ein Abgleichtest hält beide zusammen.
+
 Domänenspezifischer Name (Codify #105), analog `auslagenSummen.ts`/`app/_verzehr/summen.ts`; 100 %
 unit-testbar ohne DB. **Single source** für **Anzeige und Abschluss-Gate** (D3):
 

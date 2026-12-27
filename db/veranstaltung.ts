@@ -1,7 +1,12 @@
 import { and, desc, eq, inArray, notExists, sql, type SQL } from "drizzle-orm";
 import { db } from "./index";
 import { runAtomic, type SqlExecutor } from "./atomic";
-import { JETZT, offeneVeranstaltungGesperrt, wert } from "./schreibschutz";
+import {
+  JETZT,
+  offeneVeranstaltungGesperrt,
+  wert,
+  zeileOffenerVeranstaltung,
+} from "./schreibschutz";
 import type { TeilnehmerData } from "./teilnehmer";
 import type { EreignisAkteur } from "./veranstaltung-ereignis";
 import {
@@ -211,17 +216,8 @@ function zeilenInsert(
     .returning();
 }
 
-// Legt eine Zeile an; `undefined`, wenn die Veranstaltung nicht (mehr) offen ist.
-export async function addZeile(
-  veranstaltungId: string,
-  person: ZeilenTeilnehmer,
-): Promise<VeranstaltungZeile | undefined> {
-  const [created] = await addZeilen(veranstaltungId, [person]);
-  return created;
-}
-
-// Legt mehrere Zeilen an (#369, ADR-053 D3); leer, wenn die Veranstaltung nicht (mehr) offen ist.
-// Bewusst EIN Statement: es ist in PostgreSQL atomar, ohne Transaktionsklammer – deshalb weder
+// Legt eine oder mehrere Zeilen an (#369, ADR-053 D3); leer, wenn die Veranstaltung nicht (mehr)
+// offen ist. Bewusst EIN Statement: es ist in PostgreSQL atomar, ohne Transaktionsklammer – deshalb weder
 // `db.transaction()` noch `runAtomic`, und der Neon-HTTP-Treiber braucht keinen Sonderfall. Eine
 // Dublette (Unique-Index je Veranstaltung und Teilnehmer) lässt den ganzen Schwung scheitern;
 // ein stiller Teilerfolg per `onConflictDoNothing` wäre die verwirrendere Variante (FS2).
@@ -267,15 +263,6 @@ export async function createTeilnehmerMitZeile(
   ]);
   const [zeile] = results[2] as VeranstaltungZeile[]; // Index 2 = Zeilen-INSERT (Reihenfolge oben)
   return zeile;
-}
-
-// Genau diese Zeile, nur in genau dieser, offenen Veranstaltung. Die Bindung an veranstaltungId ist
-// der IDOR-Schutz (Codify #51), die Sperre der Schreibschutz (ADR-066 D1).
-function zeileOffenerVeranstaltung(zeileId: string, veranstaltungId: string) {
-  return and(
-    eq(veranstaltungZeile.id, zeileId),
-    inArray(veranstaltungZeile.veranstaltungId, offeneVeranstaltungGesperrt(veranstaltungId)),
-  );
 }
 
 // Löscht eine Zeile. Ohne die Bindung könnte ein manipulierter Request über eine offene
@@ -370,6 +357,71 @@ type StatusWechsel = {
   bedingung?: (exec: SqlExecutor) => SQL;
 };
 
+// Das Status-UPDATE; an seinem RETURNING hängen alle Folgen des Wechsels.
+function statusUpdate(
+  exec: SqlExecutor,
+  veranstaltungId: string,
+  { von, nach, bedingung }: StatusWechsel,
+) {
+  return exec.$with("gewechselt").as(
+    exec
+      .update(veranstaltung)
+      .set({ status: nach, updatedAt: new Date() })
+      .where(
+        and(
+          eq(veranstaltung.id, veranstaltungId),
+          eq(veranstaltung.status, von),
+          bedingung?.(exec),
+        ),
+      )
+      .returning(),
+  );
+}
+
+type Gewechselt = ReturnType<typeof statusUpdate>;
+
+// Setzt den Preis aller Positionen der gewechselten Veranstaltung (einfrieren bzw. lösen).
+function preiseUpdate(exec: SqlExecutor, gewechselt: Gewechselt, einzelpreisCents: SQL) {
+  const betroffeneZeilen = exec
+    .select({ id: veranstaltungZeile.id })
+    .from(veranstaltungZeile)
+    .innerJoin(gewechselt, eq(veranstaltungZeile.veranstaltungId, gewechselt.id));
+  return exec
+    .$with("preise")
+    .as(
+      exec
+        .update(verzehrPosition)
+        .set({ einzelpreisCents, updatedAt: new Date() })
+        .where(inArray(verzehrPosition.zeileId, betroffeneZeilen))
+        .returning({ id: verzehrPosition.id }),
+    );
+}
+
+function protokollInsert(
+  exec: SqlExecutor,
+  gewechselt: Gewechselt,
+  art: VeranstaltungEreignisArt,
+  akteur: EreignisAkteur,
+) {
+  return exec.$with("protokoll").as(
+    exec
+      .insert(veranstaltungEreignis)
+      .select(
+        exec
+          .select({
+            id: wert(crypto.randomUUID(), veranstaltungEreignis.id),
+            veranstaltungId: gewechselt.id,
+            art: wert(art, veranstaltungEreignis.art),
+            akteurUserId: wert(akteur.userId, veranstaltungEreignis.akteurUserId),
+            akteurName: wert(akteur.name, veranstaltungEreignis.akteurName),
+            createdAt: wert(JETZT, veranstaltungEreignis.createdAt),
+          })
+          .from(gewechselt),
+      )
+      .returning({ id: veranstaltungEreignis.id }),
+  );
+}
+
 // Wechselt den Status mit allen Folgen – oder ändert gar nichts (ADR-066 D3/D4). Zwei Statements:
 // (1) Sperre der Veranstaltung. Sie wartet auf laufende Schreibvorgänge und muss ein eigenes
 //     Statement sein, weil erst das folgende deren Ergebnis sieht.
@@ -378,60 +430,18 @@ type StatusWechsel = {
 async function wechsleStatus(
   veranstaltungId: string,
   akteur: EreignisAkteur,
-  { von, nach, ereignis, einzelpreisCents, bedingung }: StatusWechsel,
+  wechsel: StatusWechsel,
 ): Promise<Veranstaltung | undefined> {
   const results = await runAtomic((exec) => {
-    const gewechselt = exec.$with("gewechselt").as(
-      exec
-        .update(veranstaltung)
-        .set({ status: nach, updatedAt: new Date() })
-        .where(
-          and(
-            eq(veranstaltung.id, veranstaltungId),
-            eq(veranstaltung.status, von),
-            bedingung?.(exec),
-          ),
-        )
-        .returning(),
-    );
-    const betroffeneZeilen = exec
-      .select({ id: veranstaltungZeile.id })
-      .from(veranstaltungZeile)
-      .innerJoin(gewechselt, eq(veranstaltungZeile.veranstaltungId, gewechselt.id));
-    const preise = exec
-      .$with("preise")
-      .as(
-        exec
-          .update(verzehrPosition)
-          .set({ einzelpreisCents, updatedAt: new Date() })
-          .where(inArray(verzehrPosition.zeileId, betroffeneZeilen))
-          .returning({ id: verzehrPosition.id }),
-      );
-    const protokoll = exec.$with("protokoll").as(
-      exec
-        .insert(veranstaltungEreignis)
-        .select(
-          exec
-            .select({
-              id: wert(crypto.randomUUID(), veranstaltungEreignis.id),
-              veranstaltungId: gewechselt.id,
-              art: wert(ereignis, veranstaltungEreignis.art),
-              akteurUserId: wert(akteur.userId, veranstaltungEreignis.akteurUserId),
-              akteurName: wert(akteur.name, veranstaltungEreignis.akteurName),
-              createdAt: wert(JETZT, veranstaltungEreignis.createdAt),
-            })
-            .from(gewechselt),
-        )
-        .returning({ id: veranstaltungEreignis.id }),
-    );
-    return [
-      exec
-        .select({ id: veranstaltung.id })
-        .from(veranstaltung)
-        .where(eq(veranstaltung.id, veranstaltungId))
-        .for("update"),
-      exec.with(gewechselt, preise, protokoll).select().from(gewechselt),
-    ];
+    const sperre = exec
+      .select({ id: veranstaltung.id })
+      .from(veranstaltung)
+      .where(eq(veranstaltung.id, veranstaltungId))
+      .for("update");
+    const gewechselt = statusUpdate(exec, veranstaltungId, wechsel);
+    const preise = preiseUpdate(exec, gewechselt, wechsel.einzelpreisCents);
+    const protokoll = protokollInsert(exec, gewechselt, wechsel.ereignis, akteur);
+    return [sperre, exec.with(gewechselt, preise, protokoll).select().from(gewechselt)];
   });
   const [updated] = results[1] as Veranstaltung[]; // Index 1 = Statuswechsel (Reihenfolge oben)
   return updated;

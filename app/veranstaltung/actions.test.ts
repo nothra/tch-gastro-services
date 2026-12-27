@@ -1406,9 +1406,10 @@ describe("setStatusAction", () => {
     expect(abschliessenMock).not.toHaveBeenCalled();
   });
 
-  // Review-Finding W1 (#55): passiert der Vor-Check, hat aber eine nebenläufige Anfrage den
-  // Wechsel schon vollzogen, liefert der guarded UPDATE der Data-Layer `undefined` (ADR-033 D3).
-  // Die Action muss diesen No-op als „bereits …"-Fehler ausweisen, statt fälschlich `{ ok: true }`.
+  // Review-Finding W1 (#55): passiert der Vor-Check, hat aber eine nebenläufige Anfrage den Stand
+  // geändert, liefert die Data-Layer `undefined`. Die Action darf dann nicht `{ ok: true }` melden,
+  // sondern liest neu und nennt die Ursache: bereits abgeschlossen oder Zeilen wieder offen
+  // (ADR-066 D6).
   it("should_returnError_when_otherDeviceClosedMeanwhile", async () => {
     getVeranstaltungMock
       .mockResolvedValueOnce(offeneVeranstaltung)

@@ -144,11 +144,17 @@ async function assertVeranstaltungAenderbar(id: string): Promise<string | undefi
 
 // Warum ein Schreibvorgang nichts traf, obwohl der Vor-Check eine offene Veranstaltung sah (#387,
 // ADR-066 D6): liest den Stand neu und meldet „abgeschlossen" nur, wenn sie es wirklich ist, sonst
-// `sonst` (das Ziel ist weg). Anlagen hängen allein am Status – sie übergeben `NOT_OFFEN`.
+// `sonst` (das Ziel ist weg).
 async function ursacheNichtGeschrieben(veranstaltungId: string, sonst: string): Promise<string> {
   const aktuell = await getVeranstaltung(veranstaltungId);
   if (!aktuell) return NOT_FOUND;
   return aktuell.status === "offen" ? sonst : NOT_OFFEN;
+}
+
+// Dasselbe für Anlagen: Sie haben kein Ziel, das weg sein könnte, sondern hängen allein am Status.
+// Ist die Veranstaltung beim Nachlesen schon wieder offen, war sie es beim Schreiben nicht.
+async function ursacheNichtAngelegt(veranstaltungId: string): Promise<string> {
+  return (await getVeranstaltung(veranstaltungId)) ? NOT_OFFEN : NOT_FOUND;
 }
 
 export async function createVeranstaltungAction(
@@ -387,7 +393,7 @@ export async function addZeilenAction(
     return { error: GLEICHZEITIG_ERFASST };
   }
   if (angelegt.length === 0) {
-    return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
+    return { error: await ursacheNichtAngelegt(veranstaltungId) };
   }
   revalidatePath(detailPath(veranstaltungId));
   return { ok: true };
@@ -419,7 +425,7 @@ export async function createWalkInAction(
   }
 
   const zeile = await createTeilnehmerMitZeile(veranstaltungId, parsed.data);
-  if (!zeile) return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
+  if (!zeile) return { error: await ursacheNichtAngelegt(veranstaltungId) };
   revalidatePath(detailPath(veranstaltungId));
   return { ok: true };
 }
@@ -489,9 +495,9 @@ const INVALID_STATUS = "Ungültiger Status.";
 const offeneZeilenFehler = (offeneZeilen: number) =>
   `Abschluss nicht möglich: ${offeneZeilen} Zeile(n) noch offen.`;
 
-// Zählt die noch offenen Zeilen (`Verzehr-Gesamt > Erhalten`) einer Veranstaltung über die
-// SINGLE-SOURCE-Kassierlogik (ADR-033 D5) – dieselbe Berechnung wie die Anzeige. Speist das
-// fail-closed Abschluss-Gate (ADR-033 D3).
+// Zählt die noch offenen Zeilen (`Verzehr-Gesamt > Erhalten`) einer Veranstaltung mit derselben
+// Berechnung wie die Anzeige (ADR-033 D5). Speist Vor-Check und Meldung; ob der Abschluss schreibt,
+// entscheidet `alleZeilenBezahlt` in db/veranstaltung.ts (ADR-066 D5).
 async function offeneZeilenCount(veranstaltungId: string): Promise<number> {
   const [zeilen, positionen] = await Promise.all([
     listZeilen(veranstaltungId),
@@ -748,7 +754,7 @@ export async function createAuslageAction(
     betragCents: parsed.data.betrag,
     zweck: parsed.data.zweck,
   });
-  if (!created) return { error: await ursacheNichtGeschrieben(veranstaltungId, NOT_OFFEN) };
+  if (!created) return { error: await ursacheNichtAngelegt(veranstaltungId) };
 
   revalidatePath(auslagenPath(veranstaltungId));
   return { ok: true };

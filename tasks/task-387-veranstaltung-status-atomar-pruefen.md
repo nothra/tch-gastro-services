@@ -56,7 +56,7 @@ Entscheidung: `docs/adr/066-schreibschutz-abgeschlossener-veranstaltungen-zeilen
   Builder statt rohem SQL: Drizzle wirft, wenn eine Spalte fehlt oder die Reihenfolge nicht stimmt.
 - **Wiederöffnen** sperrt ebenfalls vorab. ADR-066 D4 verlangt nur die CTE-Form; so teilen sich beide Richtungen
   `wechsleStatus`.
-- **`addZeile`** hat in der App keinen Aufrufer mehr (Walk-in nutzt `createTeilnehmerMitZeile`), nur noch in Tests.
+- **`addZeile`** ist entfernt: Die App hatte keinen Aufrufer mehr (Walk-in nutzt `createTeilnehmerMitZeile`).
 - **Meldungen, die die Spec nicht festlegt:** Ist beim Nachzählen nach einem abgelehnten Abschluss schon wieder alles
   bezahlt, meldet die Action 1 offene Zeile statt 0. Trifft eine Anlage nichts und ist die Veranstaltung beim Nachlesen
   schon wieder offen, meldet sie „abgeschlossen", weil das beim Schreiben der Grund war.
@@ -68,6 +68,19 @@ Entscheidung: `docs/adr/066-schreibschutz-abgeschlossener-veranstaltungen-zeilen
   vor dem Abschluss 7.
 - **Oberflächentests:** 23 E2E-Tests aus 9 Specs der betroffenen Seiten lokal grün. Das Zeitfenster zwischen Vor-Check
   und Schreiben lässt sich über die Oberfläche nicht gezielt treffen; das decken die DB- und Action-Tests ab.
+
+### Rework nach Review, Iteration 1 (2026-12-27)
+Alle vier wichtigen Findings aus `tasks/review-387.md` sind behoben, dazu die meisten Nitpicks (Stand je Punkt dort).
+- **FS1 bei gleichzeitig entfernter Zeile:** `adjustMenge` lief in einen FK-Fehler (23503, mit zwei Verbindungen
+  nachgestellt) statt in „Teilnehmerzeile nicht gefunden.". Das Statement sperrt die Zeile jetzt mit `FOR KEY SHARE`. Diese
+  Sperre nimmt die FK-Prüfung ohnehin, die Reihenfolge aus ADR-066 D7 bleibt.
+- **Wettlauf-Test:** verlangt mindestens einen gelungenen Abschluss. Gemessen: 24 bis 25 von 25 Runden.
+- **Bewusst offen gelassene Nitpicks:** Parameter-Objekt für `adjustMenge` (ein App-Aufrufer, vertauschte Ids treffen
+  keine Zeile); `createAuslage` in `db/veranstaltung.test.ts` (der Test prüft gleich danach `toHaveLength(1)`); Prüfregel für
+  neue Schreibfunktionen in die Lesson (gehört zu `/codify`).
+- **Tests:** DB-, App- und übrige Tests, Lint und Typecheck grün. E2E: 34 von 35 grün, während DB-Tests parallel liefen;
+  der Katalog-Test in `listenseiten.spec.ts` fiel dabei aus und lief danach ohne sie dreimal grün. Vermutlich traf er einen
+  kurzlebigen Testartikel der DB-Tests.
 
 ## Offene Fragen
 Keine. OF1 und OF2 sind mit ADR-066 entschieden.

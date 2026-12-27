@@ -1,11 +1,11 @@
 import { createAuslage, type AuslageData } from "./auslage";
-import { addZeile } from "./veranstaltung";
+import { addZeilen } from "./veranstaltung";
 
-// Testaufbau der DB-Integrationstests: Beide Data-Layer-Funktionen liefern `undefined`, wenn die
+// Testaufbau der DB-Integrationstests: Beide Data-Layer-Funktionen legen nichts an, wenn die
 // Veranstaltung nicht offen ist (ADR-066). Im Aufbau wäre das ein Fehler, kein Testfall.
 
 export async function zeileAnlegen(veranstaltungId: string, person: { id: string; name: string }) {
-  const zeile = await addZeile(veranstaltungId, person);
+  const [zeile] = await addZeilen(veranstaltungId, [person]);
   if (!zeile) throw new Error("Testaufbau: Zeile wurde nicht angelegt.");
   return zeile;
 }

@@ -64,6 +64,7 @@ Trifft das UPDATE nichts, entstehen weder Snapshot noch Protokoll-Eintrag (AK8).
 Stand, auch bei einer gleichzeitigen Preisänderung im Katalog.
 
 **D4 – Wiederöffnen nutzt dieselbe CTE-Form:** Preis-Reset und Protokoll hängen am `RETURNING` des Status-UPDATE (AK12).
+Auch das Wiederöffnen sperrt vorab mit `FOR UPDATE`, damit beide Richtungen denselben Ablauf teilen.
 
 **D5 – Die Bezahlt-Regel bekommt eine SQL-Fassung, abgesichert durch einen Abgleichtest.** Die SQL-Bedingung
 (`COALESCE(erhalten, 0) < Σ menge × COALESCE(einzelpreis, Katalogpreis)`) entscheidet nur, ob der Abschluss schreibt.
@@ -110,12 +111,15 @@ bereits als Härtung vorgesehen; der Abgleichtest fängt das Auseinanderlaufen a
 
 ## Konsequenzen
 
-- **ADR-033 D3 wird ersetzt**, soweit es Reihenfolge der Schreibgruppe und akzeptiertes Restrisiko betrifft. Alles Übrige
+- **ADR-033 D3 wird ersetzt**, soweit es Reihenfolge der Schreibgruppe und akzeptiertes Restrisiko betrifft. **ADR-033 D5
+  wird eingeschränkt:** `kassierSummen.ts` ist nicht mehr die einzige Fassung der Bezahlt-Regel (oben D5). Alles Übrige
   dort gilt weiter.
 - Schreibvorgänge warten während eines Abschlusses kurz, und umgekehrt.
 - Die verbliebenen Restrisiken in **offenen** Veranstaltungen (spec-352, spec-423 OF1) bleiben unverändert.
-- `INSERT … SELECT` über Drizzle verlangt mit rohem SQL alle Spalten in Schema-Reihenfolge. Eine neue Spalte in
-  `veranstaltung_zeile`, `verzehr_position` oder `auslage` muss dort nachgezogen werden.
+- `INSERT … SELECT` über Drizzle verlangt alle Spalten in Schema-Reihenfolge. Eine neue Spalte in `veranstaltung_zeile`,
+  `verzehr_position`, `auslage`, `teilnehmer` oder `veranstaltung_ereignis` muss dort nachgezogen werden. Umgesetzt ist
+  es mit dem typisierten Builder statt mit rohem SQL: Drizzle wirft, wenn eine Spalte fehlt. Ein geänderter
+  Spalten-Default fällt dagegen nicht auf.
 - `/review` prüft bei jeder neuen Schreibfunktion unterhalb der Veranstaltung, ob sie den gemeinsamen Ausdruck nutzt.
 - Lokal und in CI läuft node-postgres. Der `batch()`-Zweig (D2, D3) wird erst auf INT ausgeführt und gehört in
   `/post-merge-verify`: Abschluss und Neuanlage eines Teilnehmers.

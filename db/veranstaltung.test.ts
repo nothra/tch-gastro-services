@@ -10,7 +10,6 @@ import { zeileAnlegen } from "./veranstaltung.fixtures";
 import { listEreignisse } from "./veranstaltung-ereignis";
 import {
   abschliessenVeranstaltung,
-  addZeile,
   addZeilen,
   createVeranstaltung,
   deleteVeranstaltung,
@@ -259,7 +258,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     expect(found?.id).toBe(theke.id);
   });
 
-  it("should_addZeileWithNameSnapshot_when_addZeile", async () => {
+  it("should_addZeileWithNameSnapshot_when_onePerson", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Anna");
 
@@ -290,7 +289,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Clara");
     await zeileAnlegen(v.id, person);
-    await expect(addZeile(v.id, person)).rejects.toThrow();
+    await expect(addZeilen(v.id, [person])).rejects.toThrow();
   });
 
   it("should_addAllZeilenWithNameSnapshots_when_addZeilen", async () => {

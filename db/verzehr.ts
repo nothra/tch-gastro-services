@@ -1,6 +1,6 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "./index";
-import { JETZT, offeneVeranstaltungGesperrt, wert } from "./schreibschutz";
+import { JETZT, wert, zeileOffenerVeranstaltung } from "./schreibschutz";
 import {
   catalogItems,
   veranstaltungZeile,
@@ -37,6 +37,8 @@ export type VerzehrPositionRow = {
 // deckt „keine negativen Mengen" DB-seitig ab. Gibt die autoritative neue Menge zurück (das
 // RETURNING) oder `undefined`, wenn nichts geschrieben wurde: die Zeile gehört nicht (mehr) zu dieser
 // Veranstaltung, oder die Veranstaltung ist nicht offen (ADR-066 D1) – auch für eine neue Position.
+// `FOR KEY SHARE` auf der Zeile nimmt die FK-Prüfung ohnehin; hier schon beim Lesen, damit eine
+// gleichzeitig entfernte Zeile ein leeres Ergebnis liefert statt eines FK-Fehlers (spec-387 FS1).
 export async function adjustMenge(
   zeileId: string,
   veranstaltungId: string,
@@ -57,15 +59,8 @@ export async function adjustMenge(
           updatedAt: wert(JETZT, verzehrPosition.updatedAt),
         })
         .from(veranstaltungZeile)
-        .where(
-          and(
-            eq(veranstaltungZeile.id, zeileId),
-            inArray(
-              veranstaltungZeile.veranstaltungId,
-              offeneVeranstaltungGesperrt(veranstaltungId),
-            ),
-          ),
-        ),
+        .where(zeileOffenerVeranstaltung(zeileId, veranstaltungId))
+        .for("key share"),
     )
     .onConflictDoUpdate({
       target: [verzehrPosition.zeileId, verzehrPosition.catalogItemId],

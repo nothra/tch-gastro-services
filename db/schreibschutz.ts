@@ -1,6 +1,6 @@
-import { and, eq, is, SQL, sql, type GetColumnData } from "drizzle-orm";
+import { and, eq, inArray, is, SQL, sql, type GetColumnData } from "drizzle-orm";
 import { QueryBuilder, type PgColumn } from "drizzle-orm/pg-core";
-import { veranstaltung } from "./schema";
+import { veranstaltung, veranstaltungZeile } from "./schema";
 
 // Schreibschutz abgeschlossener Veranstaltungen (#387, ADR-066 D1). Jede Schreibfunktion unterhalb
 // der Veranstaltung (Zeilen, Verzehr, Kassieren, Auslagen) muss diesen Ausdruck nutzen.
@@ -20,10 +20,21 @@ export function offeneVeranstaltungGesperrt(veranstaltungId: string) {
     .for("share");
 }
 
+// Genau diese Zeile, nur in genau dieser, offenen Veranstaltung. Die Bindung an veranstaltungId ist
+// der IDOR-Schutz (Codify #51), die Sperre der Schreibschutz (ADR-066 D1).
+export function zeileOffenerVeranstaltung(zeileId: string, veranstaltungId: string) {
+  return and(
+    eq(veranstaltungZeile.id, zeileId),
+    inArray(veranstaltungZeile.veranstaltungId, offeneVeranstaltungGesperrt(veranstaltungId)),
+  );
+}
+
 export const JETZT = sql`now()`;
 
 // Ein Wert (oder SQL-Ausdruck) für `column` in der SELECT-Liste eines INSERT … SELECT, kodiert wie
 // bei `.values()`. Drizzle vergleicht die Liste mit der Tabelle und wirft, wenn eine Spalte fehlt.
+// Spalten-Defaults greifen hier nicht: Ändert sich einer im Schema, muss der Startwert an der
+// Aufrufstelle mitziehen – das meldet niemand.
 export function wert<TColumn extends PgColumn>(
   value: GetColumnData<TColumn> | SQL,
   column: TColumn,

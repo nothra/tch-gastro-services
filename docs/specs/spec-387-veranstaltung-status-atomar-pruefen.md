@@ -94,7 +94,8 @@ In AK1 bis AK6 lautet die Meldung jeweils „Die Veranstaltung ist abgeschlossen
 
 - [ ] **FS1 – Richtige Ursache melden:** Trifft ein Schreibvorgang nichts, weil die Zeile oder Auslage schon weg ist,
   bleibt es bei „Teilnehmerzeile nicht gefunden." bzw. „Auslage nicht gefunden."; „abgeschlossen" erscheint nur, wenn
-  die Veranstaltung wirklich abgeschlossen ist.
+  die Veranstaltung wirklich abgeschlossen ist. Bei Anlagen zählt der Moment des Schreibens, auch wenn sie direkt danach
+  wieder geöffnet wurde.
 - [ ] **FS2 – Kein falscher Erfolg:** Keine der Aktionen meldet Erfolg, wenn nichts geschrieben wurde. Kassieren und
   Verzehr werten das Ergebnis des Schreibens heute nicht aus.
 - [ ] **FS3 – Dublette bleibt Dublette:** Wird ein Teilnehmer gleichzeitig auf einem anderen Gerät hinzugefügt und die

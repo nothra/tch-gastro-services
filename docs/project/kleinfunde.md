@@ -37,22 +37,6 @@
 - **Fix:** Ein Satz im Kopfkommentar.
 - **Herkunft:** `/review` #321, Runde 2 (Nitpick).
 
-### `createWalkInAction`: Anlegen und Hinzufügen nicht atomar
-
-- **Wo:** [`app/veranstaltung/actions.ts:405-418`](../../app/veranstaltung/actions.ts) – verifiziert
-  am 2026-10-09.
-- **Was:** Statusprüfung (`:405-407`), `createTeilnehmer` (`:417`) und `addZeile` (`:418`) laufen
-  ohne gemeinsame Transaktion. Wird die Veranstaltung zwischen Prüfung und INSERT gelöscht, bleibt
-  ein Teilnehmer ohne Zeile zurück – ein Wiederholungsversuch läuft seit #404 dann in die
-  Duplikat-Warnung. Nur im Rennen zweier Geräte herstellbar; älter als #404.
-- **Fix:** Anlegen + Zeile in einer `db/`-Funktion über `runAtomic` (`db/atomic.ts`) bündeln –
-  **nie** `db.transaction()` direkt, das wirft unter dem Neon-HTTP-Treiber in INT/PRD (Lesson #345).
-  Die Teilnehmer-ID vorab per `crypto.randomUUID()` erzeugen, weil `.batch()` keine Abhängigkeit
-  zwischen den Abfragen erlaubt; der FK der Zeile lässt dann im Rennen den ganzen Batch scheitern.
-  Belegen per Treiber-Mock-Test analog `db/catalog.duplicateCatalog-driver.test.ts` plus
-  DB-Integrationstest. Aufwand: ~25 Zeilen + zwei Tests.
-- **Herkunft:** `/review` #404, Runde 1 (N1).
-
 ### `Dialog` meldet natives Schließen ohne `schliessbar`-Prüfung – Escape-Sperre ggf. umgehbar
 
 - **Wo:** [`app/components/ui/Dialog.tsx:75-81`](../../app/components/ui/Dialog.tsx) –
