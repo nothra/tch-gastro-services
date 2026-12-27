@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Gemeinsame Umsetzung von #385 (Bug) und #118 (Tech-Debt); beide Issues schließt derselbe PR.
@@ -71,6 +71,8 @@ Ohne Verhaltensänderung, aus den Nitpicks des Reviews (Runde 2):
 
 ## Codify-Notizen
 Zwei Projekt-Lessons ergänzt (`db-drizzle.md`, `testing.md`), Report: [`codify-385.md`](codify-385.md).
+
+PR-Shepherd 2026-12-27: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/385-sqlstate-helfer-zentralisieren`
