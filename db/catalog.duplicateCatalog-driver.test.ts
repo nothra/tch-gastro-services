@@ -76,7 +76,7 @@ function makeExec() {
       }
       // catalogItems-Inserts nutzen kein `.returning()` – das `values(...)`-Ergebnis muss
       // trotzdem selbst awaitbar sein, weil es direkt als Array-Element in `runAtomic`s
-      // Query-Liste steht (analog `abschliessenVeranstaltung` in db/veranstaltung.ts).
+      // Query-Liste steht (analog `abschliessenVeranstaltung` in db/veranstaltung-status.ts).
       return Promise.resolve(undefined);
     }),
   }));

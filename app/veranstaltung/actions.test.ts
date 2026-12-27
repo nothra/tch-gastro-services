@@ -20,8 +20,6 @@ vi.mock("@/db/veranstaltung", () => ({
   addZeilen: vi.fn(),
   removeZeile: vi.fn(),
   setErhalten: vi.fn(),
-  abschliessenVeranstaltung: vi.fn(),
-  wiedereroeffnenVeranstaltung: vi.fn(),
   getVeranstaltung: vi.fn(),
   getVeranstaltungByToken: vi.fn(),
   getZeile: vi.fn(),
@@ -31,6 +29,10 @@ vi.mock("@/db/veranstaltung", () => ({
   setVeranstaltungCatalog: vi.fn(),
   updateVeranstaltungMeta: vi.fn(),
   deleteVeranstaltung: vi.fn(),
+}));
+vi.mock("@/db/veranstaltung-status", () => ({
+  abschliessenVeranstaltung: vi.fn(),
+  wiedereroeffnenVeranstaltung: vi.fn(),
 }));
 vi.mock("@/db/teilnehmer", () => ({
   getTeilnehmer: vi.fn(),
@@ -71,7 +73,6 @@ import { findActiveByName, getTeilnehmer, getTeilnehmerByIds } from "@/db/teilne
 import { getCatalogById, getCatalogItem } from "@/db/catalog";
 import { adjustMenge, getPosition, listPositionen } from "@/db/verzehr";
 import {
-  abschliessenVeranstaltung,
   addZeilen,
   createTeilnehmerMitZeile,
   createVeranstaltung,
@@ -86,8 +87,8 @@ import {
   setErhalten,
   setVeranstaltungCatalog,
   updateVeranstaltungMeta,
-  wiedereroeffnenVeranstaltung,
 } from "@/db/veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "@/db/veranstaltung-status";
 import {
   createAuslage,
   listAuslagen,

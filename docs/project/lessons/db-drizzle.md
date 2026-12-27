@@ -154,7 +154,7 @@ INT/PRD verwendete Neon-HTTP-Treiber (`db/index.ts`, ADR-014) wirft bei `.transa
 `"No transactions support in neon-http driver"` (`node_modules/drizzle-orm/neon-http/session.js`)
 – **AK2 wäre in der Zielumgebung bei jedem Aufruf fehlgeschlagen**, obwohl alle lokalen/CI-Tests
 grün waren. Genau für diesen Fall existiert bereits die projektweite Klammer `runAtomic`
-(`db/atomic.ts`, etabliert für `abschliessenVeranstaltung` in `db/veranstaltung.ts`, ADR-033 D3):
+(`db/atomic.ts`, etabliert für `abschliessenVeranstaltung` in `db/veranstaltung-status.ts`, ADR-033 D3):
 sie wählt zur Laufzeit `.batch()` (neon-http) oder `.transaction()` (node-postgres). Weder die
 ursprüngliche Implementierung noch Review-Runde 1 noch der Backend/Logik-Teil von Review-Runde 2
 fanden das – nur der dedizierte Architektur-Review-Fokus, weil er gezielt auf

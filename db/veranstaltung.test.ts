@@ -9,7 +9,6 @@ import { createAuslage, listAuslagen } from "./auslage";
 import { zeileAnlegen } from "./veranstaltung.fixtures";
 import { listEreignisse } from "./veranstaltung-ereignis";
 import {
-  abschliessenVeranstaltung,
   addZeilen,
   createVeranstaltung,
   deleteVeranstaltung,
@@ -25,9 +24,9 @@ import {
   setErhalten,
   setVeranstaltungCatalog,
   updateVeranstaltungMeta,
-  wiedereroeffnenVeranstaltung,
   type VeranstaltungData,
 } from "./veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "./veranstaltung-status";
 
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog catalog.test.ts).
 // Voraussetzung: `pnpm db:up` + `pnpm db:migrate` (DATABASE_URL gesetzt). Lokal ohne

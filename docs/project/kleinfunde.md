@@ -397,7 +397,7 @@
 
 ### Bezahlt-Prüfung: Annahme „offen heißt Einzelpreis ist NULL" steht nicht im Code
 
-- **Wo:** [`db/veranstaltung.ts:332`](../../db/veranstaltung.ts) – `alleZeilenBezahlt` (verifiziert am 2026-12-27).
+- **Wo:** [`db/veranstaltung-status.ts`](../../db/veranstaltung-status.ts) – `alleZeilenBezahlt` (verifiziert am 2026-12-27).
 - **Was:** Die Prüfung rechnet mit `coalesce(einzelpreis, Katalogpreis)`, die Festschreibung setzt den Katalogpreis.
   Die App kann den abweichenden Zustand heute nicht erzeugen.
 - **Fix:** Ein Kommentar zur Annahme.

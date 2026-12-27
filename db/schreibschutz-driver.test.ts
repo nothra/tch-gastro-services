@@ -12,14 +12,8 @@ vi.mock("./index", () => ({
 }));
 
 import { createAuslage, removeAuslage, setAuslageStatus, updateAuslage } from "./auslage";
-import {
-  abschliessenVeranstaltung,
-  addZeilen,
-  createTeilnehmerMitZeile,
-  removeZeile,
-  setErhalten,
-  wiedereroeffnenVeranstaltung,
-} from "./veranstaltung";
+import { addZeilen, createTeilnehmerMitZeile, removeZeile, setErhalten } from "./veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "./veranstaltung-status";
 import { adjustMenge } from "./verzehr";
 
 const AKTEUR = { userId: null, name: "Vera" };

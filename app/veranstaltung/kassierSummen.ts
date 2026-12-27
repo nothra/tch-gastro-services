@@ -5,8 +5,8 @@ import { zeileSummen, type VerzehrPositionSum } from "@/app/_verzehr/summen";
 // Zahl offener Zeilen in dessen Meldung.
 //
 // Zweite Fassung beachten: Ob der Abschluss schreibt, entscheidet dieselbe Bezahlt-Regel in SQL
-// (`alleZeilenBezahlt` in db/veranstaltung.ts, ADR-066 D5). Wer die Regel ändert, ändert beide. Der
-// Abgleichtest in db/schreibschutz.test.ts hält sie zusammen, läuft aber nur mit DATABASE_URL.
+// (`alleZeilenBezahlt` in db/veranstaltung-status.ts, ADR-066 D5). Wer die Regel
+// ändert, ändert beide. Der Abgleichtest in db/schreibschutz.test.ts hält sie zusammen, läuft aber nur mit DATABASE_URL.
 //
 // Beträge sind ganzzahlige Cent (ADR-021) → Summen sind exakt ganzzahlig, keine Rundung nötig; die
 // 2-Nachkommastellen-Anzeige übernimmt `formatCents` (de-DE).

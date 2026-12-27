@@ -17,7 +17,6 @@ import {
   type VeranstaltungZeile,
 } from "@/db/schema";
 import {
-  abschliessenVeranstaltung,
   addZeilen,
   createTeilnehmerMitZeile,
   createVeranstaltung,
@@ -32,8 +31,8 @@ import {
   setErhalten,
   setVeranstaltungCatalog,
   updateVeranstaltungMeta,
-  wiedereroeffnenVeranstaltung,
 } from "@/db/veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "@/db/veranstaltung-status";
 import { adjustMenge, getPosition, listPositionen } from "@/db/verzehr";
 import {
   createAuslage,
@@ -497,7 +496,7 @@ const offeneZeilenFehler = (offeneZeilen: number) =>
 
 // Zählt die noch offenen Zeilen (`Verzehr-Gesamt > Erhalten`) einer Veranstaltung mit derselben
 // Berechnung wie die Anzeige (ADR-033 D5). Speist Vor-Check und Meldung; ob der Abschluss schreibt,
-// entscheidet `alleZeilenBezahlt` in db/veranstaltung.ts (ADR-066 D5).
+// entscheidet `alleZeilenBezahlt` in db/veranstaltung-status.ts (ADR-066 D5).
 async function offeneZeilenCount(veranstaltungId: string): Promise<number> {
   const [zeilen, positionen] = await Promise.all([
     listZeilen(veranstaltungId),

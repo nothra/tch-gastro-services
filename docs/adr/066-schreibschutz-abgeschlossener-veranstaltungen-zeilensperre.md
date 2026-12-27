@@ -79,6 +79,9 @@ gefunden" (FS1). Beim Abschluss: nicht mehr offen → „bereits abgeschlossen",
 zwischen Abschluss und Schreibwegen aus. Der bisherige Abschluss sperrte zuerst die Positionen und darf deshalb nicht
 neben D1 bestehen bleiben.
 
+Der Statuswechsel samt Bezahlt-Regel liegt in `db/veranstaltung-status.ts`, getrennt von der übrigen
+Data-Layer in `db/veranstaltung.ts`.
+
 ## Alternativen
 
 ### Option A: Zeilensperre im Schreib-Statement (gewählt)

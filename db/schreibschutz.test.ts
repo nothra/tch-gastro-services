@@ -24,7 +24,6 @@ import { adjustMenge, listPositionen } from "./verzehr";
 import { auslageAnlegen, zeileAnlegen } from "./veranstaltung.fixtures";
 import { listEreignisse } from "./veranstaltung-ereignis";
 import {
-  abschliessenVeranstaltung,
   addZeilen,
   createTeilnehmerMitZeile,
   createVeranstaltung,
@@ -32,8 +31,8 @@ import {
   listZeilen,
   removeZeile,
   setErhalten,
-  wiedereroeffnenVeranstaltung,
 } from "./veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "./veranstaltung-status";
 
 // Schreibschutz abgeschlossener Veranstaltungen bei gleichzeitigen Zugriffen (#387, ADR-066).
 // Integrationstests gegen eine echte, migrierte Postgres-DB (analog veranstaltung.test.ts). Die
