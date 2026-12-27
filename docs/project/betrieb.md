@@ -2,17 +2,15 @@
 
 > **Besitzer: Projekt** (nicht in `factory.lock`, `docs/project/**`). Hier steht, was an der
 > Betriebsumgebung **TCH-spezifisch** ist: Werkzeuge, lokale Umgebung, Deploy-Gate-Secrets, Vercel,
-> Neon. Die generischen Abläufe der Pipeline stehen in [`docs/factory/OPERATING.md`](../factory/OPERATING.md);
-> sie verweist an den passenden Stellen hierher. Die Abschnitte wurden in #432 (T1a-3) inhaltlich unverändert
-> aus `OPERATING.md` übernommen, die Nummern (0.1, 0.2, …) entsprechen den dortigen.
+> Neon. Die generischen Abläufe der Pipeline stehen in [`docs/factory/OPERATING.md`](../factory/OPERATING.md).
 >
 > Kurzfassung für den Dauerkontext: `PROJECT-CONTEXT.md` → „Lokale Umgebung & Oberflächentests".
 
 ---
 
-## 0.1 Lokale Werkzeuge (TCH-Zeilen)
+## Lokale Werkzeuge (TCH-Zeilen)
 
-Zusätzlich zu den generischen Werkzeugen (`gh`, `yq`, `claude`) aus `OPERATING.md` §0.1:
+Zusätzlich zu den generischen Werkzeugen (`gh`, `yq`, `claude`) aus `OPERATING.md` → „Lokale Werkzeuge":
 
 | Werkzeug | Zweck | Prüfen |
 |----------|-------|--------|
@@ -90,7 +88,7 @@ protokollieren (Nachweis später über `/post-merge-verify`) – nicht still üb
 
 ---
 
-## 0.2 GitHub-Repository-Secrets (für das Deploy-Gate)
+## GitHub-Repository-Secrets (für das Deploy-Gate)
 
 Das Deploy-Gate (`.github/workflows/deploy-gate.yml`) migriert und promotet **fail-closed** –
 fehlt ein Pflicht-Secret, bricht es ab (nie stilles Überspringen). Setzen unter
@@ -103,19 +101,18 @@ fehlt ein Pflicht-Secret, bricht es ab (nie stilles Überspringen). Setzen unter
 | `PRD_DATABASE_URL` | Prod-Neon-Connection-String (Auto-Migration, ADR-017) | **Pflicht** |
 | `PRD_ADMIN_EMAIL` / `PRD_ADMIN_PASSWORD` | Prod-Login idempotent seeden | **Pflicht** |
 | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_INT_BRANCH_ID`, `NEON_PRD_BRANCH_ID`, `INT_DATABASE_URL` | INT-Refresh von PRD (Reset → anonymisieren → migrieren) | **Pflicht** — Absicherungs-Vorstufe der PRD-Migration (seit ADR-017) |
-| `ANTHROPIC_API_KEY` (oder `ANTHROPIC_BASE_URL` für ein Gateway) | nur für den **Async-Trigger** (Stage 3 in CI) | Optional (siehe 0.4) |
 
 > Warum die Neon-Secrets **Pflicht** sind: Der INT-Refresh migriert dieselbe Migration zuerst
 > gegen prod-nahe, anonymisierte Daten und fährt E2E dagegen. Solange das Gate PRD **automatisch**
 > migriert, darf diese Vorstufe nicht fehlen – sonst liefe die Prod-Migration ohne den bewiesenen
 > INT-Lauf (die Lücke, die ADR-017 schließt). Details: [README → Deploy-Gate](../../README.md#deploy-gate-e2e-vor-production).
 
-## 0.3 Vercel Production-Branch (Scharfschalten – Reihenfolge zwingend)
+## Vercel Production-Branch (Scharfschalten – Reihenfolge zwingend)
 
 Production ist vom `main`-Push **entkoppelt** und hängt am `production`-Branch, den nur das Gate
 bewegt. Aktivierungsreihenfolge (aus README/ADR-017):
 
-1. **Alle Pflicht-Secrets** aus 0.2 setzen.
+1. **Alle Pflicht-Secrets** aus „GitHub-Repository-Secrets" setzen.
 2. Das Gate **einmal grün** laufen lassen (ein `main`-Push) → es legt/aktualisiert den `production`-Branch.
 3. **Erst danach** in **Vercel → Project → Settings → Git → Production Branch = `production`** setzen.
 
@@ -127,7 +124,7 @@ Vercel-Env je Scope: `NEXT_PUBLIC_STAGE`, `DATABASE_URL`, `AUTH_SECRET` für *Pr
 
 ---
 
-## 1.4 Was nach dem Merge automatisch passiert (Deploy-Details)
+## Was nach dem Merge automatisch passiert (Deploy-Details)
 
 Kein Handgriff mehr – der Merge auf `main` löst die Kette nach Production aus:
 
@@ -150,7 +147,7 @@ Lokale Traces und Reports enthalten Zugangsdaten und gehören nicht in Issues od
 
 ---
 
-## 4.3 Destruktive Produktions-Migrationen
+## Destruktive Produktions-Migrationen
 
 Automatisch im Gate laufen nur **additive/geprüfte** Migrationen (auf INT gegen prod-nahe,
 anonymisierte Daten bewiesen, dann PRD, ADR-017). **Nicht** dem Automatismus überlassen:

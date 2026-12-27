@@ -614,8 +614,8 @@ Zwischenstand des vorigen Versuchs vor (Datei teilweise umgebaut, Imports teilwe
 und musste dessen Absicht erst rekonstruieren, statt auf einem klaren Ausgangspunkt aufzusetzen.
 Fertiggestellt wurde am Ende menschlich, im selben Scope, den die Versuche selbst schon
 vorgezeichnet hatten (Duplikat-Extraktion aus `berichtModell.ts` in `berichtXlsx.ts`/
-`berichtPdf.ts` + zwei tote Branches entfernen, siehe oben „Keine Fallbacks für vom Typsystem
-bereits ausgeschlossene Fälle").
+`berichtPdf.ts` + zwei tote Branches entfernen, siehe `code-style.md` → „Keine Fallbacks für vom
+Typsystem bereits ausgeschlossene Fälle").
 
 **Regel:** Bricht ein automatisierter Skill-Schritt wiederholt am Turn-Limit ohne Commit ab,
 vor dem nächsten Retry **den Arbeitsbaum auf unstaged/uncommitted Diff prüfen** (`git status`/
@@ -1784,7 +1784,7 @@ Die Lösung zum Issue aus Factory-Task #24: Der Release-Code läuft in einem eig
 
 ### Ein Prüfer jenseits einer Vertrauensgrenze spiegelt jede Prüfung des Werkzeugs, dessen Ergebnis er prüft – und die Doku nennt die Prüfliste im selben Commit (aus Factory-Task #37, Review-Iteration 1/2)
 
-`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.6 nicht mit; das fand erst Iteration 2.
+`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.3 nicht mit; das fand erst Iteration 2.
 
 **Regel:** (a) Wird eine Prüfung vom erzeugenden Werkzeug in einen Verifier hinter einer Vertrauensgrenze verlagert, die Prüfliste des Werkzeugs Zeile für Zeile gegen den Verifier legen (Parität), nicht nur gegen die Spec; (b) jede neue Prüfung bekommt Test + Mutationsbeleg **und** die Nennung in ADR, Betriebshandbuch und Doku-Guard im selben Commit.
 
@@ -2119,3 +2119,35 @@ geschieht das nicht, deshalb fällt es in Skripten nie auf. Der Fehler kam erst 
 `--no-verify`, also mit Hook. Wirkt eine Option scheinbar nicht, zeigt `GIT_TRACE=1` die Argumente, die Git bekommt.
 
 → `/pr-shepherd`, jeder Skill – bei Force-Push, Refspecs oder `$VAR:…` in direkt eingegebenen Befehlen
+
+## „Steht schon anderswo“ beim Kürzen von Regeln: Reichweite vergleichen, nicht nur das Thema (aus Factory-Task #145, `/implement`)
+
+Beim Verschlanken des Dauerkontexts galt die Begriffsregel in `CLAUDE.md` als Doppelung, weil `PROJECT-CONTEXT.md` das Thema auch
+behandelt. Dort stand aber nur die engere Fassung (eine Liste verbotener Herkunftsbegriffe); die breitere Regel „keine
+projektspezifischen Begriffe in Skripten, Skills, Guidelines, ADRs und Lessons“ wäre mit der Streichung entfallen. Aufgefallen
+ist es erst bei der Gegenprüfung des Regel-Inventars. Der umgekehrte Fall: Die Telemetrie-Angaben in `FACTORY.md` ließen sich nicht
+durch einen Verweis ersetzen, weil fünf Guards sie genau dort verlangen.
+
+**Regel:** (1) Vor dem Kürzen ein Inventar anlegen: je Regel alter Ort, neuer Ort, Ergebnis (behalten, verdichtet, verschoben,
+Doppelung). (2) „Doppelung“ gilt nur, wenn der verbleibende Ort dieselbe **Reichweite** hat: wer, wann, welche Dateien, welche
+Ausnahmen. Beide Wortlaute nebeneinander lesen; ist der verbleibende enger, dort zuerst ergänzen, dann streichen. (3) Vorab per
+`grep` in den Suiten prüfen, welche Guards den Text an diesem Ort verlangen. Hängt eine Regel daran, bleibt der Text stehen; der
+Guard wird nicht abgeschwächt.
+
+→ `/implement`, `/review`, `/refactor` – beim Kürzen, Zusammenlegen oder Verschieben von Regeltexten (`FACTORY.md`, `CLAUDE.md`, Guidelines, Skills)
+
+### Abschnitte umnummerieren: Verweise stehen als Link, als `§x.y` und als nackte Zahl (aus Factory-Task #99, `/review` Runde 1)
+
+Nach dem Umnummerieren von `OPERATING.md` prüfte ein neuer Test alle Anker-Links und war grün. Das Ablaufdiagramm nannte
+weiter die alte Nummer, denn dort steht sie ohne Link und ohne `§`. Alle drei Perspektiven fanden es unabhängig.
+
+**Regel:** (1) Nach einer Umnummerierung nach allen drei Formen suchen: Anker (`#14-…`), `§1.4` und die nackte Zahl in Diagrammen,
+Kommentaren und Klammern. (2) Nackte Zahlen im Fließtext zu `§x.y` machen, dann erfasst sie der Guard. (3) Wird eine alte Nummer
+neu belegt, erkennt kein Guard den falschen Verweis: im CHANGELOG nennen und historische Stellen als „damals §x.y" kennzeichnen.
+
+### `git check-ignore -v` meldet auch Ausnahmen (aus Factory-Task #99, `/review` Runde 2)
+
+Eine Prüfung „der Befehl darf nichts ausgeben" nutzte `git check-ignore -v`. Mit `-v` gibt Git auch Treffer auf Ausnahmen
+(`!factory.lock`) aus, obwohl die Datei nicht ignoriert ist. Wer das gemeldete Muster entfernt, ignoriert sie erst dadurch.
+
+**Regel:** Zum Prüfen `git check-ignore` ohne `-v` verwenden, `-v` nur zur Diagnose einer einzelnen Datei.

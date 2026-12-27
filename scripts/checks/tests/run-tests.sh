@@ -6170,8 +6170,8 @@ assert_contains_286 "$rvlib_flat_312" "VIER Funktionen" \
 operating_flat_312=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_312" 'nur ein eindeutiges `PASSED`' \
   "#312 AK13: OPERATING.md nennt die neue Gate-Polarität in der Eigenschaften-Liste"
-assert_contains_286 "$operating_flat_312" 'ein fehlender oder mehrdeutiger Verdict stoppt genauso' \
-  "#312 AK13: OPERATING.md §4.2 nennt den fehlenden/mehrdeutigen Verdict als Stopp-Grund"
+assert_contains_286 "$operating_flat_312" 'fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem Merge ab' \
+  "#312 AK13: OPERATING.md §1.2 nennt fehlenden Report und fehlenden Verdict-Anker als Stopp-Grund"
 
 # ─── Task 314 (ADR-045): Prozess-Messung real betreiben ──────────────────────
 # metrics.sh läuft als Abschluss-Schritt jedes run-pipeline.sh-Laufs (EXIT-Trap, fail-open,
@@ -6867,14 +6867,14 @@ done
 # 920 = 3.648 Bytes Rumpf). Eine spätere versehentliche Kürzung würde die Präsenz-Checks oben
 # nicht röten – deshalb ein Größen-Guard je Abschnitt (Lesson nothra/tch-gastro-services#196: Migration mit
 # Reconstruction-Assertion belegen, nicht mit Titel-Präsenz).
-ic_body_bytes_319() {  # $1 = Titel-Präfix des ### -Abschnitts
+lesson_body_bytes() {  # $1 = Titel-Präfix des ### -Abschnitts, $2 = Lesson-Datei
   awk -v anchor="$1" '
     index($0, "### ") == 1 && index($0, anchor) > 0 { found = 1; next }
     found && index($0, "### ") == 1 { exit }
     found { print }
-  ' "$FACTORY_ROOT/docs/factory/lessons/testing.md" | wc -c | tr -d ' '
+  ' "$FACTORY_ROOT/docs/factory/lessons/$2" | wc -c | tr -d ' '
 }
-assert_true "$([ "$(ic_body_bytes_319 'Coverage-Ausgabe nur in ignorierte Pfade')" -ge 910 ]; echo $?)" \
+assert_true "$([ "$(lesson_body_bytes 'Coverage-Ausgabe nur in ignorierte Pfade' testing.md)" -ge 910 ]; echo $?)" \
   "#319: der ADR-040-Abschnitt ist vollständig migriert (≥ 910 Bytes Rumpf)"
 # Der verschobene Text darf nicht auf seinen alten Kontext zeigen („siehe unten" zeigte in der
 # Lesson ins Leere, weil darunter der Coverage-Abschnitt fehlt – Deixis-Falle, Lesson nothra/tch-gastro-services#315).
@@ -7650,7 +7650,7 @@ assert_absent "$daily_metrics_flat_334" 'die liefert die Telemetrie-Ebene (OTEL,
 
 operating_flat_334=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_334" 'Telemetrie (Token/Kosten) – Default an' \
-  "#334 Doku: OPERATING.md §0.5 nennt den neuen Default"
+  "#334 Doku: OPERATING.md §0.2 nennt den neuen Default"
 assert_contains_286 "$operating_flat_334" 'run-pipeline.sh <task-id> --no-telemetry' \
   "#334 Doku: OPERATING.md nennt den Abschalt-Aufruf vollständig"
 assert_contains_286 "$operating_flat_334" 'Jeder Task-PR trägt darum eine Telemetrie-CSV im Diff.' \
@@ -8455,11 +8455,23 @@ FACTORY_DIR="$TMP_NOGIT_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 2 $? "Factory-Issue #123 fail-closed: Verzeichnis ohne git-Repo → Exit 2 (nicht still grün)"
 rm -rf "$TMP_NOGIT_123"
 
-# Gegen den echten Baum: die Dublette 040 ist aufgelöst
-out_123="$(bash "$ADR_COLLISION_123" 2>&1)"
+# Gegen den echten Baum: die Dublette 040 ist aufgelöst. Geprüft wird ein Abbild allein von docs/factory/adr/ – ADRs
+# unter docs/adr/ gehören dem Konsumenten, die ausgelieferte Suite hängt nicht von ihnen ab (Factory-ADR-064 D6).
+TMP_REAL_123="$(mktemp -d)"
+mkdir -p "$TMP_REAL_123/docs/factory/adr"
+git -C "$TMP_REAL_123" init -q
+while IFS= read -r -d '' adr_path_123; do
+  mkdir -p "$TMP_REAL_123/${adr_path_123%/*}"
+  : > "$TMP_REAL_123/$adr_path_123"
+done < <(git -C "$FACTORY_ROOT" ls-files -z -- docs/factory/adr)
+git -C "$TMP_REAL_123" add -A
+out_123="$(FACTORY_DIR="$TMP_REAL_123" bash "$ADR_COLLISION_123" 2>&1)"
 adr_collision_rc_123=$?
 assert_exit 0 "$adr_collision_rc_123" "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
 [ "$adr_collision_rc_123" -eq 0 ] || echo "$out_123" | grep '^✗' | sed 's/^/      /'
+assert_true "$(grep -qE '\([1-9][0-9]* ADRs in docs/factory/adr/' <<< "$out_123"; echo $?)" \
+  "Factory-Issue #123: das Abbild des echten Baums enthält ADRs (nicht leer grün)"
+rm -rf "$TMP_REAL_123"
 
 # Verdrahtung: pre-push.sh ruft das Gate auf und setzt bei Rot FAILED=1 (Block zwischen Aufruf und Check 6b)
 adr_wiring_123="$(sed -n '/adr-number-collision-check.sh"/,/Check 6b/p' "$CHECKS_DIR/pre-push.sh")"
@@ -8483,6 +8495,175 @@ adr_readme_123="$(cat "$ADR_DIR_123/README.md")"
 assert_contains_286 "$adr_readme_123" "adr-number-collision-check.sh" "Factory-Issue #123 AK5: ADR-README nennt das Kollisions-Gate"
 adr_069_123="$(cat "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md")"
 assert_contains_286 "$adr_069_123" "bis Factory v0.11.0 als ADR-040 geführt" "Factory-Issue #123 AK5: ADR-069 nennt ihre alte Nummer 040"
+
+# ── Factory-Issue #147 · Kollisions-Gate prüft auch die Projekt-ADRs in docs/adr/ ───────────────────────────────────
+echo ""
+echo "Factory-Issue #147 adr-number-collision-check.sh für docs/adr/:"
+TMP_ADR_147="$(mktemp -d)"
+FACTORY_ADR_147="$TMP_ADR_147/docs/factory/adr"
+PROJECT_ADR_147="$TMP_ADR_147/docs/adr"
+mkdir -p "$FACTORY_ADR_147"
+git -C "$TMP_ADR_147" init -q
+: > "$FACTORY_ADR_147/040-factory.md"
+git -C "$TMP_ADR_147" add -A
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: docs/adr/ fehlt (neues Projekt) → Exit 0"
+
+mkdir -p "$PROJECT_ADR_147"
+: > "$PROJECT_ADR_147/README.md"
+git -C "$TMP_ADR_147" add -A
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: docs/adr/ ohne nummerierte ADR → Exit 0"
+
+mkdir -p "$PROJECT_ADR_147/040-app" "$PROJECT_ADR_147/archiv"
+: > "$PROJECT_ADR_147/040-app/anhang.md"
+: > "$PROJECT_ADR_147/archiv/040-alt.md"
+: > "$PROJECT_ADR_147/040-app.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #147: gleiche Nummer je einmal in beiden Verzeichnissen → Exit 0"
+assert_contains_286 "$out_147" "1 ADRs in docs/factory/adr/, 1 ADRs in docs/adr/" \
+  "Factory-Issue #147: Erfolgsmeldung zählt beide Verzeichnisse getrennt"
+
+# Offener Index-Konflikt: git listet den Pfad je Stage einmal – keine Dublette mit sich selbst
+blob_147="$(git -C "$TMP_ADR_147" hash-object -w --stdin < /dev/null)"
+# Dateiname als Variable: ein ausgeschriebener Pfad unter docs/adr/ gälte dem ADR-Link-Check als toter Link.
+conflict_147="041-konflikt.md"
+printf "100644 %s %s\tdocs/adr/$conflict_147\n" "$blob_147" 1 "$blob_147" 2 "$blob_147" 3 |
+  git -C "$TMP_ADR_147" update-index --index-info
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: ADR im offenen Merge-Konflikt ist keine Dublette mit sich selbst → Exit 0"
+git -C "$TMP_ADR_147" update-index --force-remove "docs/adr/$conflict_147"
+
+: > "$PROJECT_ADR_147/040-entwurf.md"
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: ungetrackte Datei in docs/adr/ zählt nicht → Exit 0"
+
+: > "$PROJECT_ADR_147/040-prüfung.md"
+rm "$PROJECT_ADR_147/040-entwurf.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: Dublette in docs/adr/ (auch mit Umlaut) → Exit 1"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 040 doppelt vergeben: 040-app.md 040-prüfung.md" \
+  "Factory-Issue #147: Meldung nennt Verzeichnis, Nummer und beide Dateien"
+
+: > "$FACTORY_ADR_147/040-zweite.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: Dubletten in beiden Verzeichnissen → Exit 1"
+assert_contains_286 "$out_147" "✗ docs/factory/adr/: ADR-Nummer 040" "Factory-Issue #147: ein Lauf meldet docs/factory/adr/ …"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 040" "Factory-Issue #147: … und im selben Lauf docs/adr/"
+
+: > "$PROJECT_ADR_147/"$'041-a\n042-b.md'
+git -C "$TMP_ADR_147" add -A
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #147 fail-closed: Zeilenumbruch im Dateinamen unter docs/adr/ → Exit 2"
+rm -rf "$TMP_ADR_147"
+
+# Namen, die eine UTF-8-Locale beim Sortieren gleichsetzt (macOS), dürfen nicht verschluckt werden
+TMP_LOC_147="$(mktemp -d)"
+mkdir -p "$TMP_LOC_147/docs/adr"
+git -C "$TMP_LOC_147" init -q
+: > "$TMP_LOC_147/docs/adr/040-α.md"
+: > "$TMP_LOC_147/docs/adr/040-β.md"
+git -C "$TMP_LOC_147" add -A
+LC_ALL=en_US.UTF-8 FACTORY_DIR="$TMP_LOC_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #147: Dublette wird auch unter UTF-8-Locale bei Nicht-ASCII-Namen erkannt → Exit 1"
+rm -rf "$TMP_LOC_147"
+
+TMP_EDGE_147="$(mktemp -d)"
+EDGE_ADR_147="$TMP_EDGE_147/docs/adr"
+git -C "$TMP_EDGE_147" init -q
+out_147="$(FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #147: beide ADR-Verzeichnisse fehlen → Exit 0"
+assert_contains_286 "$out_147" "0 ADRs in docs/factory/adr/, 0 ADRs in docs/adr/" \
+  "Factory-Issue #147: beide Verzeichnisse werden geprüft, auch wenn sie fehlen"
+
+# Sonderzeichen in docs/adr/, die git quotet (Anführungszeichen, Backslash, Tab), samt Leerzeichen
+mkdir -p "$EDGE_ADR_147"
+: > "$EDGE_ADR_147/040-basis.md"
+for name_147 in '040-"zitat".md' '040-back\slash.md' $'040-ta\tb.md' '040-mit leerzeichen.md'; do
+  : > "$EDGE_ADR_147/$name_147"
+  git -C "$TMP_EDGE_147" add -A
+  FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+  assert_exit 1 $? "Factory-Issue #147: Dublette in docs/adr/ mit Sonderzeichen wird erkannt: $(printf '%q' "$name_147")"
+  git -C "$TMP_EDGE_147" rm -q -f -- "docs/adr/$name_147"
+  mkdir -p "$TMP_EDGE_147/docs/adr"
+done
+
+# Ungültiges UTF-8 im Namen: nur über den Index anlegbar (nicht jedes Dateisystem erlaubt solche Namen)
+blob_147="$(git -C "$TMP_EDGE_147" hash-object -w --stdin < /dev/null)"
+git -C "$TMP_EDGE_147" add -A
+printf '100644 %s 0\tdocs/adr/040-latin1-\xfc.md\n' "$blob_147" | git -C "$TMP_EDGE_147" update-index --index-info
+LC_ALL=en_US.UTF-8 FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #147: Dublette mit ungültigem UTF-8 im Namen wird erkannt → Exit 1"
+
+# Mehrere Dubletten je Verzeichnis: ein Lauf meldet jede
+mkdir -p "$TMP_EDGE_147/docs/factory/adr"
+for name_147 in adr/041-a adr/041-b adr/042-a adr/042-b factory/adr/050-a factory/adr/050-b factory/adr/051-a factory/adr/051-b; do
+  : > "$TMP_EDGE_147/docs/$name_147.md"
+done
+git -C "$TMP_EDGE_147" add -A -- docs
+out_147="$(FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: mehrere Dubletten in beiden Verzeichnissen → Exit 1"
+for line_147 in "docs/factory/adr/: ADR-Nummer 050 doppelt vergeben: 050-a.md 050-b.md" \
+  "docs/factory/adr/: ADR-Nummer 051 doppelt vergeben: 051-a.md 051-b.md" \
+  "docs/adr/: ADR-Nummer 041 doppelt vergeben: 041-a.md 041-b.md" \
+  "docs/adr/: ADR-Nummer 042 doppelt vergeben: 042-a.md 042-b.md"; do
+  assert_contains_286 "$out_147" "✗ $line_147" "Factory-Issue #147: ein Lauf meldet ✗ $line_147"
+done
+
+# fail-closed je Verzeichnis: ein kaputter Index trifft schon das erste, darum scheitert hier ein git-Stub gezielt nur
+# bei der Liste EINES Verzeichnisses
+mkdir -p "$TMP_EDGE_147/bin"
+cat > "$TMP_EDGE_147/bin/git" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in *" ls-files "*" $FAIL_DIR_147 "*) exit 128 ;; esac
+exec "$REAL_GIT_147" "$@"
+STUB
+chmod +x "$TMP_EDGE_147/bin/git"
+for dir_147 in docs/factory/adr docs/adr; do
+  out_147="$(PATH="$TMP_EDGE_147/bin:$PATH" REAL_GIT_147="$(command -v git)" FAIL_DIR_147="$dir_147" \
+    FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+  assert_exit 2 $? "Factory-Issue #147 fail-closed: git ls-files scheitert nur für $dir_147/ → Exit 2"
+  assert_contains_286 "$out_147" "/$dir_147 nicht lesbar" "Factory-Issue #147: die Meldung nennt $dir_147/"
+done
+rm -rf "$TMP_EDGE_147"
+
+# VERHALTEN: der pre-push-Hook eines Projekts ohne eigene Konfiguration (kein factory.config.yml) prüft docs/adr/ mit.
+# Die übrigen Gates sind per Env neutralisiert bzw. fehlen im Temp-Root und überspringen sich selbst (Muster wie #319).
+TMP_PP147="$(mktemp -d)"
+PP_ADR_147="$TMP_PP147/docs/adr"
+mkdir -p "$TMP_PP147/scripts/checks" "$TMP_PP147/scripts/lib" "$TMP_PP147/docs/adr"
+cp "$SCRIPTS_DIR/lib/gate-config.sh" "$TMP_PP147/scripts/lib/"
+cp "$CHECKS_DIR/pre-push.sh" "$ADR_COLLISION_123" "$TMP_PP147/scripts/checks/"
+mk_feature_repo "$TMP_PP147" feature/147-hook-e2e
+run_prepush_147() {
+  ( cd "$TMP_PP147" && FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_FORMAT_COMMAND=true \
+      bash scripts/checks/pre-push.sh 2>&1 )
+}
+: > "$PP_ADR_147/001-eins.md"
+git -C "$TMP_PP147" add docs
+out_147="$(run_prepush_147)"
+assert_exit 0 $? "Factory-Issue #147: pre-push ohne Konfiguration, docs/adr/ ohne Dublette → Exit 0"
+assert_contains_286 "$out_147" "1 ADRs in docs/adr/" "Factory-Issue #147: pre-push ohne Konfiguration prüft docs/adr/"
+: > "$PP_ADR_147/001-zwei.md"
+git -C "$TMP_PP147" add docs
+out_147="$(run_prepush_147)"
+assert_exit 1 $? "Factory-Issue #147: pre-push ohne Konfiguration blockiert bei Dublette in docs/adr/"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 001" "Factory-Issue #147: pre-push zeigt die Meldung des Gates"
+rm -rf "$TMP_PP147"
+
+# Doku zum Check nennt beide Verzeichnisse (OWNERSHIP.md prüft die Projekt-Suite, Factory-ADR-064 D6)
+header_147="$(sed -n '2,/^set /p' "$ADR_COLLISION_123" | grep '^#' | tr '\n' ' ')"
+readme_147="$(sed -n '/adr-number-collision-check.sh/,/^$/p' "$ADR_DIR_123/README.md" | tr '\n' ' ')"
+prepush_147="$(sed -n '/^# ─── Check 6a2:/,/^ADR_COLLISION_CHECK=/p' "$CHECKS_DIR/pre-push.sh" | grep '^#' | tr '\n' ' ')"
+for doc_147 in "Skript-Kopf|$header_147" "ADR-README|$readme_147" "Kommentar in pre-push.sh|$prepush_147"; do
+  assert_contains_286 "${doc_147#*|}" "docs/adr/" "Factory-Issue #147: ${doc_147%%|*} nennt docs/adr/"
+done
+assert_contains_286 "$header_147" "docs/factory/adr/" "Factory-Issue #147: Skript-Kopf nennt docs/factory/adr/"
+assert_contains_286 "$prepush_147" "docs/factory/adr/" "Factory-Issue #147: Kommentar in pre-push.sh nennt docs/factory/adr/"
+assert_contains_286 "$readme_147" "project ADRs in" "Factory-Issue #147: ADR-README ordnet docs/adr/ den Projekt-ADRs zu"
 
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus
@@ -8651,13 +8832,130 @@ FACTORY_MD_431="$FACTORY_ROOT/docs/factory/FACTORY.md"
 assert_true "$([[ -f "$FACTORY_MD_431" ]]; echo $?)" "#431 AK-D1: docs/factory/FACTORY.md existiert"
 for sec_431 in '## Kernprinzip' '## Nicht verhandelbare Prinzipien' '## Pipeline-Übersicht' '## Coding Guidelines' \
                '### Kern-Kurzregeln Git-Workflow (immer geladen)' '## Agent-Rollen' '## Work Tracking' \
-               '## Guardrails' '## Self-Improvement Loop'; do
+               '## Guardrails'; do
   grep -qxF -- "$sec_431" "$FACTORY_MD_431"
   assert_exit 0 "$?" "#431 AK-D1: FACTORY.md enthält den generischen Abschnitt '$sec_431'"
 done
 grep -qE '^# Development Factory · v[0-9]+\.[0-9]+\.[0-9]+$' "$FACTORY_MD_431"
 assert_exit 0 "$?" "#431 AK-D1: FACTORY.md trägt die Versionsangabe"
 
+
+# Factory-Issue #145 AK5: der Abschnitt „Self-Improvement Loop" ist entfallen; die Pflicht zu /codify trägt allein Prinzip 6.
+assert_contains_286 "$(grep -E '^6\. ' "$FACTORY_MD_431")" 'Nach jedem Feature `/codify` ausführen' "#145 AK5: Prinzip 6 trägt die Pflicht zu /codify"
+assert_true "$(! grep -qxF -- '## Self-Improvement Loop' "$FACTORY_MD_431"; echo $?)" "#145 AK5: kein eigener Abschnitt „Self-Improvement Loop“ mehr"
+
+# Factory-Issue #145 AK4: die Regeln, die geladen bleiben müssen, stehen im Abschnitt Guardrails; was die Kern-Kurzregeln 1, 5 und 8
+# schon sagen (Ruleset, commit-msg-Hook, Worktree-Aufräumen), steht dort nicht noch einmal.
+guardrails_145="$(md_section "$FACTORY_MD_431" '## Guardrails')"
+for keep_145 in 'scripts/checks/pre-commit.sh' 'scripts/checks/pre-push.sh' 'scripts/install-hooks.sh' '`commit-msg`-Hook' \
+                'scripts/install-yq.sh' 'import-context-limit-check.sh' 'Circuit Breaker' 'scripts/start-work.sh'; do
+  assert_contains_286 "$guardrails_145" "$keep_145" "#145 AK4: Guardrails nennt weiterhin $keep_145"
+done
+for dup_145 in 'protect-main' '--help' 'git worktree remove'; do
+  assert_absent "$guardrails_145" "$dup_145" "#145 AK4: Guardrails wiederholt die Kern-Kurzregel zu „${dup_145}“ nicht"
+done
+# Teile derselben Regeln, die auf eigenen Zeilen stehen und einzeln wegfallen könnten (Inventar der Task: „behalten“ bzw. „verdichtet“).
+guardrails_flat_145="$(tr '\n' ' ' <<< "$guardrails_145" | tr -s ' ')"
+for part_145 in 'vor dem Merge auf dem Feature-Branch' 'danach nur per neuem PR' 'kein eigener `wget`/`curl`-Block' \
+                'Muster für jedes weitere Fremd-Binary' 'als Lesson auslagern' 'max. 3 Review↔Implement-Iterationen, dann eskalieren' \
+                'Nie manuell branchen' 'einen eigenen Worktree'; do
+  assert_contains_286 "$guardrails_flat_145" "$part_145" "#145 AK1/AK4: Guardrails behält den Regelteil „${part_145}“"
+done
+
+# Factory-Issue #145 AK2/F2: jeder Abschnitt, auf den FACTORY.md für ausgelagerte Details verweist, existiert als Überschrift.
+# missing_sections_145 <FACTORY.md> <OPERATING.md> <git-workflow.md> – je Verweis ohne Ziel eine Zeile; `kein-verweis:…`, wenn
+# FACTORY.md auf eine der beiden Dateien gar nicht mehr mit Abschnitt verweist (der Guard prüft dann nicht ins Leere).
+missing_sections_145() {
+  local num refs title
+  refs="$(grep -F 'OPERATING.md` §' "$1" | grep -oE '§[0-9]+\.[0-9]+' | tr -d '§' | sort -u)"
+  [ -n "$refs" ] || echo "kein-verweis:OPERATING.md"
+  for num in $refs; do
+    awk -v n="$num" '$1 ~ /^#+$/ && $2 == n { ok = 1 } END { exit !ok }' "$2" || echo "OPERATING.md:§$num"
+  done
+  title='Die zwei Phasen der Factory'
+  grep -qF -- "OPERATING.md) → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$2" || echo "OPERATING.md:$title"
+  title='Eine Task = Eine Session'
+  grep -qF -- "git-workflow.md\` → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$3" || echo "git-workflow.md:$title"
+}
+OPERATING_145="$FACTORY_ROOT/docs/factory/OPERATING.md"
+GIT_WORKFLOW_145="$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md"
+sections_145="$(missing_sections_145 "$FACTORY_MD_431" "$OPERATING_145" "$GIT_WORKFLOW_145")"
+assert_true "$([ -z "$sections_145" ]; echo $?)" "#145 AK2/F2: alle Abschnittsverweise in FACTORY.md haben ein Ziel${sections_145:+ – fehlt: $sections_145}"
+MUT_SECTIONS_145="$(mktemp)"
+sed 's/^### 5\.2 /### 5.9 /' "$OPERATING_145" > "$MUT_SECTIONS_145"
+assert_contains_286 "$(missing_sections_145 "$FACTORY_MD_431" "$MUT_SECTIONS_145" "$GIT_WORKFLOW_145")" 'OPERATING.md:§5.2' \
+  "#145 AK2/F2 (Mutation): ein umnummerierter Abschnitt macht den Guard rot"
+grep -vF 'OPERATING.md` §' "$FACTORY_MD_431" > "$MUT_SECTIONS_145"
+assert_contains_286 "$(missing_sections_145 "$MUT_SECTIONS_145" "$OPERATING_145" "$GIT_WORKFLOW_145")" 'kein-verweis:OPERATING.md' \
+  "#145 AK2/F2 (Mutation): ohne Abschnittsverweis wird der Guard rot, nicht vakuös grün"
+rm -f "$MUT_SECTIONS_145"
+
+# Factory-Issue #145 AK6: je ausgelagerter Datei nennt der Eintrag dieselben Skills wie vor der Kürzung (Bestand v0.12.0,
+# code-style.md zusätzlich /implement). Der Eintrag reicht von seiner Bullet-Zeile bis zur nächsten.
+trigger_entry_145() {  # $1 = FACTORY.md, $2 = Linkziel → Eintrag ab „**Laden bei:**“, ohne Blockquote-Marker
+  sed 's/^[[:space:]]*>[[:space:]]*//' "$1" | awk -v ziel="]($2)" '
+    /^- / || /^$/ || /^\*\*Factory-Lessons/ { on = 0 }
+    /^- / && index($0, ziel) { on = 1 }
+    on { printf "%s ", $0 }' | sed -n 's/.*\*\*Laden bei:\*\*//p'
+}
+# missing_triggers_145 <FACTORY.md> – je fehlendem Trigger eine Zeile `<datei>:<trigger>`
+missing_triggers_145() {
+  local file words word entry word_list
+  while IFS='|' read -r file words; do
+    entry="$(trigger_entry_145 "$1" "$file")"
+    IFS=';' read -r -a word_list <<< "$words"
+    for word in "${word_list[@]}"; do
+      grep -qF -- "$word" <<< "$entry" || echo "$file:$word"
+    done
+  done <<'TRIGGERS'
+guidelines/git-workflow.md|`/pr-shepherd` (immer);`/review`;/security-review;/codify;Issue-Anlage;Out-of-Scope;jedem Skill;Branch-;Rebase-;Merge-;Label-
+guidelines/architecture-principles.md|`/architecture` (immer);`/review`;Schichtungs-;Kopplungs-
+guidelines/token-efficiency.md|nie automatisch
+guidelines/bash-gotchas.md|/implement;/review;/refactor;/security-review;Shell-Skripten
+lessons/testing.md|/implement;/test;/review;Skripte;Gates;Pipeline
+lessons/build-tooling.md|/implement;/review;Wegwerf-;Ignore-Muster
+lessons/code-style.md|/refactor;/review;Clean-Code;/implement;TypeScript
+lessons/factory-workflow.md|jedem Skill;Git-;Rebase-;CI-Arbeit;Pipeline-Abbruch;Turn-Limit;`.claude/**`-Patch;ADR-;Spec-;Doku-Drift;Review-/Security-Review-Runden;Issue-;`kleinfunde.md`
+TRIGGERS
+}
+missing_145="$(missing_triggers_145 "$FACTORY_MD_431")"
+assert_true "$([ -z "$missing_145" ]; echo $?)" "#145 AK6: kein Skill und keine Situation ist aus einem „Laden bei“-Trigger verschwunden${missing_145:+ – fehlt: $missing_145}"
+MUT_TRIGGERS_145="$(mktemp)"
+# trigger_mutation_145 <sed-Ausdruck> <erwartete Meldung> – entfernt einen Trigger in einer Kopie; der Guard muss ihn melden
+trigger_mutation_145() {
+  sed "$1" "$FACTORY_MD_431" > "$MUT_TRIGGERS_145"
+  assert_contains_286 "$(missing_triggers_145 "$MUT_TRIGGERS_145")" "$2" "#145 AK6 (Mutation): der Guard meldet den entfernten Trigger „$2“"
+}
+trigger_mutation_145 '/](guidelines\/bash-gotchas\.md)/,/^> *$/s#`/security-review`##' 'guidelines/bash-gotchas.md:/security-review'
+trigger_mutation_145 's#Review-/Security-Review-Runden#Security-Review-Runden#' 'lessons/factory-workflow.md:Review-/Security-Review-Runden'
+trigger_mutation_145 's#`/pr-shepherd` (immer)#`/pr-shepherd`#' 'guidelines/git-workflow.md:`/pr-shepherd` (immer)'
+trigger_mutation_145 's#`/architecture` (immer)#`/architecture`#' 'guidelines/architecture-principles.md:`/architecture` (immer)'
+rm -f "$MUT_TRIGGERS_145"
+
+# Factory-Issue #145 AK7/AK8: TypeScript-Regel – Kernsatz geladen, Volltext in der Lesson (Umfang statt nur Titel, vgl. #319).
+CLEAN_CODE_145="$(flat_286 "$FACTORY_ROOT/docs/factory/guidelines/clean-code.md")"
+for core_145 in 'TypeScript' '`undefined` ausschließt' 'echter Unsicherheitsquelle' '](../lessons/code-style.md)'; do
+  assert_contains_286 "$CLEAN_CODE_145" "$core_145" "#145 AK7: clean-code.md behält im Kernsatz „${core_145}“"
+done
+assert_absent "$CLEAN_CODE_145" 'Coverage-Tools erreichen den Zweig nie' "#145 AK7: der Volltext der TypeScript-Regel steht nicht mehr in clean-code.md"
+assert_absent "$CLEAN_CODE_145" '## Keine Fallbacks' "#145 AK7: clean-code.md hat keinen eigenen Abschnitt zur TypeScript-Regel mehr"
+TS_TITLE_145='Keine Fallbacks für vom Typsystem bereits ausgeschlossene Fälle'
+assert_true "$([ "$(lesson_body_bytes "$TS_TITLE_145" code-style.md)" -ge 1150 ]; echo $?)" "#145 AK8: der TypeScript-Abschnitt ist vollständig in lessons/code-style.md (≥ 1150 Bytes Rumpf)"
+assert_true "$(grep -qF -- "- $TS_TITLE_145" "$FACTORY_ROOT/docs/factory/lessons/INDEX.md"; echo $?)" "#145 AK8: lessons/INDEX.md führt den TypeScript-Abschnitt"
+# Die Gruppenzeile in INDEX.md und die Übersichtszeile in FACTORY.md nennen denselben Trigger – sonst fehlt /implement an einer Stelle.
+code_style_trigger_145() { grep -F -- '[`lessons/code-style.md`](' "$1" | sed -n 's/.*\*\*Laden bei:\*\* *//p'; }
+trigger_index_145="$(code_style_trigger_145 "$FACTORY_ROOT/docs/factory/lessons/INDEX.md")"
+assert_contains_286 "$trigger_index_145" '`/implement` (TypeScript' "#145 AK8: lessons/INDEX.md nennt /implement (TypeScript) als Trigger von code-style.md"
+assert_true "$([ "$trigger_index_145" = "$(code_style_trigger_145 "$FACTORY_MD_431")" ]; echo $?)" \
+  "#145 AK8: INDEX.md und FACTORY.md nennen für code-style.md denselben Trigger"
+
+# Factory-Issue #145 AK14: der datierte Nachtrag in Factory-ADR-047 trägt beide Entscheidungen (E1 Deckel, E3 TypeScript-Regel).
+addendum_145="$(awk '/^## / { on = /^## Nachtrag 20[0-9-]+ \(#145\)/ } on' "$FACTORY_ROOT/docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md" | tr '\n' ' ' | tr -s ' ')"
+for decision_145 in '`MAX_IMPORT_LINES` (750) und `MAX_IMPORT_BYTES` (38.000) bleiben' 'in `lessons/code-style.md`' 'bleibt ihr Kernsatz in `clean-code.md` geladen'; do
+  assert_contains_286 "$addendum_145" "$decision_145" "#145 AK14: ADR-047, Nachtrag #145 hält fest: ${decision_145}"
+done
 
 # AK-D5: dieselben Dateien im Dauerkontext wie vor der Änderung (Baseline in der Task-Datei).
 for g_431 in clean-code tdd-principles testing-standards; do
@@ -9003,11 +9301,11 @@ IMPL_432="$FACTORY_ROOT/.claude/commands/implement.md"
 grep -qE "$STACK_RE_432" "$IMPL_432"
 assert_exit 1 "$?" "#432 AK-K1: .claude/commands/implement.md nennt keine Stack-Begriffe des Ursprungs-Projekts mehr (Endzustand der Live-Datei)"
 
-# (AK-K2 – Inhalt von docs/project/betrieb.md – entfällt: das Betriebsdokument gehört dem adoptierenden Projekt.)
-operating_flat_432="$(flat_286 "$FACTORY_ROOT/docs/factory/OPERATING.md")"
-for ref_432 in '0.1' '0.2' '0.3' '1.4' '4.3'; do
-  assert_contains_286 "$operating_flat_432" "project/betrieb.md\` → $ref_432" "#432 AK-K2: OPERATING.md verweist für $ref_432 auf betrieb.md"
-done
+# AK-K2 abgelöst durch nothra/dev-factory#99: OPERATING.md beschreibt nur den Betrieb der Factory und verweist auf kein
+# Betriebsdokument des Projekts – die Factory liefert keins mit, der Verweis liefe beim Konsumenten ins Leere.
+operating_flat_99="$(flat_286 "$FACTORY_ROOT/docs/factory/OPERATING.md")"
+assert_true "$([ -n "$operating_flat_99" ]; echo $?)" "nothra/dev-factory#99 Vorbedingung: OPERATING.md ist lesbar und nicht leer"
+assert_absent "$operating_flat_99" 'betrieb.md' "nothra/dev-factory#99: OPERATING.md verweist auf kein Betriebsdokument des Projekts"
 
 # (AK-K1a – Abschnitt „Lokale Umgebung & Oberflächentests" in PROJECT-CONTEXT.md – entfällt: das Factory-Repo hat keine App-Umgebung.)
 
@@ -9480,12 +9778,12 @@ guard_out_70="$(pipe_grep_q_lines "$TMP_70/pre-commit-mutant.sh")"
 assert_exit 1 "$?" "#70 AK8: Mutation (Pipe in grep -q in einer Kopie von pre-commit.sh) → Guard rot"
 rm -rf "$TMP_70"
 
-# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.7 ─────
+# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.4 ─────
 # Der Anhang stufte `protect-main` früher als optionale Hygiene ein und begründete das mit dem Deploy-Gate eines
 # einzelnen Projekts. Geprüft wird nur der ausgeschnittene Anhang (Überschrift bis zur nächsten `## `-Überschrift):
 # positive Anker über flat_286, Abwesenheit kleingeschrieben, damit „Optional" am Satzanfang nicht durchrutscht.
 echo ""
-echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.7):"
+echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.4):"
 appendix_section_72() {
   awk '/^## Anhang: Branch-Protection richtig einordnen$/ { inside = 1; print; next }
        inside && /^## / { exit }
@@ -9508,12 +9806,10 @@ for anchor_72 in 'Voraussetzung' 'fail-closed' 'auch für Admins' 'umgehbar' 'Fa
 done
 assert_contains_286 "$appendix_flat_72" '`factory-integrity` als Required Check' \
   "#72 AK3: der Anhang nennt factory-integrity als Required Check im Konsumenten"
-assert_contains_286 "$appendix_flat_72" '(#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
-  "#72 AK3: der Anhang verweist auf §0.7"
+assert_contains_286 "$appendix_flat_72" '(#04-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
+  "#72 AK3: der Anhang verweist auf §0.4"
 assert_contains_286 "$appendix_flat_72" 'ersetzt das Ruleset nicht' \
   "#72 AK4: ein Deploy-Gate wird nur als zusätzliche Sicherung genannt, die das Ruleset nicht ersetzt"
-assert_contains_286 "$appendix_flat_72" '`docs/project/betrieb.md`' \
-  "#72 AK4: projektspezifische Deploy-Gate-Details verweisen auf docs/project/betrieb.md"
 for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
   'optional' 'priorität: niedrig' 'komfort obendrauf' 'kein produktions-sicherheitsthema' \
   '```' '`issue-sync`'; do

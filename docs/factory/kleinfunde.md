@@ -314,9 +314,9 @@
 
 ### Passwortloses `sudo` nur für `iptables` ist keine Sicherheitsgrenze
 
-- **Wo:** `docs/factory/OPERATING.md:201` („passwortloses `sudo` und `iptables`“), verifiziert am 2026-11-22.
+- **Wo:** `docs/factory/OPERATING.md:165` („passwortloses `sudo` und `iptables`“), verifiziert am 2026-12-27.
 - **Was:** Wer auf einem selbst gehosteten Runner `sudo` per sudoers auf `iptables` beschränkt, gewinnt keine Grenze: `iptables --modprobe=<programm>` führt ein beliebiges Programm als root aus. Am Risiko ändert das nichts, denn die Runner-UID ist mit Docker-Zugriff ohnehin root-äquivalent. Die Lücke liegt nur in der Doku, die falsche Sicherheit nahelegen kann.
-- **Fix:** In §0.6 einen Satz ergänzen: Die sudoers-Einschränkung auf `iptables` ist root-äquivalent und keine Sicherheitsgrenze. Etwa eine Zeile.
+- **Fix:** In §0.3 einen Satz ergänzen: Die sudoers-Einschränkung auf `iptables` ist root-äquivalent und keine Sicherheitsgrenze. Etwa eine Zeile.
 - **Herkunft:** `/security-review` zu Task 66 (Hinweis, Out-of-Scope, kein zusätzliches Risiko).
 
 ### Produktiv-Skripte prüfen kurze Werte per `printf | grep -q`
@@ -458,3 +458,38 @@
 - **Was:** Der Kommentar sagt, `implement` löse zu opus/20 auf; die Assertion in Zeile 105 erwartet das light-Modell (Sonnet) mit 20 Turns.
 - **Fix:** „opus/20“ durch „light/20“ ersetzen. Eine Zeile.
 - **Herkunft:** `/review` zu Task 141 (Perspektive logik; out-of-scope, bestand vor dem PR).
+
+### ADR-Kollisions-Gate prüft ein als Symlink oder Submodul angelegtes ADR-Verzeichnis nicht
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:31`, verifiziert am 2026-12-26.
+- **Was:** Ist `docs/adr` ein Symlink oder Submodul, liefert `git ls-files` nur den Eintrag selbst; das Gate besteht mit „0 ADRs“, ohne etwas zu prüfen (aus dem Code abgeleitet, nicht nachgestellt).
+- **Fix:** Vor der Liste `[ -L "$FACTORY_DIR/$adr_dir" ]` bzw. Gitlink-Modus als „nicht prüfbar“ (Exit 2) melden, mit Test. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 147, Runde 2 (Perspektive logik; außerhalb der Spec).
+
+### ADR-Kollisions-Gate verschluckt ein gescheitertes `sort`
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:49`, verifiziert am 2026-12-26.
+- **Was:** Das `return 0` nach `printf | sort -u` verdeckt trotz `pipefail` einen Fehler von `sort`; das Gate meldete „0 ADRs“ und bestünde (aus dem Code abgeleitet, nicht nachgestellt).
+- **Fix:** `return 0` streichen, damit der Aufrufer Exit 2 meldet; Test mit `sort`-Stub. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 147, Runde 4 (Perspektive qualitaet; bestand vor dem PR).
+
+### ADR-Kollisions-Gate gibt Dateinamen mit Steuerzeichen roh aus
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:60`, verifiziert am 2026-12-26.
+- **Was:** ESC oder CR im Namen einer ADR erreichen das Terminal und können die Meldung optisch verfälschen; der Exit-Code bleibt richtig. Nur mit Commit-Zugriff auslösbar.
+- **Fix:** Steuerzeichen je Name vor der Ausgabe entfernen (`tr -d '[:cntrl:]'`), mit Test. Etwa vier Zeilen.
+- **Herkunft:** `/security-review` zu Task 147 (Hinweis; bestand vor dem PR).
+
+### Kopfkommentar der Factory-CI beschreibt das Deployment des Ursprungs-Projekts
+
+- **Wo:** `.github/workflows/factory-ci.yml:10-12` („Deploy-Gate", „Promote", `/api/health`), verifiziert am 2026-12-27.
+- **Was:** `OPERATING.md` §5.3 beschreibt den Zeitpunkt des Healthchecks projektneutral, der Kommentar der ausgelieferten Workflow-Datei nicht. Kein Widerspruch, aber für Konsumenten missverständlich.
+- **Fix:** Den Kommentar neutral formulieren und auf §5.3 verweisen. Etwa drei Zeilen.
+- **Herkunft:** `/review` zu Task 99, Runde 3 (Out-of-Scope).
+
+### `.claude/settings.local.json` fehlt im Factory-Anteil der `.gitignore`
+
+- **Wo:** `docs/factory/gitignore.factory`, verifiziert am 2026-12-27.
+- **Was:** Die Datei enthält persönliche Einstellungen, unter Umständen mit Zugangsdaten in `env`. Ausgeschlossen ist sie nur über eine globale Ignore-Datei des Rechners, nicht durch die Factory.
+- **Fix:** Die Zeile `.claude/settings.local.json` in `gitignore.factory` ergänzen und `--compose` ausführen. Etwa zwei Zeilen.
+- **Herkunft:** `/security-review` zu Task 99 (Hinweis, Out-of-Scope).
