@@ -4,9 +4,9 @@ import { db } from "./index";
 import { auslage, teilnehmer, veranstaltung } from "./schema";
 import { STANDARD_CATALOG_ID } from "./catalog";
 import { createTeilnehmer } from "./teilnehmer";
-import { addZeile, createVeranstaltung, removeZeile } from "./veranstaltung";
+import { createVeranstaltung, removeZeile } from "./veranstaltung";
+import { auslageAnlegen, zeileAnlegen } from "./veranstaltung.fixtures";
 import {
-  createAuslage,
   listAuslagen,
   removeAuslage,
   setAuslageStatus,
@@ -50,7 +50,7 @@ async function trackTeilnehmer(name: string) {
 async function setupZeile(name: string) {
   const v = await trackVeranstaltung();
   const person = await trackTeilnehmer(name);
-  const zeile = await addZeile(v.id, person);
+  const zeile = await zeileAnlegen(v.id, person);
   return { veranstaltungId: v.id, teilnehmerId: person.id, zeileId: zeile.id };
 }
 
@@ -79,7 +79,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
 
   it("should_createAuslageOffen_when_created", async () => {
     const { veranstaltungId, teilnehmerId } = await setupZeile("Anna");
-    const created = await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    const created = await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
     expect(created.status).toBe("offen");
     expect(created.betragCents).toBe(500);
   });
@@ -102,7 +102,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
 
   it("should_listWithAnzeigename_when_listing", async () => {
     const { veranstaltungId, teilnehmerId } = await setupZeile("Clara");
-    await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
 
     const list = await listAuslagen(veranstaltungId);
     expect(list).toHaveLength(1);
@@ -114,7 +114,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
   // sie sichtbar; der Anzeigename fällt auf den aktuellen Teilnehmernamen zurück.
   it("should_keepAuslageVisibleWithFallbackName_when_zeileDeleted", async () => {
     const { veranstaltungId, teilnehmerId, zeileId } = await setupZeile("Nora");
-    await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
 
     await removeZeile(zeileId, veranstaltungId);
 
@@ -126,7 +126,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
   it("should_notListAuslageOfOtherVeranstaltung_when_listing", async () => {
     const eigene = await setupZeile("Dora");
     const fremde = await setupZeile("Emil");
-    await createAuslage(
+    await auslageAnlegen(
       auslageData({ veranstaltungId: fremde.veranstaltungId, teilnehmerId: fremde.teilnehmerId }),
     );
 
@@ -136,7 +136,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
 
   it("should_updateFields_when_updateAuslage", async () => {
     const { veranstaltungId, teilnehmerId } = await setupZeile("Frank");
-    const created = await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    const created = await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
 
     const updated = await updateAuslage(created.id, veranstaltungId, {
       teilnehmerId,
@@ -152,7 +152,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
   it("should_returnUndefined_when_updateAuslageVeranstaltungMismatch", async () => {
     const eigene = await setupZeile("Greta");
     const fremde = await setupZeile("Hans");
-    const created = await createAuslage(
+    const created = await auslageAnlegen(
       auslageData({ veranstaltungId: fremde.veranstaltungId, teilnehmerId: fremde.teilnehmerId }),
     );
 
@@ -170,7 +170,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
 
   it("should_toggleStatusBothDirections_when_setAuslageStatus", async () => {
     const { veranstaltungId, teilnehmerId } = await setupZeile("Ida");
-    const created = await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    const created = await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
 
     const erstattet = await setAuslageStatus(created.id, veranstaltungId, "erstattet");
     expect(erstattet?.status).toBe("erstattet");
@@ -182,7 +182,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
   it("should_returnUndefined_when_setStatusVeranstaltungMismatch", async () => {
     const eigene = await setupZeile("Jonas");
     const fremde = await setupZeile("Klaus");
-    const created = await createAuslage(
+    const created = await auslageAnlegen(
       auslageData({ veranstaltungId: fremde.veranstaltungId, teilnehmerId: fremde.teilnehmerId }),
     );
 
@@ -195,7 +195,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
 
   it("should_removeAuslage_when_removeAuslage", async () => {
     const { veranstaltungId, teilnehmerId } = await setupZeile("Lena");
-    const created = await createAuslage(auslageData({ veranstaltungId, teilnehmerId }));
+    const created = await auslageAnlegen(auslageData({ veranstaltungId, teilnehmerId }));
 
     const removed = await removeAuslage(created.id, veranstaltungId);
     expect(removed?.id).toBe(created.id);
@@ -205,7 +205,7 @@ describe.skipIf(!hasDb)("auslage data-layer (integration)", () => {
   it("should_notRemoveAuslageOfOtherVeranstaltung_when_veranstaltungIdMismatch", async () => {
     const eigene = await setupZeile("Mira");
     const fremde = await setupZeile("Noah");
-    const created = await createAuslage(
+    const created = await auslageAnlegen(
       auslageData({ veranstaltungId: fremde.veranstaltungId, teilnehmerId: fremde.teilnehmerId }),
     );
 

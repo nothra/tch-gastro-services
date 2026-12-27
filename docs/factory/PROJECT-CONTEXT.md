@@ -174,6 +174,7 @@ Relevante ADRs: siehe `docs/adr/` – insbesondere **ADR-014** (Tech-Stack-Wahl)
 2. **IDOR: DELETE/UPDATE auf Zeilen-Tabellen führen den Parent-Key im `WHERE` mit** (nicht nur den Primärschlüssel). → [`docs/project/lessons/db-drizzle.md`](../project/lessons/db-drizzle.md)
 3. **Soft-Delete: nach jedem Laden by ID `active` prüfen, bevor geschrieben wird** (die Action ist die Grenze, nicht die UI). → [`docs/project/lessons/db-drizzle.md`](../project/lessons/db-drizzle.md)
 4. **Zod: Felder auf `int4`/`text` bekommen eine Obergrenze** (`.max`/`.refine`), sonst ist der DB-Overflow die einzige Fehlergrenze. → [`docs/project/lessons/db-drizzle.md`](../project/lessons/db-drizzle.md)
+5. **Writes unterhalb der Veranstaltung sperren im selben Statement** (`db/schreibschutz.ts`, ADR-066); ein Vor-Check in der Action schützt nicht. → [`docs/project/lessons/db-drizzle.md`](../project/lessons/db-drizzle.md)
 
 ### Index der ausgelagerten Learnings
 

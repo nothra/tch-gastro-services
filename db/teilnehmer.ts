@@ -5,8 +5,8 @@ import { teilnehmer, type NewTeilnehmer, type Teilnehmer } from "./schema";
 // Data-Layer der Teilnehmer-Stammdaten (F3, #50, ADR-022). Einziger Ort mit
 // Drizzle-Queries auf die teilnehmer-Tabelle – Actions/UI greifen nie direkt zu
 // (PROJECT-CONTEXT, Separation of Concerns). Die Funktionen sind bewusst rollen-neutral;
-// der RBAC-Guard sitzt in der jeweiligen Action, damit F4 dieselbe createTeilnehmer-
-// Funktion für den Walk-in (requireRole("veranstalter")) wiederverwenden kann (ADR-022).
+// der RBAC-Guard sitzt in der jeweiligen Action. Einzige Ausnahme beim Schreiben: der Walk-in
+// (`createTeilnehmerMitZeile`, db/veranstaltung.ts) legt Teilnehmer und Zeile gemeinsam an.
 
 const teilnehmerOrder = [asc(teilnehmer.name)];
 

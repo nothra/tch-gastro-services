@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "./index";
+import { JETZT, wert, zeileOffenerVeranstaltung } from "./schreibschutz";
 import {
   catalogItems,
   veranstaltungZeile,
@@ -34,15 +35,33 @@ export type VerzehrPositionRow = {
 // ein Delta (±1). `menge + delta` wird in der DB unter Zeilensperre ausgewertet → kein Lost
 // Update bei gleichzeitigen Schreibern. `GREATEST(0, …)` klemmt bei 0 (auch nebenläufig) und
 // deckt „keine negativen Mengen" DB-seitig ab. Gibt die autoritative neue Menge zurück (das
-// RETURNING); `Promise<T | undefined>`, da Upserts leer zurückkommen können (Codify #50).
+// RETURNING) oder `undefined`, wenn nichts geschrieben wurde: die Zeile gehört nicht (mehr) zu dieser
+// Veranstaltung, oder die Veranstaltung ist nicht offen (ADR-066 D1) – auch für eine neue Position.
+// `FOR KEY SHARE` auf der Zeile nimmt die FK-Prüfung ohnehin; hier schon beim Lesen, damit eine
+// gleichzeitig entfernte Zeile ein leeres Ergebnis liefert statt eines FK-Fehlers (spec-387 FS1).
 export async function adjustMenge(
   zeileId: string,
+  veranstaltungId: string,
   catalogItemId: string,
   delta: number,
 ): Promise<VerzehrPosition | undefined> {
   const [row] = await db
     .insert(verzehrPosition)
-    .values({ zeileId, catalogItemId, menge: sql`GREATEST(0, ${delta})` })
+    .select(
+      db
+        .select({
+          id: wert(crypto.randomUUID(), verzehrPosition.id),
+          zeileId: veranstaltungZeile.id,
+          catalogItemId: wert(catalogItemId, verzehrPosition.catalogItemId),
+          menge: wert(sql`GREATEST(0, ${delta})`, verzehrPosition.menge),
+          einzelpreisCents: wert(null, verzehrPosition.einzelpreisCents),
+          createdAt: wert(JETZT, verzehrPosition.createdAt),
+          updatedAt: wert(JETZT, verzehrPosition.updatedAt),
+        })
+        .from(veranstaltungZeile)
+        .where(zeileOffenerVeranstaltung(zeileId, veranstaltungId))
+        .for("key share"),
+    )
     .onConflictDoUpdate({
       target: [verzehrPosition.zeileId, verzehrPosition.catalogItemId],
       set: {

@@ -37,22 +37,6 @@
 - **Fix:** Ein Satz im Kopfkommentar.
 - **Herkunft:** `/review` #321, Runde 2 (Nitpick).
 
-### `createWalkInAction`: Anlegen und Hinzufügen nicht atomar
-
-- **Wo:** [`app/veranstaltung/actions.ts:405-418`](../../app/veranstaltung/actions.ts) – verifiziert
-  am 2026-10-09.
-- **Was:** Statusprüfung (`:405-407`), `createTeilnehmer` (`:417`) und `addZeile` (`:418`) laufen
-  ohne gemeinsame Transaktion. Wird die Veranstaltung zwischen Prüfung und INSERT gelöscht, bleibt
-  ein Teilnehmer ohne Zeile zurück – ein Wiederholungsversuch läuft seit #404 dann in die
-  Duplikat-Warnung. Nur im Rennen zweier Geräte herstellbar; älter als #404.
-- **Fix:** Anlegen + Zeile in einer `db/`-Funktion über `runAtomic` (`db/atomic.ts`) bündeln –
-  **nie** `db.transaction()` direkt, das wirft unter dem Neon-HTTP-Treiber in INT/PRD (Lesson #345).
-  Die Teilnehmer-ID vorab per `crypto.randomUUID()` erzeugen, weil `.batch()` keine Abhängigkeit
-  zwischen den Abfragen erlaubt; der FK der Zeile lässt dann im Rennen den ganzen Batch scheitern.
-  Belegen per Treiber-Mock-Test analog `db/catalog.duplicateCatalog-driver.test.ts` plus
-  DB-Integrationstest. Aufwand: ~25 Zeilen + zwei Tests.
-- **Herkunft:** `/review` #404, Runde 1 (N1).
-
 ### `Dialog` meldet natives Schließen ohne `schliessbar`-Prüfung – Escape-Sperre ggf. umgehbar
 
 - **Wo:** [`app/components/ui/Dialog.tsx:75-81`](../../app/components/ui/Dialog.tsx) –
@@ -401,3 +385,31 @@
 - **Was:** `postgres:18-alpine` ist ein veränderlicher Tag. Der Job hat nur `contents: read` und keine Secrets.
 - **Fix:** Per `@sha256:…` pinnen, gleichzeitig in `docker-compose.yml` (`ci-db-tests.sh` vergleicht beide).
 - **Herkunft:** `/security-review` #358 (Hinweis).
+
+### Abgelehnter Write kann „nicht gefunden" melden, obwohl das Ziel existiert
+
+- **Wo:** [`app/veranstaltung/actions.ts:148`](../../app/veranstaltung/actions.ts) – `ursacheNichtGeschrieben`
+  (verifiziert am 2026-12-27).
+- **Was:** Wird ein Write wegen „abgeschlossen" abgelehnt und die Veranstaltung vor dem Nachlesen wieder geöffnet,
+  lautet die Meldung „… nicht gefunden.". Kein Datenverlust, kein falscher Erfolg, sehr kleines Zeitfenster.
+- **Fix:** Zusätzlich prüfen, ob das Ziel noch da ist, oder die Grenze im Kommentar nennen.
+- **Herkunft:** `/review` #387 (Nitpick).
+
+### Bezahlt-Prüfung: Annahme „offen heißt Einzelpreis ist NULL" steht nicht im Code
+
+- **Wo:** [`db/veranstaltung-status.ts`](../../db/veranstaltung-status.ts) – `alleZeilenBezahlt` (verifiziert am 2026-12-27).
+- **Was:** Die Prüfung rechnet mit `coalesce(einzelpreis, Katalogpreis)`, die Festschreibung setzt den Katalogpreis.
+  Die App kann den abweichenden Zustand heute nicht erzeugen.
+- **Fix:** Ein Kommentar zur Annahme.
+- **Herkunft:** `/review` #387 (Nitpick).
+
+### ADR-022 und ADR-025 beschreiben den Stand vor ADR-066
+
+- **Wo:** [`docs/adr/022-teilnehmer-datenmodell.md:56-62`](../adr/022-teilnehmer-datenmodell.md),
+  [`docs/adr/025-verzehr-erfassung-datenmodell.md:141`](../adr/025-verzehr-erfassung-datenmodell.md)
+  (verifiziert am 2026-12-27).
+- **Was:** ADR-022 sieht `createTeilnehmer` für den Walk-in vor (heute `createTeilnehmerMitZeile`); bei
+  `adjustMenge` in ADR-025 fehlt die `veranstaltungId`; die Signaturliste in
+  [`ADR-023`](../adr/023-veranstaltung-datenmodell.md) nennt noch das entfernte `addZeile`.
+- **Fix:** Kurzer Nachtrag mit Verweis auf ADR-066.
+- **Herkunft:** `/review` #387 (Nitpick).

@@ -132,13 +132,14 @@ Feedback für einen Vorgang, der real nichts verändert hat. Direkte Anwendung d
 „`.returning()` liefert `T | undefined`" (#50) auf die **Aufrufer**-Seite: der Typ allein verhindert
 den Bug nicht, wenn der Aufrufer den `undefined`-Fall nicht auswertet.
 
-**Regel:** Jede Action, die eine guarded-UPDATE-Data-Layer-Funktion (WHERE auf den erwarteten
-Vorzustand) für eine Status-Transition aufruft, muss den `undefined`-Rückgabewert explizit als
-„nebenläufig bereits im Zielzustand" behandeln und einen eigenen Fehlercode zurückgeben (z. B.
-`BEREITS_ABGESCHLOSSEN`/`BEREITS_OFFEN`), nicht stillschweigend Erfolg melden:
+**Regel:** Jede Action, die eine guarded-Write-Data-Layer-Funktion aufruft, behandelt `undefined`
+bzw. die leere Liste als Fehler, nie als Erfolg. Hat der Guard mehr als eine Bedingung, steht die
+Ursache damit **nicht** fest: Stand neu lesen und danach die Meldung wählen (seit #387, ADR-066 D6).
+`abschliessenVeranstaltung` liefert `undefined` auch, wenn inzwischen wieder eine Zeile offen ist,
+nicht nur bei „bereits abgeschlossen":
 ```ts
 const updated = await abschliessenVeranstaltung(id);
-if (!updated) return { error: "Bereits abgeschlossen." };
+if (!updated) return { error: await ursacheNachNeuemLesen(id) }; // Skizze
 return { ok: true };
 ```
 Pflicht-Begleitung: ein Test, der die Data-Layer-Funktion zweimal hintereinander aufruft und die
@@ -153,7 +154,7 @@ INT/PRD verwendete Neon-HTTP-Treiber (`db/index.ts`, ADR-014) wirft bei `.transa
 `"No transactions support in neon-http driver"` (`node_modules/drizzle-orm/neon-http/session.js`)
 – **AK2 wäre in der Zielumgebung bei jedem Aufruf fehlgeschlagen**, obwohl alle lokalen/CI-Tests
 grün waren. Genau für diesen Fall existiert bereits die projektweite Klammer `runAtomic`
-(`db/atomic.ts`, etabliert für `abschliessenVeranstaltung` in `db/veranstaltung.ts`, ADR-033 D3):
+(`db/atomic.ts`, etabliert für `abschliessenVeranstaltung` in `db/veranstaltung-status.ts`, ADR-033 D3):
 sie wählt zur Laufzeit `.batch()` (neon-http) oder `.transaction()` (node-postgres). Weder die
 ursprüngliche Implementierung noch Review-Runde 1 noch der Backend/Logik-Teil von Review-Runde 2
 fanden das – nur der dedizierte Architektur-Review-Fokus, weil er gezielt auf
@@ -286,3 +287,30 @@ umhüllt (Einzelabfrage) und direkt (Neon-HTTP `batch()` in `runAtomic`). Der di
 lokal und in der CI nie vorkommt. Wird eine kopierte Prüfung gefixt, per Grep die Geschwister-Kopien suchen und
 zusammenführen.
 
+
+### Schreibschutz abgeschlossener Veranstaltungen ist Konvention: jede Schreibfunktion sperrt im selben Statement (aus #387)
+
+Die Actions prüften den Status vorab und schrieben danach. Dazwischen konnte ein zweites Gerät die Veranstaltung
+abschließen. Die Datenbank verhindert das nicht von selbst: Eine neue Schreibfunktion ohne Sperre umgeht den Schutz
+unbemerkt, und kein Gate meldet es.
+
+**Regel (ADR-066):**
+1. Jede Schreibfunktion unterhalb der Veranstaltung (Zeilen, Verzehr, Kassieren, Auslagen) nutzt
+   `offeneVeranstaltungGesperrt` bzw. `zeileOffenerVeranstaltung` aus `db/schreibschutz.ts`, in **demselben** Statement
+   wie der Write. Der Vor-Check in der Action liefert nur die Meldung.
+2. Ein Statuswechsel, dessen Bedingung andere Zeilen liest, sperrt die Veranstaltung in einem **eigenen** Statement und
+   schreibt erst im nächsten (`wechsleStatus`), beides über `runAtomic`.
+3. Sperr-Reihenfolge: Veranstaltung → Zeile → Position. Ein Upsert unter einer Zeile sperrt sie mit `FOR KEY SHARE`,
+   sonst endet ein gleichzeitiges Entfernen im FK-Fehler `23503` statt in „nicht gefunden".
+
+**Prüfen in `/review`:** jedes neue `insert`/`update`/`delete` in `db/` auf diese Tabellen gegen Punkt 1.
+
+### Gleichzeitigkeit mit zwei echten Verbindungen testen (aus #387)
+
+**Smell:** Ein Test ruft zwei Funktionen nacheinander oder per `Promise.all` auf und gilt als Beleg für eine Sperre.
+
+**Regel:** Eine eigene `pg`-Verbindung hält im Test eine offene Transaktion, die Data-Layer-Funktion läuft dagegen;
+das Warten wird über `pg_blocking_pids` belegt (Muster: `db/schreibschutz.test.ts`). Ein Wettlauf-Test über mehrere
+Runden verlangt zusätzlich, dass jeder geprüfte Ausgang vorkommt, sonst ist er ohne einen einzigen Erfolg grün.
+Mutationsbeleg: Sperre entfernen, die Tests müssen rot werden. Den Neon-Zweig (`batch()`) deckt das nicht ab
+(`db/schreibschutz-driver.test.ts`, danach Prüfung auf INT).

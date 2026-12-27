@@ -9,7 +9,8 @@ import {
 } from "./kassierSummen";
 
 // Reine, DB-freie Kassier-Summen-/Status-Logik (F8, #55, ADR-033 D5). Single source für Anzeige
-// UND Abschluss-Gate; Beträge sind ganzzahlige Cent (ADR-021) → Summen exakt ganzzahlig.
+// UND Vor-Check des Abschlusses (verbindlich prüft das SQL-Gate, ADR-066 D5); Beträge sind
+// ganzzahlige Cent (ADR-021) → Summen exakt ganzzahlig.
 
 describe("kassierZeile", () => {
   it("should_sumVerzehrGesamt_when_getraenkeEssenKaffee", () => {

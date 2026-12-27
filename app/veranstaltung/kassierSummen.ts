@@ -1,9 +1,14 @@
 import { zeileSummen, type VerzehrPositionSum } from "@/app/_verzehr/summen";
 
 // Reine, DB-freie Kassier-Summen-/Status-Logik (F8, #55, ADR-033 D5). Bewusst ohne Drizzle/DOM,
-// damit sie zu 100 % unit-testbar ist und als SINGLE SOURCE sowohl die Anzeige als auch das
-// Abschluss-Gate (Anzahl offener Zeilen) speist – kein doppelter Wahrheitspfad. Beträge sind
-// ganzzahlige Cent (ADR-021) → Summen sind exakt ganzzahlig, keine Rundung nötig; die
+// damit sie zu 100 % unit-testbar ist. Speist die Anzeige, den Vor-Check des Abschlusses und die
+// Zahl offener Zeilen in dessen Meldung.
+//
+// Zweite Fassung beachten: Ob der Abschluss schreibt, entscheidet dieselbe Bezahlt-Regel in SQL
+// (`alleZeilenBezahlt` in db/veranstaltung-status.ts, ADR-066 D5). Wer die Regel
+// ändert, ändert beide. Der Abgleichtest in db/schreibschutz.test.ts hält sie zusammen, läuft aber nur mit DATABASE_URL.
+//
+// Beträge sind ganzzahlige Cent (ADR-021) → Summen sind exakt ganzzahlig, keine Rundung nötig; die
 // 2-Nachkommastellen-Anzeige übernimmt `formatCents` (de-DE).
 
 // Verzehr-Kategorie-Summen einer Zeile (aus `zeileSummen`, ADR-027) plus der bar kassierte
@@ -58,9 +63,9 @@ export type KassierZeileErhalten = { id: string; erhaltenCents: number | null };
 export type KassierZeilePosition = VerzehrPositionSum & { zeileId: string };
 
 // Baut je Teilnehmerzeile eine `KassierZeile` – gruppiert die Positionen nach Zeile und leitet
-// über `zeileSummen` (ADR-027) die Kategorie-Summen ab. SINGLE SOURCE der Zeilenberechnung für die
-// Kassier-Anzeige UND das Abschluss-Gate (über `kassierTagessummen(...).offeneZeilen`), damit
-// beide Wege nie auseinanderlaufen. Die Reihenfolge entspricht `zeilen` (map-stabil) – die
+// über `zeileSummen` (ADR-027) die Kategorie-Summen ab. Gemeinsame Zeilenberechnung für die
+// Kassier-Anzeige und den Vor-Check des Abschlusses (über `kassierTagessummen(...).offeneZeilen`),
+// damit beide nie auseinanderlaufen. Die Reihenfolge entspricht `zeilen` (map-stabil) – die
 // Kassier-Seite kann das Ergebnis positionsweise mit ihren Zeilen zippen.
 export function kassierZeilen(
   zeilen: readonly KassierZeileErhalten[],
@@ -95,8 +100,8 @@ export type KassierTagessummen = {
   offenerBetragCents: number;
 };
 
-// Tagessummen über alle Zeilen (Spec-AC „Tagessummen") plus die Anzahl offener Zeilen, die das
-// Abschluss-Gate (ADR-033 D3) nutzt: `offeneZeilen === 0` ⇔ abschließbar. Der offene Betrag
+// Tagessummen über alle Zeilen (Spec-AC „Tagessummen") plus die Anzahl offener Zeilen für den
+// Vor-Check des Abschlusses; verbindlich entscheidet die SQL-Fassung (Dateikopf). Der offene Betrag
 // (spec-371 AK2) zählt nur den Rest der offenen Zeilen – bezahlte Zeilen tragen 0 bei, eine
 // Überzahlung (Spende) mindert ihn also nicht.
 export function kassierTagessummen(zeilen: readonly KassierZeile[]): KassierTagessummen {

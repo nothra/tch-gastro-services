@@ -16,12 +16,10 @@ import { DB_FEHLER_FORMEN } from "@/lib/db-errors.fixtures";
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/veranstaltung", () => ({
   createVeranstaltung: vi.fn(),
-  addZeile: vi.fn(),
+  createTeilnehmerMitZeile: vi.fn(),
   addZeilen: vi.fn(),
   removeZeile: vi.fn(),
   setErhalten: vi.fn(),
-  abschliessenVeranstaltung: vi.fn(),
-  wiedereroeffnenVeranstaltung: vi.fn(),
   getVeranstaltung: vi.fn(),
   getVeranstaltungByToken: vi.fn(),
   getZeile: vi.fn(),
@@ -32,10 +30,13 @@ vi.mock("@/db/veranstaltung", () => ({
   updateVeranstaltungMeta: vi.fn(),
   deleteVeranstaltung: vi.fn(),
 }));
+vi.mock("@/db/veranstaltung-status", () => ({
+  abschliessenVeranstaltung: vi.fn(),
+  wiedereroeffnenVeranstaltung: vi.fn(),
+}));
 vi.mock("@/db/teilnehmer", () => ({
   getTeilnehmer: vi.fn(),
   getTeilnehmerByIds: vi.fn(),
-  createTeilnehmer: vi.fn(),
   findActiveByName: vi.fn(),
 }));
 // Der Mock ersetzt das ganze Modul – die Konstante muss mitgeliefert werden, sonst reichte die
@@ -68,18 +69,12 @@ vi.mock("@/lib/rate-limit", () => ({
 import { revalidatePath } from "next/cache";
 import { selfServiceVerzehrRateLimiter } from "@/lib/rate-limit";
 import { auth } from "@/auth";
-import {
-  createTeilnehmer,
-  findActiveByName,
-  getTeilnehmer,
-  getTeilnehmerByIds,
-} from "@/db/teilnehmer";
+import { findActiveByName, getTeilnehmer, getTeilnehmerByIds } from "@/db/teilnehmer";
 import { getCatalogById, getCatalogItem } from "@/db/catalog";
 import { adjustMenge, getPosition, listPositionen } from "@/db/verzehr";
 import {
-  abschliessenVeranstaltung,
-  addZeile,
   addZeilen,
+  createTeilnehmerMitZeile,
   createVeranstaltung,
   deleteVeranstaltung,
   ensureThekeForKasse,
@@ -92,8 +87,8 @@ import {
   setErhalten,
   setVeranstaltungCatalog,
   updateVeranstaltungMeta,
-  wiedereroeffnenVeranstaltung,
 } from "@/db/veranstaltung";
+import { abschliessenVeranstaltung, wiedereroeffnenVeranstaltung } from "@/db/veranstaltung-status";
 import {
   createAuslage,
   listAuslagen,
@@ -122,7 +117,6 @@ import {
 
 const authMock = vi.mocked(auth as unknown as () => Promise<Session | null>);
 const createMock = vi.mocked(createVeranstaltung);
-const addZeileMock = vi.mocked(addZeile);
 const addZeilenMock = vi.mocked(addZeilen);
 const getTeilnehmerByIdsMock = vi.mocked(getTeilnehmerByIds);
 const removeZeileMock = vi.mocked(removeZeile);
@@ -138,7 +132,7 @@ const listZeilenMock = vi.mocked(listZeilen);
 const listPositionenMock = vi.mocked(listPositionen);
 const ensureThekeMock = vi.mocked(ensureThekeForKasse);
 const getTeilnehmerMock = vi.mocked(getTeilnehmer);
-const createTeilnehmerMock = vi.mocked(createTeilnehmer);
+const createTeilnehmerMitZeileMock = vi.mocked(createTeilnehmerMitZeile);
 const findActiveByNameMock = vi.mocked(findActiveByName);
 const getCatalogItemMock = vi.mocked(getCatalogItem);
 const getCatalogByIdMock = vi.mocked(getCatalogById);
@@ -274,7 +268,7 @@ beforeEach(() => {
   getTeilnehmerByIdsMock.mockResolvedValue([person]);
   addZeilenMock.mockResolvedValue([zeile]);
   removeZeileMock.mockResolvedValue(zeile);
-  createTeilnehmerMock.mockResolvedValue(person);
+  createTeilnehmerMitZeileMock.mockResolvedValue(zeile);
   getCatalogItemMock.mockResolvedValue(cola);
   getCatalogByIdMock.mockResolvedValue(katalogB);
   setVeranstaltungCatalogMock.mockResolvedValue({ ...offeneVeranstaltung, catalogId: "kat-c" });
@@ -1006,24 +1000,24 @@ describe("createWalkInAction", () => {
     const result = await createWalkInAction(undefined, form(walkIn));
 
     expect(result).toEqual({ ok: true });
-    expect(createTeilnehmerMock).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Gustav Neu", typ: "person" }),
+    expect(createTeilnehmerMitZeileMock).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({ name: "Gustav Neu", typ: "person", mitglied: true }),
     );
-    expect(addZeileMock).toHaveBeenCalledWith("v1", person);
   });
 
   it("should_returnError_when_nameEmpty", async () => {
     const result = await createWalkInAction(undefined, form({ ...walkIn, name: "   " }));
 
     expect(result.error).toBe("Anzeigename ist erforderlich.");
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_returnError_when_nameTooLong", async () => {
     const result = await createWalkInAction(undefined, form({ ...walkIn, name: "x".repeat(201) }));
 
     expect(result.error).toBe("Anzeigename ist zu lang.");
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_returnError_when_veranstaltungClosed", async () => {
@@ -1032,7 +1026,7 @@ describe("createWalkInAction", () => {
     const result = await createWalkInAction(undefined, form(walkIn));
 
     expect(result.error).toBeDefined();
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_returnNotFound_when_veranstaltungUnknown", async () => {
@@ -1043,14 +1037,14 @@ describe("createWalkInAction", () => {
     const result = await createWalkInAction(undefined, form(walkIn));
 
     expect(result.error).toBe("Veranstaltung nicht gefunden.");
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_rejectAndNotPersist_when_userLacksVeranstalterRole", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["verwalter"]));
 
     await expect(createWalkInAction(undefined, form(walkIn))).rejects.toThrow(ForbiddenError);
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_warnWithoutPersisting_when_activeTeilnehmerWithSameNameExists", async () => {
@@ -1065,8 +1059,7 @@ describe("createWalkInAction", () => {
         "Ein aktiver Teilnehmer mit diesem Namen existiert bereits. Zum Anlegen erneut bestätigen.",
     });
     expect(findActiveByNameMock).toHaveBeenCalledWith("Gustav Neu");
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
-    expect(addZeileMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_createAndAddDespiteDuplicate_when_duplicateConfirmed", async () => {
@@ -1079,8 +1072,7 @@ describe("createWalkInAction", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(createTeilnehmerMock).toHaveBeenCalledTimes(1);
-    expect(addZeileMock).toHaveBeenCalledWith("v1", person);
+    expect(createTeilnehmerMitZeileMock).toHaveBeenCalledTimes(1);
   });
 
   it("should_notWarn_when_veranstaltungClosedAndNameDuplicate", async () => {
@@ -1092,8 +1084,7 @@ describe("createWalkInAction", () => {
     const result = await createWalkInAction(undefined, form(walkIn));
 
     expect(result).toEqual({ error: "Die Veranstaltung ist abgeschlossen und schreibgeschützt." });
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
-    expect(addZeileMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 
   it("should_returnError_when_veranstaltungIdMissing", async () => {
@@ -1102,7 +1093,7 @@ describe("createWalkInAction", () => {
     const result = await createWalkInAction(undefined, form(withoutId));
 
     expect(result.error).toBeDefined();
-    expect(createTeilnehmerMock).not.toHaveBeenCalled();
+    expect(createTeilnehmerMitZeileMock).not.toHaveBeenCalled();
   });
 });
 
@@ -1416,14 +1407,59 @@ describe("setStatusAction", () => {
     expect(abschliessenMock).not.toHaveBeenCalled();
   });
 
-  // Review-Finding W1 (#55): passiert der Vor-Check, hat aber eine nebenläufige Anfrage den
-  // Wechsel schon vollzogen, liefert der guarded UPDATE der Data-Layer `undefined` (ADR-033 D3).
-  // Die Action muss diesen No-op als „bereits …"-Fehler ausweisen, statt fälschlich `{ ok: true }`.
-  it("should_returnError_when_abschliessenReturnsUndefined", async () => {
+  // Review-Finding W1 (#55): passiert der Vor-Check, hat aber eine nebenläufige Anfrage den Stand
+  // geändert, liefert die Data-Layer `undefined`. Die Action darf dann nicht `{ ok: true }` melden,
+  // sondern liest neu und nennt die Ursache: bereits abgeschlossen oder Zeilen wieder offen
+  // (ADR-066 D6).
+  it("should_returnError_when_otherDeviceClosedMeanwhile", async () => {
+    getVeranstaltungMock
+      .mockResolvedValueOnce(offeneVeranstaltung)
+      .mockResolvedValue({ ...offeneVeranstaltung, status: "abgeschlossen" });
     abschliessenMock.mockResolvedValue(undefined);
     const result = await setStatusAction(undefined, form({ id: "v1", status: "abgeschlossen" }));
-    expect(result.error).toBe("Die Veranstaltung ist bereits abgeschlossen.");
-    expect(result.ok).toBeUndefined();
+    expect(result).toEqual({ error: "Die Veranstaltung ist bereits abgeschlossen." });
+  });
+
+  it("should_reportRecountedOffeneZeilen_when_zeilenOpenedMeanwhile", async () => {
+    // spec-387 AK7: beim Vor-Check war alles bezahlt, beim Schreiben sind zwei Zeilen offen.
+    const strich = {
+      zeileId: "z1",
+      catalogItemId: "c1",
+      menge: 1,
+      name: "Cola",
+      size: "",
+      priceCents: 250,
+      category: "getraenk" as const,
+      active: true,
+    };
+    listPositionenMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([strich, { ...strich, zeileId: "z2" }]);
+    listZeilenMock.mockResolvedValue([zeile, { ...zeile, id: "z2" }]);
+    abschliessenMock.mockResolvedValue(undefined);
+
+    const result = await setStatusAction(undefined, form({ id: "v1", status: "abgeschlossen" }));
+
+    expect(result).toEqual({ error: "Abschluss nicht möglich: 2 Zeile(n) noch offen." });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("should_reportOneOffeneZeile_when_paidAgainBeforeRecount", async () => {
+    // Beim Schreiben war eine Zeile offen, beim Nachzählen schon wieder keine: nie „0 Zeile(n)".
+    abschliessenMock.mockResolvedValue(undefined);
+
+    const result = await setStatusAction(undefined, form({ id: "v1", status: "abgeschlossen" }));
+
+    expect(result).toEqual({ error: "Abschluss nicht möglich: 1 Zeile(n) noch offen." });
+  });
+
+  it("should_returnNotFound_when_veranstaltungDeletedDuringAbschluss", async () => {
+    getVeranstaltungMock.mockResolvedValueOnce(offeneVeranstaltung).mockResolvedValue(undefined);
+    abschliessenMock.mockResolvedValue(undefined);
+
+    const result = await setStatusAction(undefined, form({ id: "v1", status: "abgeschlossen" }));
+
+    expect(result).toEqual({ error: "Veranstaltung nicht gefunden." });
   });
 
   it("should_returnError_when_wiedereroeffnenReturnsUndefined", async () => {
@@ -1571,12 +1607,12 @@ describe("adjustVerzehrAction", () => {
     const result = await boundAction(validAdjust);
 
     expect(result).toEqual({ ok: true, menge: 1 });
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", 1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", 1);
   });
 
   it("should_passNegativeDelta_when_deltaMinusOne", async () => {
     await boundAction({ ...validAdjust, delta: "-1" });
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", -1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", -1);
   });
 
   it("should_rejectAndNotPersist_when_userLacksVeranstalterRole", async () => {
@@ -1670,7 +1706,7 @@ describe("adjustVerzehrAction", () => {
     const result = await boundAction(validAdjust);
 
     expect(result).toEqual({ ok: true, menge: 1 });
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", 1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", 1);
   });
 
   it("should_allowDecrement_when_catalogItemInactiveButPositionExists", async () => {
@@ -1688,7 +1724,7 @@ describe("adjustVerzehrAction", () => {
 
     await boundAction({ ...validAdjust, delta: "-1" });
 
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", -1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", -1);
   });
 
   it("should_processNormally_when_selfServiceRateLimitExhausted", async () => {
@@ -1700,7 +1736,7 @@ describe("adjustVerzehrAction", () => {
     const result = await boundAction(validAdjust);
 
     expect(result).toEqual({ ok: true, menge: 1 });
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", 1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", 1);
     expect(tryAcquireMock).not.toHaveBeenCalled();
   });
 });
@@ -1715,7 +1751,7 @@ describe("adjustVerzehrByTokenAction", () => {
 
     expect(result).toEqual({ ok: true, menge: 1 });
     expect(getVeranstaltungByTokenMock).toHaveBeenCalledWith("tok");
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", 1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", 1);
     // AK-1 (#182): unterhalb des Rate-Limit-Schwellwerts (beforeEach: tryAcquire → true) bleibt
     // der Pfad inklusive Revalidierung unverändert.
     expect(revalidatePathMock).toHaveBeenCalledWith("/theke/tok");
@@ -1727,7 +1763,7 @@ describe("adjustVerzehrByTokenAction", () => {
     const result = await boundAction(validAdjust);
 
     expect(result).toEqual({ ok: true, menge: 1 });
-    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "c1", 1);
+    expect(adjustMengeMock).toHaveBeenCalledWith("z1", "v1", "c1", 1);
   });
 
   it("should_returnNeutralErrorAndNotPersist_when_tokenUnknown", async () => {
@@ -2075,5 +2111,133 @@ describe("removeAuslageAction", () => {
 
     expect(result.error).toBe("Auslage nicht gefunden.");
     expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+});
+
+// spec-387: Der Vor-Check sah eine offene Veranstaltung, das Schreiben traf trotzdem nichts. Die
+// Action liest den Stand neu und meldet die Ursache (ADR-066 D6) – nie einen Erfolg (FS2).
+describe("Schreibvorgang trifft nichts", () => {
+  const abgeschlossen: Veranstaltung = { ...offeneVeranstaltung, status: "abgeschlossen" };
+  const ABGESCHLOSSEN = "Die Veranstaltung ist abgeschlossen und schreibgeschützt.";
+  const strich = form({ zeileId: "z1", catalogItemId: "c1", delta: "1" });
+  const auslageIds = { veranstaltungId: "v1", id: "a1" };
+
+  const kassieren = {
+    schreibenTrifftNichts: () => setErhaltenMock.mockResolvedValue(undefined),
+    aufruf: () => kassiereZeileAction("v1", undefined, form({ zeileId: "z1", erhalten: "5" })),
+  };
+  const verzehr = {
+    schreibenTrifftNichts: () => adjustMengeMock.mockResolvedValue(undefined),
+    aufruf: () => adjustVerzehrAction("v1", undefined, strich),
+  };
+  const verzehrPerToken = {
+    schreibenTrifftNichts: () => adjustMengeMock.mockResolvedValue(undefined),
+    aufruf: () => adjustVerzehrByTokenAction("tok", undefined, strich),
+  };
+  const zeileEntfernen = {
+    schreibenTrifftNichts: () => removeZeileMock.mockResolvedValue(undefined),
+    aufruf: () => removeZeileAction(undefined, form({ veranstaltungId: "v1", zeileId: "z1" })),
+  };
+  const auslageAendern = {
+    schreibenTrifftNichts: () => updateAuslageMock.mockResolvedValue(undefined),
+    aufruf: () => updateAuslageAction("v1", "a1", undefined, form(validAuslage)),
+  };
+  const auslageErstatten = {
+    schreibenTrifftNichts: () => setAuslageStatusMock.mockResolvedValue(undefined),
+    aufruf: () => setAuslageStatusAction(undefined, form({ ...auslageIds, status: "erstattet" })),
+  };
+  const auslageLoeschen = {
+    schreibenTrifftNichts: () => removeAuslageMock.mockResolvedValue(undefined),
+    aufruf: () => removeAuslageAction(undefined, form(auslageIds)),
+  };
+  // Die drei Anlagen hängen allein am Status: treffen sie nichts, war die Veranstaltung nicht offen.
+  const hinzufuegen = {
+    schreibenTrifftNichts: () => addZeilenMock.mockResolvedValue([]),
+    aufruf: () => addZeilenAction(undefined, form({ veranstaltungId: "v1", teilnehmerId: "t1" })),
+  };
+  const neuAnlegen = {
+    schreibenTrifftNichts: () => createTeilnehmerMitZeileMock.mockResolvedValue(undefined),
+    aufruf: () =>
+      createWalkInAction(
+        undefined,
+        form({ veranstaltungId: "v1", name: "Gustav Neu", typ: "person" }),
+      ),
+  };
+  const auslageAnlegen = {
+    schreibenTrifftNichts: () => createAuslageMock.mockResolvedValue(undefined),
+    aufruf: () => createAuslageAction("v1", undefined, form(validAuslage)),
+  };
+
+  // Der Token-Weg lädt die Veranstaltung über den Token vor, liest den Stand aber per Id neu.
+  function standNachVorCheck(stand: Veranstaltung | undefined, vorCheckPerId: boolean) {
+    if (vorCheckPerId) getVeranstaltungMock.mockResolvedValueOnce(offeneVeranstaltung);
+    getVeranstaltungMock.mockResolvedValue(stand);
+  }
+
+  describe.each([
+    ["addZeilenAction", hinzufuegen],
+    ["createWalkInAction", neuAnlegen],
+    ["removeZeileAction", zeileEntfernen],
+    ["adjustVerzehrAction", verzehr],
+    ["adjustVerzehrByTokenAction", verzehrPerToken],
+    ["kassiereZeileAction", kassieren],
+    ["createAuslageAction", auslageAnlegen],
+    ["updateAuslageAction", auslageAendern],
+    ["setAuslageStatusAction", auslageErstatten],
+    ["removeAuslageAction", auslageLoeschen],
+  ])("%s", (_name, action) => {
+    it("should_reportClosed_when_closedMeanwhile", async () => {
+      // AK1–AK6. Ohne Neurendern: es tauschte den offenen Dialog samt Meldung aus.
+      standNachVorCheck(abgeschlossen, action !== verzehrPerToken);
+      action.schreibenTrifftNichts();
+
+      expect(await action.aufruf()).toEqual({ error: ABGESCHLOSSEN });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("should_reportNotFound_when_veranstaltungDeletedMeanwhile", async () => {
+      standNachVorCheck(undefined, action !== verzehrPerToken);
+      action.schreibenTrifftNichts();
+
+      expect(await action.aufruf()).toEqual({ error: "Veranstaltung nicht gefunden." });
+    });
+  });
+
+  it.each([
+    ["removeZeileAction", zeileEntfernen, "Teilnehmerzeile nicht gefunden."],
+    ["adjustVerzehrAction", verzehr, "Teilnehmerzeile nicht gefunden."],
+    ["adjustVerzehrByTokenAction", verzehrPerToken, "Teilnehmerzeile nicht gefunden."],
+    ["kassiereZeileAction", kassieren, "Teilnehmerzeile nicht gefunden."],
+    ["updateAuslageAction", auslageAendern, "Auslage nicht gefunden."],
+    ["setAuslageStatusAction", auslageErstatten, "Auslage nicht gefunden."],
+    ["removeAuslageAction", auslageLoeschen, "Auslage nicht gefunden."],
+  ])(
+    "should_reportMissingTarget_when_%sFindsVeranstaltungOffen",
+    async (_name, action, meldung) => {
+      // FS1: „abgeschlossen" erscheint nur, wenn die Veranstaltung wirklich abgeschlossen ist.
+      action.schreibenTrifftNichts();
+
+      expect(await action.aufruf()).toEqual({ error: meldung });
+    },
+  );
+
+  it("should_revalidateDetail_when_zeileRemovedMeanwhileByOtherDevice", async () => {
+    // spec-369 FS3: die schon entfernte Zeile fällt aus der Liste.
+    zeileEntfernen.schreibenTrifftNichts();
+
+    await zeileEntfernen.aufruf();
+
+    expect(revalidatePathMock).toHaveBeenCalledWith("/veranstaltung/v1");
+  });
+
+  it.each([
+    ["addZeilenAction", hinzufuegen],
+    ["createWalkInAction", neuAnlegen],
+    ["createAuslageAction", auslageAnlegen],
+  ])("should_reportClosed_when_%sRejectedAndReopenedMeanwhile", async (_name, action) => {
+    // Beim Schreiben war sie abgeschlossen, beim Nachlesen schon wieder offen.
+    action.schreibenTrifftNichts();
+
+    expect(await action.aufruf()).toEqual({ error: ABGESCHLOSSEN });
   });
 });

@@ -171,7 +171,7 @@ export async function setCatalogActive(id: string, active: boolean): Promise<Cat
 // neue Katalog-Id wird deshalb vorab client-seitig erzeugt (`catalog.id` nutzt `$defaultFn`,
 // db/schema.ts), die Quell-Artikel werden vorab gelesen (unkritischer Snapshot-Read, keine
 // Atomarität nötig), und `runAtomic` bekommt eine synchron gebaute Query-Liste – exakt das
-// Muster aus `abschliessenVeranstaltung` (db/veranstaltung.ts). Unique-Violation auf den neuen
+// Muster aus `abschliessenVeranstaltung` (db/veranstaltung-status.ts). Unique-Violation auf den neuen
 // Katalog wird weiterhin in der Server Action via `runWithUniqueCheck` übersetzt (FS1).
 export async function duplicateCatalog(
   sourceId: string,

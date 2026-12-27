@@ -70,3 +70,4 @@ passt).
 | 063 | [Verzehr-Erfassung – Größe anzeigen & gleichnamige Artikel gruppieren](063-verzehr-groesse-anzeigen-gruppieren.md) | Accepted |
 | 064 | [Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)](064-deploy-freeze-bei-rotem-gate.md) | Accepted |
 | 065 | [E2E am PR gegen eine Wegwerf-Postgres im CI-Job](065-e2e-am-pr-gegen-wegwerf-postgres.md) | Accepted |
+| 066 | [Schreibschutz abgeschlossener Veranstaltungen über eine Zeilensperre im Schreib-Statement](066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md) | Accepted |
