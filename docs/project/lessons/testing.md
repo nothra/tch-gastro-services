@@ -578,3 +578,13 @@ deren Reporter, schrieb `playwright-report/` neu und endete mit Exit 1. Der Test
 
 **Regel:** Ruft ein Test ein Werkzeug des Projekts als Kindprozess auf, neutralisiert er dessen Schreibwirkungen (hier
 `--reporter=list`) und prüft den Exit-Code, nicht nur die Ausgabe.
+
+## Nachgestellte Bibliotheksfehler und geteilte Test-Fixtures (aus #385)
+
+**Was passiert ist:** Die Katalog-Tests stellten DB-Fehler nur als `{ code }` nach. Drizzle liefert den Code bei
+Einzelabfragen aber auf `cause`; die Tests blieben grün, die App erkannte das Duplikat nicht.
+
+**Regel:** Eine nachgestellte Fehlerform einmal am echten Fehler belegen (DB-Integrationstest, der die Form selbst
+assertiert, wie in `db/veranstaltung.test.ts`; ein Prädikat, das beide Formen akzeptiert, belegt sie nicht). Von
+mehreren Testdateien genutzte Formen liegen in `<modul>.fixtures.ts` neben dem Modul. Solche Dateien importiert nur
+Testcode, nie Produktionscode.

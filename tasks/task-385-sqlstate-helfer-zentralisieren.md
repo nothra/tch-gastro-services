@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -70,7 +70,7 @@ Ohne Verhaltensänderung, aus den Nitpicks des Reviews (Runde 2):
   freigegeben).
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Zwei Projekt-Lessons ergänzt (`db-drizzle.md`, `testing.md`), Report: [`codify-385.md`](codify-385.md).
 
 ---
 Branch: `fix/385-sqlstate-helfer-zentralisieren`
