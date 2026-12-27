@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -29,8 +29,7 @@ Volltext: [`docs/specs/spec-385-sqlstate-helfer-zentralisieren.md`](../docs/spec
 - [x] AK4 – Unbekannter Katalog beim Artikel-Anlegen: „Katalog nicht gefunden." (beide Fehlerformen)
 - [x] AK5 – SQLSTATE-Prüfung existiert genau einmal, Katalog- und Veranstaltungs-Actions nutzen sie
 - [x] AK6 – Veranstaltungs-Actions verhalten sich unverändert (beide Fehlerformen)
-- [ ] AK7 – DB-Integrationstest belegt die Erkennung am echten Fehler (`23505` und `23503`)
-  – Test geschrieben, aber noch nicht gelaufen (siehe Notizen „Nachtest")
+- [x] AK7 – DB-Integrationstest belegt die Erkennung am echten Fehler (`23505` und `23503`)
 - [x] FS1 – Anderer SQLSTATE wird weitergeworfen
 - [x] FS2 – Fehler ohne Code/`cause` und Nicht-Fehler werden weitergeworfen, kein Absturz der Prüfung
 - [x] FS3 – `23503` und `23505` werden nie verwechselt
@@ -44,8 +43,8 @@ Volltext: [`docs/specs/spec-385-sqlstate-helfer-zentralisieren.md`](../docs/spec
   `{ code }` nach und blieben deshalb trotz Bug grün. Beide Formen liefert jetzt `lib/db-errors.fixtures.ts` an alle
   Action-Tests; Beleg gegen die echte DB: `db/veranstaltung.test.ts`, `db/catalog.test.ts`.
 - RED-Beleg: mit der alten Katalog-Logik im neuen Helfer scheiterten genau die 8 Fälle der umhüllten Form.
-- **Nachtest (offen, AK7):** Die DB-Tests in `db/catalog.test.ts` liefen in der /implement-Session nicht (Kommando mit
-  `.env.local` nicht freigegeben). Vor dem Merge lokal ausführen (Kommando unten) oder am PR in der CI ablesen.
+- **Nachtest (AK7, erledigt 2026-12-27):** `db/catalog.test.ts` lief gegen die lokale DB: 44 von 44 grün, keiner
+  übersprungen.
 - In Produktion kommen beide Formen vor: Einzelabfragen umhüllt, `runAtomic` → `batch()` (Katalog duplizieren) direkt.
   Lokal ist auch dieser Weg umhüllt; die direkte Form braucht deshalb Unit-Tests.
 - DB-Tests werden ohne `.env.local` still übersprungen: `pnpm dotenv -e .env.local -- vitest run db/catalog.test.ts`.
