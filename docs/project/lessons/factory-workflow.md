@@ -102,3 +102,6 @@ der zweite wäre ohne Nachziehen im Refactor-Schritt unbemerkt geblieben.
 **Regel:** Wer in `/implement` oder `/refactor` Zeilen **vor** einem im Glossar referenzierten Eintrag einfügt, entfernt oder
 verschiebt, greppt `grep -n "<Dateiname>:" docs/ux/glossar.md` und zieht die Zeilennummer im selben Schritt nach – nach dem
 letzten Edit der Datei, nicht nach dem ersten.
+
+**Rezidiv (#416):** `/implement` verschob Zeilen in `TeilnehmerAnlegen.tsx` und `schema.ts`, ohne das Glossar nachzuziehen;
+erst `/review` fand es, behoben in `/refactor`.

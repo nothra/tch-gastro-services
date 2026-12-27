@@ -5,6 +5,17 @@
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
 > Neue Learnings kommen hierher (nicht in den @import-Pfad) – siehe `/codify` + Factory-ADR-037.
 
+### Überstimmbare Warnung: Bestätigung trägt den gewarnten Wert, nie `true` (aus #416)
+
+**Smell:** Die Duplikat-Warnung beim Anlegen eines Teilnehmers wurde über `confirmDuplicate=true` überstimmt. Wer nach der
+Warnung den Namen änderte, legte damit auch ein anderes Duplikat ohne erneute Warnung an – die Bestätigung war an keinen
+Wert gebunden.
+
+**Regel:** Kann eine Eingabe eine serverseitige Warnung überstimmen, sendet der Zweitversuch den Wert, vor dem gewarnt wurde,
+und die Action vergleicht ihn mit der validierten Eingabe (`istUnbestaetigtesDuplikat`). In der Oberfläche Warnung,
+Button-Text und Bestätigungswert aus **einem** abgeleiteten Wert bilden (`useGewarnterName`), nicht per Effekt zurücksetzen.
+Test: Wert nach der Warnung ändern, dazu `true` und ein fremder Wert.
+
 ### `useActionState` + Inline-Toggle: ESLint `react-hooks/set-state-in-effect` (aus #49)
 
 Bei Inline-Edit-Formularen entsteht der Reflex, den Erfolgsfall über einen `useEffect` zu

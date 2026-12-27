@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -75,6 +75,9 @@ _Keine._
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- Neue Projekt-Lesson: Bestätigung einer Warnung an den gewarnten Wert binden (`docs/project/lessons/frontend-react.md`).
+- Rezidiv der Glossar-Zeilendrift (#423) an der Lesson vermerkt.
+- Zwei UI-Nitpicks aus `/review` als Kleinfunde abgelegt. Report: `tasks/codify-416.md`.
 
 ---
 Branch: `fix/416-duplikat-bestaetigung-an-gewarnten-namen-binden`
