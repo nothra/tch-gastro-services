@@ -20,7 +20,19 @@ Gemeinsame Umsetzung von #385 (Bug) und #118 (Tech-Debt); beide Issues schließt
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+Volltext: [`docs/specs/spec-385-sqlstate-helfer-zentralisieren.md`](../docs/specs/spec-385-sqlstate-helfer-zentralisieren.md).
+„Beide Fehlerformen" = SQLSTATE direkt am Fehler und auf `cause`.
+
+- [ ] AK1 – Artikel anlegen, Duplikat: Meldung statt Fehler (beide Fehlerformen)
+- [ ] AK2 – Artikel ändern, Duplikat: Meldung statt Fehler (beide Fehlerformen)
+- [ ] AK3 – Katalogname vergeben (anlegen, umbenennen, duplizieren): Meldung statt Fehler (beide Fehlerformen)
+- [ ] AK4 – Unbekannter Katalog beim Artikel-Anlegen: „Katalog nicht gefunden." (beide Fehlerformen)
+- [ ] AK5 – SQLSTATE-Prüfung existiert genau einmal, Katalog- und Veranstaltungs-Actions nutzen sie
+- [ ] AK6 – Veranstaltungs-Actions verhalten sich unverändert (beide Fehlerformen)
+- [ ] AK7 – DB-Integrationstest belegt die Erkennung am echten Fehler (`23505` und `23503`)
+- [ ] FS1 – Anderer SQLSTATE wird weitergeworfen
+- [ ] FS2 – Fehler ohne Code/`cause` und Nicht-Fehler werden weitergeworfen, kein Absturz der Prüfung
+- [ ] FS3 – `23503` und `23505` werden nie verwechselt
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
@@ -30,10 +42,13 @@ Gemeinsame Umsetzung von #385 (Bug) und #118 (Tech-Debt); beide Issues schließt
 - Die Katalog-Tests (`actions.test.ts`, `catalog-management-actions.test.ts`) stellen nur die unumhüllte Form
   `{ code }` nach und bleiben deshalb trotz Bug grün. Umhüllte Form: `umhuellterDbFehler` in
   `app/veranstaltung/actions.test.ts`; Beleg gegen die echte DB: `db/veranstaltung.test.ts`.
+- In Produktion kommen beide Formen vor: Einzelabfragen umhüllt, `runAtomic` → `batch()` (Katalog duplizieren) direkt.
+  Lokal ist auch dieser Weg umhüllt; die direkte Form braucht deshalb Unit-Tests.
+- DB-Tests werden ohne `.env.local` still übersprungen: `pnpm dotenv -e .env.local -- vitest run db/catalog.test.ts`.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
-- `runWithUniqueCheck` mitvereinheitlichen? In #118 nur optional; genutzt wird es allein in den Katalog-Actions.
+Keine. `runWithUniqueCheck` bleibt in den Katalog-Actions (Spec Q1); kein ADR nötig (Spec Q2).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
