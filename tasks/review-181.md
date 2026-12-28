@@ -10,32 +10,32 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [architektur] `docs/adr/067-zugangslink-aushang-als-pdf.md:125` (betrifft `app/_zugang/ZugangTeilen.tsx:34`, `app/api/veranstaltung/[id]/aushang/route.ts:55`) – „Drucken“ in der installierten iOS-App (Sitzung im neuen Tab, Rückweg) ist nicht belegt. Der ADR verlangt die Prüfung auf einem iPhone „vor dem Abschluss“, die Task-Datei führt sie als offen, und die E2E-Spec ruft das PDF nur per `page.request.get` ab, ohne den Link zu klicken. Wichtig, weil iOS Zielumgebung ist und ein Fehlschlag die Kernfunktion dort unbrauchbar machte. Das iOS-Verhalten selbst ist nicht nachgeprüft (kein Gerät). **Nur durch einen Menschen lösbar:** vor dem Merge auf der Preview prüfen und das Ergebnis in ADR und Task-Datei festhalten; scheitert es, `Content-Disposition: attachment` setzen (Rückfallweg im ADR).
+
+Keine.
 
 ## Nitpicks (optional)
-- [ ] [logik, architektur] `app/api/veranstaltung/[id]/aushang/route.ts:18` – Ablehnungen kommen als JSON, der Link öffnet aber einen neuen Tab. Wurde die Veranstaltung inzwischen abgeschlossen (FS2), sieht der Nutzer rohes `{"error":"…"}`. FS2 ist erfüllt und das Format entspricht dem Abschlussbericht; eine lesbare Textantwort wäre freundlicher.
-- [ ] [qualitaet, architektur] `app/veranstaltung/pfade.ts:6` – `THEKE_VERWALTUNG_PATH` nutzt nur `actions.ts`, `lib/navigation.ts:22` führt denselben Pfad als Literal, und der Kopfkommentar der Datei passt nicht zur neuen Konstante. Eine lokale Konstante in `actions.ts` genügt.
-- [ ] [logik] `app/_zugang/aushangPdf.test.ts:86` – Die Ein-Seiten-Tests nutzen nur Titel ohne Leerzeichen. Ungünstig umbrechende Wörter ergeben mehr Zeilen; rechnerisch passt auch das auf eine Seite (nicht gemessen). Ein Fall wie `("W".repeat(18) + " ").repeat(11).slice(0, 200)` sichert es ab.
-- [ ] [logik] `app/_zugang/aushangPdf.ts:33` – Zeichen außerhalb des westlichen Zeichensatzes (z. B. Emoji) erscheinen im Titel nicht korrekt, ohne Hinweis an den Nutzer. In ADR-067 bewusst in Kauf genommen, kein Handlungszwang.
-- [ ] [qualitaet] `app/_zugang/aushangPdf.ts:11` – Der Kommentar „Rund 12 cm; gefordert sind mindestens 8 cm“ vergleicht verschiedene Größen: 340 pt enthalten die Ruhezone, der Code selbst misst rund 10 cm.
-- [ ] [qualitaet] `app/_zugang/aushangPdf.test.ts:63` – Der Größentest prüft die Breite einschließlich Ruhezone. Bei genau 227 pt bliebe er grün, obwohl der Code unter 8 cm läge. Der heutige Wert erfüllt AK4.
-- [ ] [qualitaet] `app/_zugang/aushangPdf.test.ts:72` – Der Test prüft den Aufruf von `QRCode.toString` per Spy (Implementierungsdetail); `mockRestore()` läuft bei einem Fehlschlag nicht.
-- [ ] [qualitaet] `app/_zugang/aushangPdf.ts:27` – Titelgrößen und QR-Maße sind benannt, die übrigen Schriftgrößen und Abstände stehen als Zahlen im Dokument. Für ein einzelnes Layout vertretbar.
-- [ ] [qualitaet] `app/_zugang/zugangsUrl.ts:3` – „Einzige Stelle, die aus dem Token die Adresse baut“ gilt nur für die absolute Adresse; den Pfad baut auch `thekePath` in `app/veranstaltung/actions.ts:71`. Kommentar präzisieren.
-- [ ] [architektur] `app/_zugang/zugangsUrl.ts:5` – Die Adresse folgt dem aufgerufenen Host. Wer über INT oder eine Preview druckt, hängt dauerhaft einen QR-Code auf diesen Host auf. Ein Satz unter „Konsequenzen“ in ADR-067 genügt.
-- [ ] [qualitaet] `app/verwaltung/theke/page.tsx:17`, `app/api/veranstaltung/[id]/aushang/route.ts:28`, `lib/navigation.ts:22` – Die Rollenmenge „darf die Theke sehen“ steht dreimal als Literal. Eine benannte Konstante verhindert, dass Menü, Seite und Route auseinanderlaufen.
-- [ ] [architektur] `docs/specs/spec-373-listenseiten-liste-zuerst.md:26` – Die gesetzte Entscheidung „Zugriff nur `verwalter`“ steht unverändert da, der Änderungshinweis folgt erst ab Zeile 95. Dort kurz auf spec-181 verweisen.
-- [ ] [qualitaet] `e2e/zugang-drucken.spec.ts:62` – Der Veranstaltungs-Test räumt ohne `try/finally` auf; bricht er vorher ab, bleibt die Testveranstaltung liegen. Er bündelt zudem mehrere Kriterien (AK6, AK8, FS1 bis FS3).
+- [ ] [qualitaet, architektur] `app/veranstaltung/actions.ts:706` – `revalidatePath("/verwaltung/theke")` nutzt ein Pfad-Literal, die übrigen Pfade der Datei sind benannt (Zeilen 67–71). Eine lokale Konstante neben diesen Helfern wäre einheitlicher. Die frühere Konstante in `pfade.ts` wurde in der Nacharbeit entfernt, gemeint ist hier nur eine lokale.
+- [ ] [logik] `app/_zugang/aushangPdf.test.ts:103` – Die große Titelschrift (28 pt) ist nur mit 60 × „W“ ohne Leerzeichen geprüft. Ungünstig umbrechende Wörter brauchen mehr Zeilen; überschlägig passt auch das auf eine Seite (nicht gemessen). Eine weitere `it.each`-Zeile sichert AK2 gegen spätere Layoutänderungen ab.
+- [ ] [qualitaet] `app/_zugang/aushangModell.ts:12` – `AushangVeranstaltung` verlangt für jeden Typ `datum` und `kasse`, genutzt wird je Typ nur eines. Eine diskriminierte Union würde das im Typ ausdrücken.
+- [ ] [qualitaet] `app/_zugang/aushangPdf.ts:28` – Titelgröße und QR-Breite sind benannt, die übrigen Schriftgrößen und Ränder stehen als Zahlen im Dokument. Laut Task-Datei bewusst belassen, kein Handlungszwang.
+- [ ] [qualitaet] `app/_zugang/aushangPdf.test.ts:34` – In `/\/Type \/Page\b(?!s)/g` ist `(?!s)` wirkungslos, `\b` schließt „Pages“ bereits aus.
+- [ ] [qualitaet] `app/_zugang/aushangPdf.test.ts:79` – Der Test prüft Adresse und Ruhezone per Spy auf `QRCode.toString` und belegt nicht, dass das eingebettete SVG dieses Ergebnis ist. Laut Task-Datei bewusst belassen (keine neue Abhängigkeit), kein Handlungszwang.
+- [ ] [qualitaet] `e2e/zugang-drucken.spec.ts:132` – Der Veranstalter-Test setzt die geseedete Theke der Montagsrunde voraus (`db/seed.ts:33`), ohne es zu erwähnen. Ein kurzer Kommentar hilft bei der Fehlersuche.
+- [ ] [architektur] `docs/anleitung/veranstalter/anleitung.md:9` – „Die Bilder zeigen die App zu diesem Zeitpunkt“ steht nun beim 28. Dezember 2026, erneuert wurde in diesem PR nur Bild 07. Ein Zusatz wie „Bild 07 neu, übrige Bilder älter“ wäre genauer.
 
 ## Positives
-- Die Prüfreihenfolge der Route entspricht ADR-067 D1, und die Rolle wird vor dem ersten DB-Zugriff geprüft. Jede Ablehnung ist getestet.
-- QR-Code und abgedruckter Link entstehen aus demselben `modell.url` und können nicht auseinanderlaufen (AK5).
-- `app/_zugang/` importiert nichts aus Feature-Ordnern: reines Modell, reine Dokument-Definition, dünner Renderer.
-- Die `pdfmake`-Einrichtung liegt nur noch in `lib/pdf.ts`; Tests belegen, dass lokale Dateien und externe URLs abgelehnt werden.
-- `ZugangTeilen` und `LinkKopieren` sind samt Tests verschoben, nicht kopiert.
-- Routen-Doku, Glossar, ADR-Index und Anleitung sind im selben PR nachgezogen.
+- Die Route hält die Prüfreihenfolge aus ADR-067 D1 ein. Jede Ablehnung ist getestet, auch dass kein Token in der Antwort steht (FS1 bis FS3).
+- `zugangsUrl.ts` ist die einzige Quelle der Adresse; Bildschirm, QR-Code und abgedruckter Link können nicht auseinanderlaufen (AK5).
+- `THEKE_ANSICHT_ROLLEN` ist die gemeinsame Quelle für Menü, Seite und Route, durchgesetzt wird serverseitig. Die Theken-Seite lädt ohne passende Rolle keine Daten.
+- `app/_zugang/` importiert nichts aus Feature-Ordnern; Modell, Dokument-Definition und Renderer sind getrennt.
+- Die `pdfmake`-Einrichtung liegt nur noch in `lib/pdf.ts`, die gesperrten Datei- und URL-Zugriffe sind getestet.
+- Der Größentest misst den QR-Code ohne Ruhezone (AK4), und die Seitenzählung hat eine eigene Gegenprobe.
+- Routen-Doku, Glossar, ADR-Index und spec-373 sind im selben PR nachgezogen.
 
-**Prüfumfang:** Zwei Perspektiven haben Vitest für die betroffenen Bereiche ausgeführt (287 bzw. 72 Tests, grün), logik dazu den Routen-Doku-Check. E2E, Lint und Build liefen in diesem Review nicht.
+## Out-of-Scope
+- [qualitaet] Der Login-Helfer liegt in 16 E2E-Specs als Kopie vor. Bereits als Kleinfund erfasst (`docs/project/kleinfunde.md:259`), daher kein neuer Eintrag.
+
+**Prüfumfang:** Alle drei Perspektiven haben nur gelesen. Unit-, DB- und E2E-Tests, Lint und Build liefen in diesem Review nicht; die CI-Ergebnisse in der Task-Datei wurden nicht nachgeprüft. Das Wichtige Finding der Vorrunde (iOS-App) ist laut Task-Datei durch die Prüfung von Hand am 2026-12-28 erledigt. Der Scan eines Papierausdrucks steht noch aus.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
