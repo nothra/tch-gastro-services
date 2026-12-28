@@ -57,7 +57,7 @@ describe("AppHeader", () => {
     expect(screen.queryByRole("button", { name: /Abmelden/i })).not.toBeInTheDocument();
   });
 
-  it("should_showOnlyVeranstaltungen_when_roleIsVeranstalter", async () => {
+  it("should_showVeranstaltungenAndTheke_when_roleIsVeranstalter", async () => {
     loginWithRoles(["veranstalter"]);
 
     render(await AppHeader());
@@ -65,8 +65,11 @@ describe("AppHeader", () => {
     expect(screen.getByRole("link", { name: "Veranstaltungen" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Katalog" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Teilnehmer" })).not.toBeInTheDocument();
-    // spec-373 AK3.4: ohne `verwalter` kein Theke-Eintrag.
-    expect(screen.queryByRole("link", { name: "Theke" })).not.toBeInTheDocument();
+    // spec-181 AK14: genau ein Theke-Eintrag, auch ohne `verwalter`.
+    expect(screen.getByRole("link", { name: "Theke" })).toHaveAttribute(
+      "href",
+      "/verwaltung/theke",
+    );
   });
 
   it("should_showKatalogTeilnehmerAndTheke_when_roleIsVerwalter", async () => {

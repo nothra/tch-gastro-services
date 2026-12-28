@@ -7,6 +7,8 @@ Accepted
 > **Teilweise ergänzt durch [ADR-057](057-header-konto-menue-startseite-oeffentlicher-header.md)** (#374):
 > Konto-Menü statt dauerhaft sichtbarem E-Mail-Text und „Abmelden“-Button, Wortmarke im Header,
 > Startseite mit offenen Veranstaltungen, `PublicHeader` auf `theke/[token]`. Der Rest dieser ADR gilt weiter.
+>
+> **Ergänzt durch [ADR-067](067-zugangslink-aushang-als-pdf.md) D4** (#181): `NavItem` trägt `requiredRoles` (mehrere Rollen) statt `requiredRole`.
 
 ## Kontext
 

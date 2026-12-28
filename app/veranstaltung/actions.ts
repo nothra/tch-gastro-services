@@ -69,6 +69,7 @@ const verzehrPath = (id: string) => `${detailPath(id)}/verzehr`;
 const auslagenPath = (id: string) => `${detailPath(id)}/auslagen`;
 const kassierenPath = (id: string) => `${detailPath(id)}/kassieren`;
 const thekePath = (token: string) => `/theke/${token}`;
+const THEKE_VERWALTUNG_PATH = "/verwaltung/theke";
 
 const NOT_FOUND = "Veranstaltung nicht gefunden.";
 const NOT_OFFEN = "Die Veranstaltung ist abgeschlossen und schreibgeschützt.";
@@ -703,6 +704,7 @@ export async function ensureThekeAction(
     if (!isUniqueViolation(error)) throw error;
   }
   revalidatePath(VERANSTALTUNG_LISTE_PATH);
+  revalidatePath(THEKE_VERWALTUNG_PATH);
   return { ok: true };
 }
 

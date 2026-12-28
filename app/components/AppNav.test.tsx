@@ -9,8 +9,8 @@ const pathnameMock = vi.fn<() => string>(() => "/");
 vi.mock("next/navigation", () => ({ usePathname: () => pathnameMock() }));
 
 const items: NavItem[] = [
-  { label: "Veranstaltungen", href: "/veranstaltung", requiredRole: "veranstalter" },
-  { label: "Katalog", href: "/verwaltung/katalog", requiredRole: "verwalter" },
+  { label: "Veranstaltungen", href: "/veranstaltung", requiredRoles: ["veranstalter"] },
+  { label: "Katalog", href: "/verwaltung/katalog", requiredRoles: ["verwalter"] },
 ];
 
 const signOutAction = vi.fn(async () => {});

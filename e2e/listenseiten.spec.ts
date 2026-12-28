@@ -199,7 +199,8 @@ test.describe("Listenseiten – Liste zuerst, Anlegen per Dialog (#373)", () => 
     await expect(page).toHaveURL(/\/verwaltung\/theke$/);
 
     // AK3.2: bisheriges Formular, idempotentes Einrichten mit Erfolgsmeldung.
-    await expect(page.getByLabel("Kasse")).toBeVisible();
+    // `exact`: der Bereich „Vereinskasse" (spec-181) träfe sonst als Teilstring mit.
+    await expect(page.getByLabel("Kasse", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Einrichten" }).click();
     await expect(toast(page, "Theke angelegt")).toBeVisible();
   });

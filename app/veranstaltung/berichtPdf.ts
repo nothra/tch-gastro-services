@@ -1,6 +1,6 @@
-import pdfMake from "pdfmake";
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import { formatCents } from "@/lib/money";
+import { pdfBuffer } from "@/lib/pdf";
 import {
   artikelBezeichnung,
   gesamtabrechnungsZeilen,
@@ -26,25 +26,6 @@ import {
 // Umfangs-Zweigs, damit der etablierte vollständige Bericht unberührt bleibt (spec-324 AC6). Die
 // Dokument-Definitionen sind je Renderer als reine Funktion herausgezogen (`*Dokument`), damit der
 // Inhalt ohne PDF-Parsing prüfbar ist.
-
-// pdfmake läuft hier in Node: die 14 PDF-Standardschriften (Helvetica) sind in pdfkit eingebaut,
-// darum wird KEIN Virtual File System / kein Font-Download gebraucht. Die Access-Policies werden
-// fail-closed gesetzt (keine externen URL-/Datei-Zugriffe beim Rendern) – Modul-Singleton, einmalig.
-//
-// Die eingebauten Standardschriften reicht pdfmake als „lokale Datei" (den Font-Namen) durch die
-// Local-Access-Policy; ein pauschales Deny würde sie mitblockieren. Darum werden genau die hier
-// registrierten Helvetica-Varianten erlaubt und jeder echte Dateipfad weiterhin abgelehnt.
-const STANDARD_FONTS: Record<string, string> = {
-  normal: "Helvetica",
-  bold: "Helvetica-Bold",
-  italics: "Helvetica-Oblique",
-  bolditalics: "Helvetica-BoldOblique",
-};
-const ERLAUBTE_FONT_DATEIEN = new Set(Object.values(STANDARD_FONTS));
-
-pdfMake.setFonts({ Helvetica: STANDARD_FONTS });
-pdfMake.setUrlAccessPolicy(() => false);
-pdfMake.setLocalAccessPolicy((path) => ERLAUBTE_FONT_DATEIEN.has(path));
 
 const EUR = (cents: number): string => formatCents(cents);
 
@@ -292,9 +273,9 @@ export function berichtPdfGetraenkeDokument(modell: BerichtGetraenkeModell): TDo
 }
 
 export async function berichtPdf(modell: BerichtModell): Promise<Buffer> {
-  return pdfMake.createPdf(berichtPdfDokument(modell)).getBuffer();
+  return pdfBuffer(berichtPdfDokument(modell));
 }
 
 export async function berichtPdfGetraenke(modell: BerichtGetraenkeModell): Promise<Buffer> {
-  return pdfMake.createPdf(berichtPdfGetraenkeDokument(modell)).getBuffer();
+  return pdfBuffer(berichtPdfGetraenkeDokument(modell));
 }

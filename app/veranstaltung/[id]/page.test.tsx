@@ -79,8 +79,12 @@ vi.mock("./VeranstaltungLoeschen", () => ({
     </button>
   ),
 }));
-vi.mock("./ZugangTeilen", () => ({
-  ZugangTeilen: ({ token }: { token: string }) => <div data-testid="zugang-teilen">{token}</div>,
+vi.mock("@/app/_zugang/ZugangTeilen", () => ({
+  ZugangTeilen: ({ id, token }: { id: string; token: string }) => (
+    <div data-testid="zugang-teilen" data-id={id}>
+      {token}
+    </div>
+  ),
 }));
 // Der Stub zeigt Auslöser UND Inhalt dauerhaft: geprüft wird hier, WELCHE Inhalte in welchem
 // Kopf-Dialog landen – das Öffnen/Schließen deckt `KopfDialog.test.tsx` ab.
@@ -719,6 +723,8 @@ describe("VeranstaltungDetailPage – Dialog „Link & QR teilen“ (spec-391 AK
 
     const inhalt = within(screen.getByTestId("inhalt Link & QR teilen"));
     expect(inhalt.getByTestId("zugang-teilen")).toHaveTextContent("abc123");
+    // spec-181 AK6: „Drucken" im Dialog führt zum Blatt genau dieser Veranstaltung.
+    expect(inhalt.getByTestId("zugang-teilen")).toHaveAttribute("data-id", "v-1");
   });
 
   it("should_loadNoKataloge_when_abgeschlossen", async () => {

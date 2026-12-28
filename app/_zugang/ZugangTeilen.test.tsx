@@ -20,25 +20,35 @@ beforeEach(() => {
 
 describe("ZugangTeilen", () => {
   it("should_buildThekeUrlFromToken", async () => {
-    render(await ZugangTeilen({ token: "tok-1" }));
+    render(await ZugangTeilen({ id: "v-1", token: "tok-1" }));
 
     expect(absoluteUrlMock).toHaveBeenCalledWith("/theke/tok-1");
   });
 
   it("should_showLinkToThekeRoute", async () => {
-    render(await ZugangTeilen({ token: "tok-1" }));
+    render(await ZugangTeilen({ id: "v-1", token: "tok-1" }));
 
     const link = screen.getByDisplayValue("https://gastro.example.org/theke/tok-1");
     expect(link).toBeInTheDocument();
   });
 
   it("should_renderQrForTheThekeUrl", async () => {
-    render(await ZugangTeilen({ token: "tok-1" }));
+    render(await ZugangTeilen({ id: "v-1", token: "tok-1" }));
 
     expect(toStringMock).toHaveBeenCalledWith(
       "https://gastro.example.org/theke/tok-1",
       expect.objectContaining({ type: "svg" }),
     );
     expect(screen.getByTestId("qr")).toBeInTheDocument();
+  });
+
+  it("should_openAushangOfThisVeranstaltungInNewTab_when_druckenOffered", async () => {
+    // spec-181 AK6, ADR-067 D1: gedruckt wird aus dem PDF-Betrachter, die App bleibt offen (FS4).
+    render(await ZugangTeilen({ id: "v-1", token: "tok-1" }));
+
+    const drucken = screen.getByRole("link", { name: "Drucken" });
+    expect(drucken).toHaveAttribute("href", "/api/veranstaltung/v-1/aushang");
+    expect(drucken).toHaveAttribute("target", "_blank");
+    expect(drucken).toHaveAttribute("rel", "noopener");
   });
 });

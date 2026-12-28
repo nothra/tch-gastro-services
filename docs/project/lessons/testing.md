@@ -588,3 +588,14 @@ Einzelabfragen aber auf `cause`; die Tests blieben grün, die App erkannte das D
 assertiert, wie in `db/veranstaltung.test.ts`; ein Prädikat, das beide Formen akzeptiert, belegt sie nicht). Von
 mehreren Testdateien genutzte Formen liegen in `<modul>.fixtures.ts` neben dem Modul. Solche Dateien importiert nur
 Testcode, nie Produktionscode.
+
+## PDF-Tests: die gemeinte Sperre und die zugesagte Größe prüfen (aus #181, Review-Runde 1 + /test)
+
+**Was passiert ist:** Zwei Tests waren grün, ohne die Zusage zu belegen. Der Test zur URL-Sperre von `pdfmake` band die
+URL als `image: "https://…"` ein; das gilt als Dateipfad, abgelehnt hat die Datei-Sperre, `/access/i` passte auf beide.
+Der Größentest maß den QR-Code samt Ruhezone; bei genau 227 pt wäre er grün geblieben, der Code aber unter 8 cm.
+
+**Regel:**
+- Bei mehreren Sperren die Meldung **dieser** Sperre assertieren (`/Access to URL denied/`) und belegen, dass kein
+  Zugriff stattfand (`fetch`-Mock nicht aufgerufen). `pdfmake` lädt URLs nur über `images`.
+- Gemessen wird die Größe, die das AK nennt (QR-Code ohne Ruhezone), nicht die leichter greifbare Elementbreite.

@@ -24,7 +24,8 @@ Veranstaltung wählbar ist.
 - **Anlegen per Dialog** (nicht eigene Seite): „+ Neu" im Seitenkopf öffnet den vorhandenen
   `Dialog`-Baustein; keine neuen Routen für das Anlegen.
 - **Stehende Theke bekommt eine eigene Verwaltungsseite `/verwaltung/theke`**, Zugriff nur
-  `verwalter`; neuer Navigationseintrag „Theke". Veranstalter ohne Rolle `verwalter` verlieren damit
+  `verwalter` (geändert durch [spec-181](spec-181-zugangslink-qr-drucken.md): Anzeige und Druck auch
+  `veranstalter`); neuer Navigationseintrag „Theke". Veranstalter ohne Rolle `verwalter` verlieren damit
   den UI-Weg zum Einrichten (bewusst, Rollenmodell der Verwaltung). Die Action
   `ensureThekeAction` bleibt unverändert (erlaubt weiter `verwalter` und `veranstalter`).
 - **Abgeschlossene Veranstaltungen: alle, eingeklappt** (kein Paging).
@@ -91,6 +92,10 @@ Veranstaltung wählbar ist.
   neutralen Platzhalter.
 
 ### Stehende Theke (AK3)
+
+> **Geändert durch #181 ([spec-181](spec-181-zugangslink-qr-drucken.md)):** Link und QR-Code der Theke
+> dürfen auch `veranstalter` anzeigen und drucken; AK3.3–AK3.5 gelten insoweit nicht mehr. Das Formular
+> zum Einrichten bleibt `verwalter` vorbehalten.
 
 - [ ] **AK3.1** GIVEN `/veranstaltung` WHEN sie rendert THEN enthält sie weder das Formular noch einen
   Hinweis „Stehende Theke einrichten".

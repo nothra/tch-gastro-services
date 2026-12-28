@@ -158,6 +158,7 @@ Dialog-Grundlage):
 - Die Kopieren-Schaltfläche nutzt die Clipboard-API mit `try/catch`; bei Ablehnung bleibt das
   markierte Nur-Lese-Feld als Rückfall.
 - Druckbarkeit (#307 Teil 2, #181) ist **nicht** Teil dieser Entscheidung.
+  > **Nachtrag (#181/#307):** entschieden in [ADR-067](067-zugangslink-aushang-als-pdf.md) – PDF aus einem Route-Handler.
 
 ### D6 · Seitenstruktur und Abschließen
 

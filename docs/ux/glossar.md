@@ -32,7 +32,7 @@ dabei zugleich hinzugefügt („Teilnehmer angelegt und hinzugefügt").
 
 **Weitere feste Verben** (eigene Vorgänge, kein Synonym für die Tabelle oben): „Kassieren",
 „Abschließen", „Öffnen" (Veranstaltung wieder öffnen), „Umbenennen", „Duplizieren",
-„Katalog wechseln", „Teilen", „Anmelden", „Abmelden", „Abbrechen".
+„Katalog wechseln", „Teilen", „Drucken", „Anmelden", „Abmelden", „Abbrechen".
 
 **Abgrenzung abbrechen ↔ schließen:** „Abbrechen" verwirft einen Dialog, der erst mit seinem
 Absenden-Button wirkt. Ein Dialog, dessen Bereiche je für sich sofort wirken (z. B. „Katalog
@@ -195,7 +195,6 @@ sammelt **#401**.
 | `app/theke/[token]/IdentityGate.tsx:177` | „Bitte wählen…" | „Bitte wählen …" | #401 |
 | `app/verwaltung/theke/ThekeSetup.tsx:24` | „… ein erneutes Einrichten legt nicht doppelt an." | „… ein erneutes Anlegen legt nicht doppelt an." | #401 |
 | `app/verwaltung/theke/ThekeSetup.tsx:35` | Button „Einrichten" / Busy „Einrichten …" | „Anlegen" / „Anlegen …" | #401 |
-| `app/verwaltung/theke/page.tsx:14` | „… nur Verwalter dürfen die Theke einrichten." | „… die Theke anlegen." | #401 |
 
 **Beim Umsetzen mitziehen** (kein UI-Text, aber an den Wortlaut gebunden):
 `e2e/listenseiten.spec.ts:149` („Preis (EUR)") sowie die Unit-Tests neben den Komponenten (per

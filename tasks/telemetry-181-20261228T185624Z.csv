@@ -1,0 +1,16 @@
+run_timestamp,task_id,step_seq,step,metric,model,query_source,agent_name,value_type,value
+20261228T185624Z,181,1,implement,claude_code.cost.usage,claude-opus-5-6,main,,,0.9550824
+20261228T185624Z,181,1,implement,claude_code.token.usage,claude-opus-5-6,main,,input,10
+20261228T185624Z,181,1,implement,claude_code.token.usage,claude-opus-5-6,main,,output,3442
+20261228T185624Z,181,1,implement,claude_code.token.usage,claude-opus-5-6,main,,cacheRead,421332
+20261228T185624Z,181,1,implement,claude_code.token.usage,claude-opus-5-6,main,,cacheCreation,100242
+20261228T185624Z,181,2,review,claude_code.cost.usage,claude-opus-5-6,main,,,0.9857752
+20261228T185624Z,181,2,review,claude_code.cost.usage,claude-opus-5-6,subagent,custom,,2.2902566
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,main,,input,14
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,main,,output,8898
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,main,,cacheRead,566956
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,main,,cacheCreation,86796
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,subagent,custom,input,38
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,subagent,custom,output,19068
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,subagent,custom,cacheRead,1075973
+20261228T185624Z,181,2,review,claude_code.token.usage,claude-opus-5-6,subagent,custom,cacheCreation,338710

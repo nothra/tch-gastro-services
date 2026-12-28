@@ -48,6 +48,7 @@
 - Früher Gate-/Drossel-Zweig vor einer Server-Action-Route muss deren Antwortprotokoll einhalten, sonst globaler Client-Crash statt Inline-Fehler (aus #297, Security-Review-Finding, Issue #331)
 - `/_next/image`-Rauchtest gegen beliebiges `public/`-Asset kann am eigenen Auth-Proxy-Matcher scheitern (interner Self-Fetch der Bildoptimierung läuft durch denselben Proxy) statt an der Optimierung selbst – gegen einen matcher-ausgenommenen Pfad testen (aus #337, /implement-Selbstfund)
 - Nachtrag: tragfähiger `/_next/image`-Nachweis ist `/favicon.ico` (200); SVG-Ablehnung 400 ist der GHSA-2464-Fix, kein Fehler (aus #443)
+- Route Handler mit eigener 403-Antwort protokolliert die Ablehnung nicht wie `requireAnyRole` – Warnung + Test je Zweig (aus #181, /security-review)
 
 **[`docs/project/lessons/db-drizzle.md`](db-drizzle.md)** – Drizzle ORM, Migrationen, IDOR, Soft-Delete, Joins, guarded UPDATE, Zod-Obergrenzen · **Laden bei:** `/implement`, `/review`, `/test` bei Data-Layer (Drizzle)
 
@@ -100,6 +101,7 @@
 - Guard über eine Verbindungs-URL muss sie so lesen wie der Treiber (`pg`: `host`-Parameter, `[::1]`) – erlaubte Werte real verbinden (aus #358) · **Laden bei:** `/implement`, `/review`, `/security-review` – bei Prüfungen auf URLs/Verbindungs-Strings
 - Test, der `playwright test --list` aufruft, überschreibt `playwright-report/` – `--reporter=list` und Exit-Code prüfen (aus #483, Review-Runde 1) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests, die ein Werkzeug als Kindprozess aufrufen
 - Nachgestellte Bibliotheksfehler am echten Fehler belegen; geteilte Formen in `<modul>.fixtures.ts`, Import nur aus Testcode (aus #385) · **Laden bei:** `/implement`, `/test`, `/review` – bei Mocks für Fehler einer Bibliothek oder neuer `*.fixtures.ts`
+- PDF-Tests: Meldung der gemeinten Sperre + „kein Zugriff“ assertieren (`pdfmake` lädt URLs nur über `images`); messen, was das AK nennt (QR ohne Ruhezone) (aus #181) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests zu PDF-Erzeugung, Zugriffssperren oder Maß-AK
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 
