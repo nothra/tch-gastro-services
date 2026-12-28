@@ -11,7 +11,8 @@ import { entfernenSperren, loeschSperren, type LoeschSperre } from "../loeschSpe
 import { Badge } from "@/app/components/ui/Badge";
 import { TeilenIcon, ZahnradIcon } from "@/app/components/ui/icons";
 import { PageHeader } from "@/app/components/ui/PageHeader";
-import { ZeileRow } from "../ZeileRow";
+import { ZeilenListe } from "../ZeilenListe";
+import { TEILNEHMER_UEBERSCHRIFT_ID } from "../teilnehmerFokus";
 import { KatalogWechsel } from "../KatalogWechsel";
 import { TeilnehmerHinzufuegenDialog } from "../TeilnehmerHinzufuegenDialog";
 import { kachelKennzahlen } from "../kachelKennzahlen";
@@ -235,25 +236,23 @@ function Teilnehmerliste({
   aktion?: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby="teilnehmer-ueberschrift" className="flex flex-col gap-3">
+    <section aria-labelledby={TEILNEHMER_UEBERSCHRIFT_ID} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="teilnehmer-ueberschrift">Teilnehmer ({zeilen.length})</h2>
+        {/* `tabIndex`: Fokusziel, wenn die letzte Teilnehmerzeile entfernt wurde (spec-419). */}
+        <h2 id={TEILNEHMER_UEBERSCHRIFT_ID} tabIndex={-1}>
+          Teilnehmer ({zeilen.length})
+        </h2>
         {aktion}
       </div>
       {zeilen.length === 0 ? (
         <p className="text-sm text-muted">Noch keine Teilnehmer erfasst.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {zeilen.map((zeile) => (
-            <ZeileRow
-              key={zeile.id}
-              zeile={zeile}
-              veranstaltungId={veranstaltungId}
-              editable={editable}
-              sperren={zeilenSperren?.get(zeile.id) ?? []}
-            />
-          ))}
-        </ul>
+        <ZeilenListe
+          veranstaltungId={veranstaltungId}
+          zeilen={zeilen}
+          editable={editable}
+          zeilenSperren={zeilenSperren}
+        />
       )}
     </section>
   );

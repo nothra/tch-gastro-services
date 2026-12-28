@@ -1,7 +1,7 @@
 # Task 419: fokus-nach-teilnehmer-entfernen-auf-ersatzziel-setzen
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -16,12 +16,14 @@ Spec: `docs/specs/spec-419-fokus-nach-teilnehmer-entfernen.md`
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1: Nachfolgende Zeile vorhanden → Fokus auf deren ⋯-Knopf
-- [ ] AK2: Letzte Zeile entfernt → Fokus auf ⋯-Knopf der vorherigen Zeile
-- [ ] AK3: Einzige Zeile entfernt → Fokus auf Überschrift „Teilnehmer (0)“
-- [ ] AK4: Bewusst verschobener Fokus wird nicht weggezogen
-- [ ] AK5: Abbrechen, Escape und Ablehnung verhalten sich wie bisher
-- [ ] Fehlerfall: Nachbarzeile ebenfalls weg → Fokus auf Überschrift, nie `<body>`
+- [x] AK1: Nachfolgende Zeile vorhanden → Fokus auf deren ⋯-Knopf
+- [x] AK2: Letzte Zeile entfernt → Fokus auf ⋯-Knopf der vorherigen Zeile
+- [x] AK3: Einzige Zeile entfernt → Fokus auf Überschrift „Teilnehmer (0)“
+- [x] AK4: Bewusst verschobener Fokus wird nicht weggezogen
+- [x] AK5: Abbrechen, Escape und Ablehnung verhalten sich wie bisher
+- [x] Fehlerfall: Nachbarzeile ebenfalls weg → Fokus auf Überschrift, nie `<body>`
+- [ ] Nachtest E2E (AK1–AK3): `e2e/teilnehmer-entfernen-fokus.spec.ts` ist geschrieben, aber noch nicht gelaufen
+      (Freigabe für DB-Start und Playwright fehlte). Lokal ausführen oder im PR-Job `e2e` prüfen.
 
 ## Technische Notizen
 - Kein ADR-Trigger: bestehender Vertrag `useBestaetigung(ersatzFokusId)` / `useErsatzFokus` (Vorbild `AuslageRow.tsx`).
