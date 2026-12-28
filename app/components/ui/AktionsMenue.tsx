@@ -38,6 +38,8 @@ const LaufKontext = createContext(false);
 interface AktionsMenueProps {
   /** Zugänglicher Name von Auslöser und Menü, z. B. „Aktionen für Anna". */
   label: string;
+  /** `id` des Auslösers, wenn er Fokus-Ersatzziel einer anderen Zeile ist (spec-419). */
+  ausloeserId?: string;
   /**
    * Ref auf den Auslöser – für Konsumenten, deren Bestätigung den Fokus dorthin zurückgibt.
    * Ohne Angabe hält der Baustein einen eigenen.
@@ -48,7 +50,7 @@ interface AktionsMenueProps {
 }
 
 /** ⋯-Auslöser mit Popup-Menü; die Einträge sind `MenueEintrag`e. */
-export function AktionsMenue({ label, ausloeserRef, children }: AktionsMenueProps) {
+export function AktionsMenue({ label, ausloeserId, ausloeserRef, children }: AktionsMenueProps) {
   const [offen, setOffen] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export function AktionsMenue({ label, ausloeserRef, children }: AktionsMenueProp
     <div ref={containerRef} className="relative shrink-0">
       <Button
         ref={triggerRef}
+        id={ausloeserId}
         variant="ghost"
         size="sm"
         className="min-w-11 text-lg"

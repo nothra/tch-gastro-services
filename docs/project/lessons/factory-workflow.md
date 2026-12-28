@@ -105,3 +105,6 @@ letzten Edit der Datei, nicht nach dem ersten.
 
 **Rezidiv (#416):** `/implement` verschob Zeilen in `TeilnehmerAnlegen.tsx` und `schema.ts`, ohne das Glossar nachzuziehen;
 erst `/review` fand es, behoben in `/refactor`.
+
+**Rezidiv (#419):** `ZeilenMenue.tsx` wuchs, der Verweis auf „Entfernen" blieb stehen; weder `/implement` noch `/refactor` zogen
+nach, erst die vierte Review-Runde meldete es. Drittes Vorkommen – ein Check wäre der nächste Schritt.

@@ -8,14 +8,16 @@ import { useErsatzFokus } from "./useErsatzFokus";
 // Fokus fällt auf <body> – der Cleanup des Hooks lenkt ihn dann aufs Ersatzziel.
 function Zeile({
   ersatzFokusId,
+  rueckfallFokusId,
   erfolg,
   onEntfernt,
 }: {
   ersatzFokusId?: string;
+  rueckfallFokusId?: string;
   erfolg: boolean;
   onEntfernt: () => void;
 }) {
-  const fokus = useErsatzFokus(ersatzFokusId);
+  const fokus = useErsatzFokus(ersatzFokusId, rueckfallFokusId);
   return (
     <button
       onClick={() => {
@@ -31,10 +33,12 @@ function Zeile({
 
 function Seite({
   ersatzFokusId,
+  rueckfallFokusId,
   erfolg = true,
   ersatzInZugeklapptem = false,
 }: {
   ersatzFokusId?: string;
+  rueckfallFokusId?: string;
   erfolg?: boolean;
   ersatzInZugeklapptem?: boolean;
 }) {
@@ -42,7 +46,12 @@ function Seite({
   return (
     <>
       {zeileDa && (
-        <Zeile ersatzFokusId={ersatzFokusId} erfolg={erfolg} onEntfernt={() => setZeileDa(false)} />
+        <Zeile
+          ersatzFokusId={ersatzFokusId}
+          rueckfallFokusId={rueckfallFokusId}
+          erfolg={erfolg}
+          onEntfernt={() => setZeileDa(false)}
+        />
       )}
       {ersatzInZugeklapptem ? (
         <details>
@@ -66,6 +75,15 @@ function ausloeserBetaetigen() {
 describe("useErsatzFokus", () => {
   it("should_focusReplacementTarget_when_successRemovedFocusedTrigger", () => {
     render(<Seite ersatzFokusId="ziel" />);
+
+    ausloeserBetaetigen();
+
+    expect(document.activeElement).toBe(document.getElementById("ziel"));
+  });
+
+  // Nachbarzeile parallel entfernt (spec-419).
+  it("should_focusFallback_when_replacementTargetIsGone", () => {
+    render(<Seite ersatzFokusId="fehlt" rueckfallFokusId="ziel" />);
 
     ausloeserBetaetigen();
 

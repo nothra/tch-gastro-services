@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { Veranstaltung } from "@/db/schema";
+import { TEILNEHMER_UEBERSCHRIFT_ID } from "../teilnehmerFokus";
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/veranstaltung", () => ({ getVeranstaltung: vi.fn(), listZeilen: vi.fn() }));
@@ -549,6 +550,18 @@ describe("VeranstaltungDetailPage – Teilnehmerliste (AK8, AK9)", () => {
     const knopf = screen.getByTestId("teilnehmer-dialog");
     expect(ueberschrift.parentElement).toBe(knopf.parentElement);
     expect(knopf).toHaveTextContent("Teilnehmer hinzufügen (t-9)");
+  });
+
+  it("should_makeHeadingFocusTarget_when_rendered", async () => {
+    // spec-419: die Überschrift fängt den Fokus, wenn keine Nachbarzeile bleibt.
+    listZeilenMock.mockResolvedValue([zeile("z-1", "Anna")]);
+
+    await renderSeite();
+    const ueberschrift = screen.getByRole("heading", { name: "Teilnehmer (1)" });
+    ueberschrift.focus();
+
+    expect(ueberschrift).toHaveAttribute("id", TEILNEHMER_UEBERSCHRIFT_ID);
+    expect(ueberschrift).toHaveFocus();
   });
 
   it("should_renderRowsEditable_when_veranstaltungOffen", async () => {

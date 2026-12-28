@@ -13,11 +13,14 @@ export function ZeileRow({
   veranstaltungId,
   editable,
   sperren,
+  nachbarZeileId,
 }: {
   zeile: VeranstaltungZeile;
   veranstaltungId: string;
   editable: boolean;
   sperren: readonly LoeschSperre[];
+  /** Nachbarzeile für den Fokus nach dem Entfernen (spec-419), siehe `ZeilenMenue`. */
+  nachbarZeileId?: string;
 }) {
   return (
     <ListenZeile
@@ -30,6 +33,7 @@ export function ZeileRow({
             zeileId={zeile.id}
             name={zeile.anzeigename}
             sperren={sperren}
+            nachbarZeileId={nachbarZeileId}
           />
         )
       }
