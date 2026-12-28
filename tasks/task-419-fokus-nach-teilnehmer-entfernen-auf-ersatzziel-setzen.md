@@ -5,7 +5,7 @@
 - [ ] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -45,6 +45,11 @@ Nacharbeit zu `tasks/review-419.md` (2026-12-28):
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## Refactoring
+- `ZeilenListe.tsx`: Nachbar-Regel aus dem JSX in die benannte Funktion `nachbarZeile` gezogen; kein neues Verhalten.
+- Unverändert: die übrigen Nitpicks aus `tasks/review-419.md` (Hook-Signatur, Test-Variable `entferne`, Test-Überschneidung).
+- Vorher und nachher `pnpm test`: 2012 bestanden, 195 übersprungen; Lint, Prettier und `tsc --noEmit` ohne Befund.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

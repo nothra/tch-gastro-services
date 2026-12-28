@@ -2,9 +2,14 @@ import type { VeranstaltungZeile } from "@/db/schema";
 import type { LoeschSperre } from "./loeschSperren";
 import { ZeileRow } from "./ZeileRow";
 
+// Zeile, die nach dem Entfernen den Fokus übernimmt (spec-419): die nachfolgende, bei der letzten
+// die vorherige, bei der einzigen keine.
+function nachbarZeile(zeilen: readonly VeranstaltungZeile[], index: number) {
+  return zeilen[index + 1] ?? zeilen[index - 1];
+}
+
 // Die Teilnehmerzeilen der Detailseite. Nur die Liste kennt die Reihenfolge, deshalb bestimmt sie
-// die Nachbarzeile, die nach dem Entfernen den Fokus übernimmt (spec-419): die nachfolgende, bei
-// der letzten die vorherige. `zeilenSperren` fehlt bei der schreibgeschützten Liste.
+// die Nachbarzeile. `zeilenSperren` fehlt bei der schreibgeschützten Liste.
 export function ZeilenListe({
   veranstaltungId,
   zeilen,
@@ -25,7 +30,7 @@ export function ZeilenListe({
           veranstaltungId={veranstaltungId}
           editable={editable}
           sperren={zeilenSperren?.get(zeile.id) ?? []}
-          nachbarZeileId={(zeilen[index + 1] ?? zeilen[index - 1])?.id}
+          nachbarZeileId={nachbarZeile(zeilen, index)?.id}
         />
       ))}
     </ul>
