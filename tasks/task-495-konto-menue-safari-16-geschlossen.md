@@ -1,7 +1,7 @@
 # Task 495: konto-menue-safari-16-geschlossen
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -47,7 +47,7 @@ Spec: [`docs/specs/spec-495-konto-menue-safari-16.md`](../docs/specs/spec-495-ko
   Popover-Unterstützung nach und schlägt mit dem Stand vor der Korrektur fehl.
 - [ ] **AK10** GIVEN das gemeldete iPad (iPadOS 16.7.16, Safari) WHEN der korrigierte Stand dort geöffnet wird THEN
   sind AK1–AK4 und AK6 von Hand geprüft und das Ergebnis steht in der Task-Datei.
-- [ ] **AK11** GIVEN ADR-057 WHEN der PR gemergt wird THEN entsprechen die Browser-Mindestversion für das Konto-Menü
+- [x] **AK11** GIVEN ADR-057 WHEN der PR gemergt wird THEN entsprechen die Browser-Mindestversion für das Konto-Menü
   und die Aussage zum Verhalten älterer Browser der gewählten Lösung.
 
 ### Fehlerszenarien
@@ -76,8 +76,19 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
 - Der Knopf gehört in den „innen"-Bereich des Außenklicks, sonst schließt `pointerdown` und der folgende Klick öffnet
   wieder (AK3).
 - Safari fokussiert getippte Knöpfe nicht: Fokus nach Escape ausdrücklich setzen (AK5).
-- Service Worker im E2E: Prüfen, dass er die umgeschriebenen CSS-Antworten nicht aus dem Cache umgeht.
+- Service Worker im E2E: gegenstandslos, das Repo registriert derzeit keinen.
 - Keine Änderung an Routen, Daten oder Abhängigkeiten.
+
+**Stand /implement (2026-12-28)**
+- Umgesetzt: Hook `app/components/ui/useMenueSchliessen.ts` (von `AktionsMenue` und `KontoMenue` genutzt), Rückfall in
+  `KontoMenue.tsx`, Helfer `e2e/helpers/ohne-popover.ts`, Spec `e2e/konto-menue-ohne-popover.spec.ts`.
+- Belegt in jsdom (vor der Korrektur rot, danach grün): Zustand auf/zu je Klick, Außenklick, Klick innen, Escape mit Fokus,
+  `aria-expanded`; nativer Weg ohne eigenen Zustand; Server-HTML in der nativen Variante.
+- **Nachtest offen:** Die E2E-Spec ist geschrieben, aber noch **nie gelaufen** (Freigabe für `pnpm test:e2e` fehlte in der
+  Session). AK1–AK9 und die Fehlerszenarien bleiben deshalb offen, auch wo jsdom schon grün ist. Nötig:
+  1. `pnpm test:e2e e2e/konto-menue-ohne-popover.spec.ts e2e/header-startseite.spec.ts` grün (AK1–AK8). Vorher sicherstellen,
+     dass auf `:3000` kein Server eines anderen Checkouts läuft; bei `CredentialsSignin` zuerst `pnpm db:migrate` + `pnpm db:seed`.
+  2. Dieselbe neue Spec mit `KontoMenue.tsx` von `main` rot, und zwar am sichtbaren Menü, nicht an der Prüfung des Helfers (AK9).
 
 ## Offene Fragen
 Keine. Vor dem Merge steht die Abnahme auf dem gemeldeten iPad aus (AK10).

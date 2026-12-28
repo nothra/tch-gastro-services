@@ -1,10 +1,22 @@
-// Konto-Menü der Kopfzeile auf dem nativen Popover (ADR-057 D1): Escape, Schließen bei Klick
-// außerhalb, `aria-expanded` und der Fokus-Rücksprung kommen von der Plattform – deshalb weder
-// eigener Zustand noch Fokus-Trap. Deklarativ verdrahtet, also auch ohne JavaScript bedienbar.
+"use client";
 
+// Konto-Menü der Kopfzeile auf dem nativen Popover (ADR-057 D1): Escape, Schließen bei Klick
+// außerhalb, `aria-expanded` und der Fokus-Rücksprung kommen von der Plattform. Deklarativ
+// verdrahtet, also auch ohne JavaScript bedienbar.
+//
+// Rückfall für Browser ohne Popover-API, z. B. Safari 16 (ADR-068 D1): Das Menü ist per CSS
+// verborgen, solange `data-offen` fehlt, und ein eigener Zustand schaltet es um. Mit Popover-API
+// ist beides wirkungslos.
+
+import { useRef, useState, useSyncExternalStore } from "react";
 import { focusClass, iconButtonClass } from "./headerStyles";
+import { useMenueSchliessen } from "./ui/useMenueSchliessen";
 
 const MENUE_ID = "konto-menue";
+
+// `z-30`: ohne Top-Layer über klebenden Seitenteilen (`z-10`), unter dem Navigations-Drawer (`z-40`).
+const rueckfallClass =
+  "not-supports-[selector(:popover-open)]:not-data-offen:hidden not-supports-[selector(:popover-open)]:z-30 data-offen:flex";
 
 const abmeldenButtonClass = `inline-flex min-h-11 w-full items-center justify-center rounded-md border border-line bg-surface px-3 font-medium text-foreground hover:bg-background ${focusClass}`;
 
@@ -15,9 +27,27 @@ interface KontoMenueProps {
 }
 
 export function KontoMenue({ label, signOutAction }: KontoMenueProps) {
+  const popoverUnterstuetzt = usePopoverUnterstuetzt();
+  const [offen, setOffen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const knopfRef = useRef<HTMLButtonElement>(null);
+  useMenueSchliessen({ aktiv: offen, containerRef, ausloeserRef: knopfRef, setOffen });
+
+  // Mit Popover-API meldet und schaltet der Browser den Zustand; eigene Angaben überschrieben ihn.
+  const rueckfallProps = popoverUnterstuetzt
+    ? {}
+    : { "aria-expanded": offen, onClick: () => setOffen((bisher) => !bisher) };
+
   return (
-    <>
-      <button type="button" popoverTarget={MENUE_ID} aria-label="Konto" className={iconButtonClass}>
+    <div ref={containerRef} className="flex">
+      <button
+        ref={knopfRef}
+        type="button"
+        popoverTarget={MENUE_ID}
+        aria-label="Konto"
+        className={iconButtonClass}
+        {...rueckfallProps}
+      >
         <KontoSymbol />
       </button>
       {/* `inset-auto m-0` hebt die UA-Zentrierung des Popovers auf; die Position ist fest oben
@@ -25,7 +55,8 @@ export function KontoMenue({ label, signOutAction }: KontoMenueProps) {
       <div
         id={MENUE_ID}
         popover="auto"
-        className="fixed inset-auto top-[calc(env(safe-area-inset-top)+3.75rem)] right-[max(1rem,env(safe-area-inset-right))] m-0 w-64 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-sm text-foreground shadow-lg open:flex"
+        data-offen={offen || undefined}
+        className={`fixed inset-auto top-[calc(env(safe-area-inset-top)+3.75rem)] right-[max(1rem,env(safe-area-inset-right))] m-0 w-64 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-sm text-foreground shadow-lg open:flex ${rueckfallClass}`}
       >
         <p className="break-all text-muted">{label}</p>
         <form action={signOutAction}>
@@ -34,8 +65,22 @@ export function KontoMenue({ label, signOutAction }: KontoMenueProps) {
           </button>
         </form>
       </div>
-    </>
+    </div>
   );
+}
+
+// Der Server kennt den Browser nicht und nimmt Unterstützung an; so passt sein HTML zur Hydration.
+function usePopoverUnterstuetzt() {
+  return useSyncExternalStore(
+    ohneAenderungen,
+    () => "popover" in HTMLElement.prototype,
+    () => true,
+  );
+}
+
+// Die Unterstützung ändert sich zur Laufzeit nicht – es gibt nichts zu abonnieren.
+function ohneAenderungen() {
+  return () => {};
 }
 
 function KontoSymbol() {

@@ -72,6 +72,7 @@ describe("Specs unter e2e/", () => {
     "anleitung-veranstalter.spec.ts",
     "auth.spec.ts",
     "header-startseite.spec.ts",
+    "konto-menue-ohne-popover.spec.ts",
     "navigation.spec.ts",
   ];
 

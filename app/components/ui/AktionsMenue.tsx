@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Button } from "./Button";
 import { joinClasses } from "./joinClasses";
+import { useMenueSchliessen } from "./useMenueSchliessen";
 
 // Route-neutraler Baustein (ADR-052 D1, ADR-061 D1): das ⋯-Menü einer Listenzeile. Er trägt den
 // Verhaltensvertrag aller Zeilenmenüs an einer Stelle (Lesson #369) – Öffnen/Schließen, Escape,
@@ -64,25 +65,14 @@ export function AktionsMenue({ label, ausloeserId, ausloeserRef, children }: Akt
     if (offen) popupRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [offen]);
 
-  // Außenklick und Escape am Dokument – externe Systeme. Escape lauscht am Dokument, weil ein
-  // während des Laufs deaktivierter Eintrag den Fokus aus dem Popup verliert.
-  useEffect(() => {
-    if (!offen || laeuft) return;
-    function schliessenBeiAussenklick(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) setOffen(false);
-    }
-    function schliessenBeiEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOffen(false);
-      triggerRef.current?.focus();
-    }
-    document.addEventListener("pointerdown", schliessenBeiAussenklick);
-    document.addEventListener("keydown", schliessenBeiEscape);
-    return () => {
-      document.removeEventListener("pointerdown", schliessenBeiAussenklick);
-      document.removeEventListener("keydown", schliessenBeiEscape);
-    };
-  }, [offen, laeuft, triggerRef]);
+  // Ein während des Laufs deaktivierter Eintrag verliert den Fokus aus dem Popup – der Hook lauscht
+  // deshalb am Dokument.
+  useMenueSchliessen({
+    aktiv: offen && !laeuft,
+    containerRef,
+    ausloeserRef: triggerRef,
+    setOffen,
+  });
 
   // Schließt auch einen laufenden Zustand: nach einem Erfolg meldet die Action ihr Ende erst
   // nach `schliessen`, das nächste Öffnen soll trotzdem ungesperrt beginnen.
