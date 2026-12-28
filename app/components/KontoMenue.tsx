@@ -14,6 +14,7 @@ import { useMenueSchliessen } from "./ui/useMenueSchliessen";
 
 const MENUE_ID = "konto-menue";
 
+// Verborgen, solange `data-offen` fehlt, sonst `flex` wie beim nativen `open:flex`.
 // `z-30`: ohne Top-Layer über klebenden Seitenteilen (`z-10`), unter dem Navigations-Drawer (`z-40`).
 const rueckfallClass =
   "not-supports-[selector(:popover-open)]:not-data-offen:hidden not-supports-[selector(:popover-open)]:z-30 data-offen:flex";

@@ -94,7 +94,16 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
 Keine. Vor dem Merge steht die Abnahme auf dem gemeldeten iPad aus (AK10).
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Details: [`review-495.md`](review-495.md).
+
+**Nacharbeit (2026-12-28):**
+- Kritischer Fund bestätigt und behoben: `ohnePopoverSelektor` ersetzt nur noch unmaskierte Vorkommen. Beleg:
+  `scripts/project/tests/e2e-ohne-popover.test.ts` gegen das von Tailwind erzeugte CSS (vorher rot, danach grün).
+- Nitpicks umgesetzt: Doppelklick aus geschlossenem Zustand, `pruefeFehlendeApi` nach jedem Login, Zweitkontext mit
+  `try/finally`, Kommentar zu den Rückfall-Klassen. Stapelreihenfolge und Seitenwechsel ohne Zeiger bleiben unverändert
+  (laut Review kein bzw. nur bei Bedarf Handlungsbedarf); die Lesson-Ergänzung gehört zu `/codify`.
+- **Wichtiger Fund weiter offen:** `pnpm test:e2e` und `pnpm typecheck` waren auch in dieser Session nicht freigegeben.
+  Der Nachtest (beide Läufe, siehe „Stand /implement") steht aus; die geänderte Spec ist ebenfalls noch nie gelaufen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

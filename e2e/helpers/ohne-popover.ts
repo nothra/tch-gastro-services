@@ -55,8 +55,12 @@ function ohnePopoverAttribute(html: string): string {
   return html.replace(/ popover(target)?="[^"]*"/gi, "");
 }
 
-function ohnePopoverSelektor(css: string): string {
-  return css.replaceAll(":popover-open", UNBEKANNTER_SELEKTOR);
+/**
+ * Ersetzt nur den Selektor, nicht den Klassennamen des Rückfalls: Tailwind maskiert den Doppelpunkt
+ * dort (`\:popover-open`), und ein geänderter Name passte nicht mehr zum HTML.
+ */
+export function ohnePopoverSelektor(css: string): string {
+  return css.replace(/(?<!\\):popover-open/g, UNBEKANNTER_SELEKTOR);
 }
 
 /** Liefert die Antwort umgeschrieben aus und meldet, ob es etwas zu ersetzen gab. */

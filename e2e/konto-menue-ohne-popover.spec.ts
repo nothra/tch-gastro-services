@@ -1,4 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
 import {
   ohnePopoverUnterstuetzung,
   pruefeFehlendeApi,
@@ -38,6 +44,22 @@ async function oeffneMenue(page: Page) {
   await expect(abmelden(page)).toBeVisible();
 }
 
+/** Zweite, unveränderte Seite mit derselben Anmeldung; räumt auch nach einer fehlgeschlagenen Prüfung auf. */
+async function mitZweiterSeite<T>(
+  browser: Browser,
+  angemeldet: Page,
+  optionen: BrowserContextOptions,
+  ablauf: (seite: Page) => Promise<T>,
+): Promise<T> {
+  const storageState = await angemeldet.context().storageState();
+  const kontext = await browser.newContext({ ...optionen, storageState });
+  try {
+    return await ablauf(await kontext.newPage());
+  } finally {
+    await kontext.close();
+  }
+}
+
 test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   let pruefeNachstellung: PruefeNachstellung;
 
@@ -45,6 +67,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
     test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
     pruefeNachstellung = await ohnePopoverUnterstuetzung(page);
     await login(page);
+    await pruefeFehlendeApi(page);
   });
 
   test("AK1: nach der Anmeldung und nach dem Laden einer Seite geschlossen", async ({ page }) => {
@@ -55,7 +78,6 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
     // Kopfzeile aus dem Server-HTML.
     await page.goto("/veranstaltung");
     await pruefeNachstellung();
-    await pruefeFehlendeApi(page);
     await expect(kontoKnopf(page)).toBeVisible();
     await expect(menue(page)).toBeHidden();
     await expect(page.getByText(email, { exact: true })).toBeHidden();
@@ -64,33 +86,26 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
 
   test("AK1: schon vor dem Ausführen von JavaScript geschlossen", async ({ page, browser }) => {
     // Ohne JavaScript bleibt genau der Stand stehen, den der Browser vor der Hydration zeichnet.
-    const kontext = await browser.newContext({
-      javaScriptEnabled: false,
-      storageState: await page.context().storageState(),
+    await mitZweiterSeite(browser, page, { javaScriptEnabled: false }, async (seite) => {
+      const pruefe = await ohnePopoverUnterstuetzung(seite);
+
+      await seite.goto("/");
+
+      await pruefe();
+      await expect(kontoKnopf(seite)).toBeVisible();
+      await expect(menue(seite)).toBeHidden();
     });
-    const seite = await kontext.newPage();
-    const pruefe = await ohnePopoverUnterstuetzung(seite);
-
-    await seite.goto("/");
-
-    await pruefe();
-    await expect(kontoKnopf(seite)).toBeVisible();
-    await expect(menue(seite)).toBeHidden();
-    await kontext.close();
   });
 
   test("AK2: öffnet mit E-Mail und „Abmelden“ an derselben Position wie nativ", async ({
     page,
     browser,
   }) => {
-    const kontext = await browser.newContext({
-      storageState: await page.context().storageState(),
+    const nativePosition = await mitZweiterSeite(browser, page, {}, async (nativeSeite) => {
+      await nativeSeite.goto("/");
+      await oeffneMenue(nativeSeite);
+      return menue(nativeSeite).boundingBox();
     });
-    const nativeSeite = await kontext.newPage();
-    await nativeSeite.goto("/");
-    await oeffneMenue(nativeSeite);
-    const nativePosition = await menue(nativeSeite).boundingBox();
-    await kontext.close();
 
     await page.goto("/");
     await pruefeNachstellung();
@@ -109,7 +124,10 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
     await expect(menue(page)).toBeHidden();
     await expect(kontoKnopf(page)).toHaveAttribute("aria-expanded", "false");
 
-    // Schnelle Folge: drei Klicks enden offen, zwei weitere wieder offen.
+    // Schnelle Folge: zwei Klicks enden wieder geschlossen (nicht zu einem Wechsel zusammengefasst),
+    // drei weitere offen, zwei weitere wieder offen.
+    await kontoKnopf(page).dblclick();
+    await expect(menue(page)).toBeHidden();
     await kontoKnopf(page).click({ clickCount: 3 });
     await expect(menue(page)).toBeVisible();
     await kontoKnopf(page).dblclick();
