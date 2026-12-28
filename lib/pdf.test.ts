@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 import { pdfBuffer } from "./pdf";
 
@@ -28,9 +28,20 @@ describe("pdfBuffer (ADR-036, ADR-067 D2)", () => {
     await expect(pdfBuffer(dokument({ image: "public/icon.png" }))).rejects.toThrow(/access/i);
   });
 
-  it("should_reject_when_documentLoadsExternalUrl", async () => {
-    await expect(
-      pdfBuffer(dokument({ image: "https://extern.example.org/bild.png" })),
-    ).rejects.toThrow(/access/i);
+  it("should_rejectWithoutRequest_when_documentLoadsExternalUrl", async () => {
+    // pdfmake lädt URLs nur über `images`; ein `image: "https://…"` im Inhalt gälte als Dateipfad
+    // und würde schon an der Datei-Policy scheitern, nicht an der URL-Policy.
+    const fetchMock = vi.fn().mockRejectedValue(new Error("kein Netz im Test"));
+    vi.stubGlobal("fetch", fetchMock);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const mitExternemBild: TDocumentDefinitions = {
+      ...dokument({ image: "extern" }),
+      images: { extern: "https://extern.example.org/bild.png" },
+    };
+
+    await expect(pdfBuffer(mitExternemBild)).rejects.toThrow(/Access to URL denied/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
