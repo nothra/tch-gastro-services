@@ -19,25 +19,25 @@ Spec: [`docs/specs/spec-495-konto-menue-safari-16.md`](../docs/specs/spec-495-ko
 ## Akzeptanzkriterien
 ### Browser ohne Popover-Unterstützung (u. a. Safari unter iPadOS 16.7)
 
-- [ ] **AK1** GIVEN ein Browser ohne Popover-Unterstützung WHEN der Nutzer sich anmeldet oder eine Seite mit
+- [x] **AK1** GIVEN ein Browser ohne Popover-Unterstützung WHEN der Nutzer sich anmeldet oder eine Seite mit
   Kopfzeile lädt THEN ist das Konto-Menü geschlossen, E-Mail und „Abmelden" sind nicht sichtbar – auch nicht
   kurz während des Ladens.
-- [ ] **AK2** GIVEN das Menü ist geschlossen WHEN der Nutzer den Konto-Knopf betätigt THEN öffnet es sich mit E-Mail
+- [x] **AK2** GIVEN das Menü ist geschlossen WHEN der Nutzer den Konto-Knopf betätigt THEN öffnet es sich mit E-Mail
   und „Abmelden" an derselben Position wie in Browsern mit Unterstützung.
-- [ ] **AK3** GIVEN das Menü ist offen WHEN der Nutzer den Konto-Knopf erneut betätigt THEN schließt es sich und
+- [x] **AK3** GIVEN das Menü ist offen WHEN der Nutzer den Konto-Knopf erneut betätigt THEN schließt es sich und
   bleibt geschlossen.
-- [ ] **AK4** GIVEN das Menü ist offen WHEN der Nutzer außerhalb des Menüs tippt oder klickt THEN schließt es sich;
+- [x] **AK4** GIVEN das Menü ist offen WHEN der Nutzer außerhalb des Menüs tippt oder klickt THEN schließt es sich;
   ein Tippen innerhalb des Menüs schließt es nicht.
-- [ ] **AK5** GIVEN das Menü ist offen WHEN der Nutzer Escape drückt THEN schließt es sich, und der Fokus liegt auf
+- [x] **AK5** GIVEN das Menü ist offen WHEN der Nutzer Escape drückt THEN schließt es sich, und der Fokus liegt auf
   dem Konto-Knopf.
-- [ ] **AK6** GIVEN das Menü ist offen WHEN der Nutzer „Abmelden" auslöst THEN wird die Session beendet und die
+- [x] **AK6** GIVEN das Menü ist offen WHEN der Nutzer „Abmelden" auslöst THEN wird die Session beendet und die
   Login-Seite erscheint.
-- [ ] **AK7** GIVEN das Menü ist geschlossen WHEN der Nutzer mit Tastatur oder Screenreader durch die Seite geht
+- [x] **AK7** GIVEN das Menü ist geschlossen WHEN der Nutzer mit Tastatur oder Screenreader durch die Seite geht
   THEN erreicht er „Abmelden" nicht; der Konto-Knopf meldet den Zustand auf- bzw. zugeklappt.
 
 ### Browser mit Popover-Unterstützung
 
-- [ ] **AK8** GIVEN ein Browser mit Popover-Unterstützung WHEN das Konto-Menü bedient wird THEN ist das Verhalten
+- [x] **AK8** GIVEN ein Browser mit Popover-Unterstützung WHEN das Konto-Menü bedient wird THEN ist das Verhalten
   unverändert (Öffnen, Escape, Klick außerhalb, Fokus-Rücksprung, ohne JavaScript bedienbar); die bestehenden Tests
   in `e2e/header-startseite.spec.ts` bleiben inhaltlich unverändert grün.
 
@@ -52,10 +52,10 @@ Spec: [`docs/specs/spec-495-konto-menue-safari-16.md`](../docs/specs/spec-495-ko
 
 ### Fehlerszenarien
 
-- [ ] Das Menü ist offen und der Nutzer wechselt über die Navigation die Seite: Danach ist es geschlossen. Der
+- [x] Das Menü ist offen und der Nutzer wechselt über die Navigation die Seite: Danach ist es geschlossen. Der
   Klick auf den Navigationslink zählt als Klick außerhalb (AK4).
-- [ ] Mehrfaches schnelles Tippen auf den Konto-Knopf: Jede Betätigung wechselt genau einmal den Zustand.
-- [ ] Die Session ist beim Abmelden bereits abgelaufen: führt zur Login-Seite, kein Fehler (wie spec-374).
+- [x] Mehrfaches schnelles Tippen auf den Konto-Knopf: Jede Betätigung wechselt genau einmal den Zustand.
+- [x] Die Session ist beim Abmelden bereits abgelaufen: führt zur Login-Seite, kein Fehler (wie spec-374).
 
 ## Technische Notizen
 Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (ändert ADR-057 D1).
@@ -84,14 +84,18 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
   `KontoMenue.tsx`, Helfer `e2e/helpers/ohne-popover.ts`, Spec `e2e/konto-menue-ohne-popover.spec.ts`.
 - Belegt in jsdom (vor der Korrektur rot, danach grün): Zustand auf/zu je Klick, Außenklick, Klick innen, Escape mit Fokus,
   `aria-expanded`; nativer Weg ohne eigenen Zustand; Server-HTML in der nativen Variante.
-- **Nachtest offen:** Die E2E-Spec ist geschrieben, aber noch **nie gelaufen** (Freigabe für `pnpm test:e2e` fehlte in der
-  Session). AK1–AK9 und die Fehlerszenarien bleiben deshalb offen, auch wo jsdom schon grün ist. Nötig:
-  1. `pnpm test:e2e e2e/konto-menue-ohne-popover.spec.ts e2e/header-startseite.spec.ts` grün (AK1–AK8). Vorher sicherstellen,
-     dass auf `:3000` kein Server eines anderen Checkouts läuft; bei `CredentialsSignin` zuerst `pnpm db:migrate` + `pnpm db:seed`.
-  2. Dieselbe neue Spec mit `KontoMenue.tsx` von `main` rot, und zwar am sichtbaren Menü, nicht an der Prüfung des Helfers (AK9).
+- Belegt im Browser (Chromium, Produktions-Build): CI-Job `e2e`, Lauf 52404209250 am Stand `5878367`, 58 bestanden, darunter
+  alle 10 Tests der neuen Spec und die 6 aus `header-startseite.spec.ts` (AK1–AK8, Fehlerszenarien). „Ohne JavaScript
+  bedienbar" im nativen Weg (AK8) stützt sich auf den Unit-Test des Server-HTML, nicht auf einen Browser-Test.
+- **Nachtest offen, von einem Menschen auszuführen:**
+  1. Rot-Probe (AK9): `git checkout origin/main -- app/components/KontoMenue.tsx`, dann
+     `pnpm test:e2e e2e/konto-menue-ohne-popover.spec.ts`. Erwartet: rot am sichtbaren Menü, nicht an der Prüfung des
+     Helfers. Danach `git checkout HEAD -- app/components/KontoMenue.tsx`. Vorher sicherstellen, dass auf `:3000` kein Server
+     eines anderen Checkouts läuft; bei `CredentialsSignin` zuerst `pnpm db:migrate` + `pnpm db:seed`.
+  2. Abnahme auf dem gemeldeten iPad (AK10): AK1–AK4 und AK6 von Hand, Ergebnis hier eintragen.
 
 ## Offene Fragen
-Keine. Vor dem Merge steht die Abnahme auf dem gemeldeten iPad aus (AK10).
+Keine. Vor dem Merge stehen die Rot-Probe (AK9) und die Abnahme auf dem gemeldeten iPad (AK10) aus.
 
 ## Review-Findings
 Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Details: [`review-495.md`](review-495.md).
@@ -102,8 +106,16 @@ Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Detail
 - Nitpicks umgesetzt: Doppelklick aus geschlossenem Zustand, `pruefeFehlendeApi` nach jedem Login, Zweitkontext mit
   `try/finally`, Kommentar zu den Rückfall-Klassen. Stapelreihenfolge und Seitenwechsel ohne Zeiger bleiben unverändert
   (laut Review kein bzw. nur bei Bedarf Handlungsbedarf); die Lesson-Ergänzung gehört zu `/codify`.
-- **Wichtiger Fund weiter offen:** `pnpm test:e2e` war auch in dieser Session nicht freigegeben.
-  Der Nachtest (beide Läufe, siehe „Stand /implement") steht aus; die geänderte Spec ist ebenfalls noch nie gelaufen.
+- Wichtiger Fund (E2E-Nachweis): `pnpm test:e2e` war lokal nicht freigegeben; der grüne Lauf kam danach aus der CI.
+
+Runde 2 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig, 5 Nitpicks.
+
+**Nacharbeit (2026-12-29):**
+- Hinweis „nie gelaufen" korrigiert, AK1–AK8 und Fehlerszenarien anhand des CI-Laufs abgehakt.
+- Nitpicks umgesetzt: Quelle der Klassen-Kopie im Helfer-Test, Kommentar in `AktionsMenue.tsx`, Zeilenverweis in
+  `kleinfunde.md`, Nachtrag in ADR-061. Seitenwechsel per Tastatur bleibt bewusst unverändert (laut Review).
+- **Weiter offen:** Rot-Probe (AK9; `pnpm test:e2e` erneut nicht freigegeben) und iPad-Abnahme (AK10). Beides kann eine
+  weitere Runde `/implement` ohne Freigabe bzw. Gerät nicht lösen, siehe „Nachtest offen" oben.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

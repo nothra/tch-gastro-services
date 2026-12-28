@@ -6,6 +6,9 @@ Accepted
 
 > Nachtrag zu **ADR-053** D2 (Zeilenmenü feature-lokal), **ADR-059** D1 und **ADR-060** D1
 > (API von `ListenZeile`). Alle übrigen Regeln aus ADR-052/053/058/059/060 gelten unverändert.
+>
+> **Ergänzt durch [ADR-068](068-konto-menue-rueckfall-ohne-popover.md) D2** (#495): Escape und Außenklick aus D1 liegen im
+> Hook `app/components/ui/useMenueSchliessen.ts`, den auch das Konto-Menü nutzt. Das Verhalten ist unverändert.
 
 ## Datum
 

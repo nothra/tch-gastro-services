@@ -65,8 +65,8 @@ export function AktionsMenue({ label, ausloeserId, ausloeserRef, children }: Akt
     if (offen) popupRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [offen]);
 
-  // Ein während des Laufs deaktivierter Eintrag verliert den Fokus aus dem Popup – der Hook lauscht
-  // deshalb am Dokument.
+  // Während des Laufs abgemeldet. Danach kann der Fokus außerhalb des Popups liegen, weil der
+  // gesperrte Eintrag ihn verloren hat – der Hook lauscht deshalb am Dokument.
   useMenueSchliessen({
     aktiv: offen && !laeuft,
     containerRef,

@@ -1,34 +1,37 @@
 # Review: Task 495
 
+Runde 2 (2026-12-29), geprüfter Stand `5878367`.
+
 ## Isolation
 - Perspektive logik: Sub-Agent factory-review-logik
 - Perspektive qualitaet: Sub-Agent factory-review-qualitaet
 - Perspektive architektur: Sub-Agent factory-review-architektur
 
 ## Kritische Findings (müssen behoben werden)
-- [x] [logik, qualitaet] `e2e/helpers/ohne-popover.ts:59` – `css.replaceAll(":popover-open", …)` ersetzt nicht nur den Selektor, sondern auch den Klassennamen des Rückfalls. Tailwind maskiert ihn als `.not-supports-\[selector\(\:popover-open\)\]…`, darin steckt `:popover-open`. Im CSS heißt die Klasse danach anders als im HTML, `hidden` und `z-30` greifen nicht. – Begründung: Das Menü bliebe in der Nachstellung trotz Korrektur sichtbar. Die Prüfungen auf ein geschlossenes Menü (AK1, AK3–AK5, AK7) und damit der Job `e2e` wären rot, und die Rot-Probe für AK9 belegte nichts, weil die Spec mit und ohne Korrektur scheitert. `pruefeNachstellung` bemerkt es nicht (`ersetzt.css` wird trotzdem `true`). Vorschlag: nur unmaskierte Vorkommen ersetzen, z. B. `css.replace(/(?<!\\):popover-open/g, UNBEKANNTER_SELEKTOR)`. **Nicht nachgeprüft:** Der Repro (Tailwind-Lauf) war nicht freigegeben; die Maskierung von `:` ist nur am Quelltext von Tailwind nachgelesen (`node_modules/tailwindcss/dist/chunk-5JIJA4QV.mjs`).
+
+Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [logik, architektur] `e2e/konto-menue-ohne-popover.spec.ts:41` – Die Spec ist laut Task-Datei nie gelaufen, auch die Rot-Probe gegen `KontoMenue.tsx` von `main` (AK9) fehlt. Das Ausblenden per CSS (AK1, AK7) und die Position (AK2) sieht jsdom nicht; diese Spec ist dafür der einzige automatisierte Beleg. Nach Behebung des kritischen Fundes beide Läufe nachholen und in der Task-Datei vermerken. Ein grüner CI-Job ersetzt die Rot-Probe nicht.
+- [ ] [logik, architektur] `tasks/task-495-konto-menue-safari-16-geschlossen.md:87` – Zwei Nachweise fehlen: die Rot-Probe der neuen E2E-Spec mit `KontoMenue.tsx` von `main` (AK9) und die Abnahme auf dem gemeldeten iPad (AK10). – Begründung: Beides sind Akzeptanzkriterien, und der CI-Job `e2e` deckt sie nicht ab. Dass die Spec am alten Stand scheitert, ist nach dem Code zu erwarten (dort verbirgt ohne Popover-API nichts das Menü), aber nicht belegt. **Nicht nachgeprüft:** `pnpm test:e2e` war auch in dieser Session nicht freigegeben. Vorschlag: Rot-Probe einmal ausführen (rot am sichtbaren Menü, nicht an der Prüfung des Helfers), iPad-Abnahme durch einen Menschen vor dem Merge, beide Ergebnisse in die Task-Datei. **Widerlegter Teil:** Beide Perspektiven übernahmen aus der Task-Datei, die Spec sei nie gelaufen. Das ist überholt: Im CI-Lauf 52404209250 (PR #496, Stand `5878367`, Produktions-Build) liefen alle 10 Tests der neuen Spec und die 6 aus `header-startseite.spec.ts` grün, gesamt 58 bestanden. AK1–AK8 sind damit in Chromium belegt; der Hinweis „noch nie gelaufen“ in der Task-Datei (auch in „Review-Findings“) ist zu korrigieren.
 
 ## Nitpicks (optional)
-- [x] [qualitaet] `e2e/konto-menue-ohne-popover.spec.ts:112` – „jede Betätigung wechselt genau einmal" ist nicht belegt: Der Dreifachklick endet auch bei nur einem Wechsel offen, der Doppelklick auch bei keinem. Zusätzlich ein Doppelklick aus dem geschlossenen Zustand prüfte, dass zwei Wechsel nicht zu einem werden.
-- [x] [architektur] `e2e/konto-menue-ohne-popover.spec.ts:44` – ADR-068 D3 verlangt, dass die Nachstellung sich selbst prüft. Die Tests zu AK3–AK7 rufen keine der beiden Prüfungen auf. Vorschlag: `pruefeFehlendeApi` nach dem Login in `beforeEach`.
-- [x] [qualitaet] `e2e/konto-menue-ohne-popover.spec.ts:67` – `kontext.close()` (hier und Zeile 93) läuft bei fehlgeschlagener Prüfung nicht. `try/finally` oder ein kleiner Helfer für den Zweitkontext räumt immer auf und fasst den doppelten Aufbau zusammen.
-- [x] [qualitaet] `app/components/KontoMenue.tsx:17` – Der Kommentar erklärt nur `z-30`, nicht die Aufgabe von `not-data-offen:hidden` und `data-offen:flex`. Ein Halbsatz genügt.
-- [ ] [architektur] `app/components/KontoMenue.tsx:17` – Die Stapelreihenfolge (`z-10`/`z-30`/`z-40`) steht nur in Kommentar und ADR-068; eine Änderung in `AppNav.tsx` fiele nicht auf. Kein Handlungsbedarf in diesem Task.
-- [ ] [logik] `app/components/KontoMenue.tsx:34` – Ein Seitenwechsel ohne Zeiger (Enter auf einem Link, Browser-Zurück) schließt das Rückfall-Menü nicht, solange die Kopfzeile gemountet bleibt. Die Spec begründet das Schließen nur mit dem Klick außerhalb; bei Bedarf dort klarstellen.
-- [ ] [architektur] `docs/project/lessons/frontend-react.md:348` – Die Lesson schickt Öffnen und Escape beim Popover pauschal nach Playwright. Im Rückfall prüft jsdom beides jetzt. Ergänzung in `/codify`.
+- [ ] [qualitaet] `scripts/project/tests/e2e-ohne-popover.test.ts:10` – `RUECKFALL_KLASSE` ist eine Handkopie aus `app/components/KontoMenue.tsx:20`, ohne es zu sagen. Ändert sich die Klasse dort, prüft der Test unbemerkt den alten Stand. Ein Kommentar mit der Quelle reicht.
+- [ ] [qualitaet] `app/components/ui/AktionsMenue.tsx:68` – Der Kommentar begründet das Lauschen am Dokument mit dem laufenden Zustand, in dem der Hook wegen `aktiv: offen && !laeuft` abgemeldet ist. Gemeint ist die Zeit nach dem Lauf, wenn der Fokus schon verloren ist.
+- [ ] [architektur] `docs/project/kleinfunde.md:290` – Der Verweis `e2e/konto-menue-ohne-popover.spec.ts:15` ist veraltet, `login` steht in Zeile 21.
+- [ ] [architektur] `docs/adr/061-aktionsmenue-baustein-listenzeile-kennzeichen-auslagen.md:38` – ADR-068 D2 verlagert Escape und Außenklick in `useMenueSchliessen`, ADR-061 verweist nicht darauf. Eine Zeile Nachtrag wie bei ADR-057 wäre konsistent.
+- [ ] [logik] `app/components/ui/useMenueSchliessen.ts:35` – Ein Seitenwechsel per Tastatur (Tab, Enter auf einen Link) schließt das Rückfall-Menü nicht, solange die Kopfzeile gemountet bleibt. Die Spec begründet das Schließen nur mit dem Klick außerhalb; bewusst so belassen (wie Runde 1).
 
 ## Positives
-- Das Ausblenden liegt im CSS und hängt nicht an JavaScript; AK1 ist damit auch vor der Hydration richtig angelegt.
-- `useSyncExternalStore` mit Server-Wert vermeidet einen Hydration-Mismatch und folgt dem vorhandenen Muster. Der native Weg bleibt ohne eigenen `onClick` und ohne `aria-expanded` (AK8).
-- Der Knopf gehört zum Container des Außenklicks, sodass `pointerdown` nicht schließt und der Klick wieder öffnet (AK3); der Unit-Test prüft genau diese Ereignisfolge.
-- Außenklick und Escape sind als Hook `useMenueSchliessen` herausgezogen statt kopiert; die Lauf-Sperre in `AktionsMenue` bleibt erhalten, `AktionsMenue.test.tsx` ist unverändert.
-- ADR-057 ist an allen betroffenen Stellen korrigiert, ADR-068 nennt Rückbau und bekannte Lücke.
+- Das Ausblenden liegt im CSS und hängt nicht an der Hydration; der E2E-Fall ohne JavaScript prüft genau diesen Stand (AK1).
+- Der Knopf gehört zum Innenbereich des Außenklicks, und der Unit-Test stellt mit `pointerdown` vor `click` die echte Ereignisfolge nach (AK3).
+- Der native Weg bleibt ohne eigenen `onClick` und ohne `aria-expanded`; der Server-Wert in `useSyncExternalStore` hält HTML und Hydration gleich (AK8).
+- `useMenueSchliessen` vermeidet eine zweite Kopie der Menü-Logik, `AktionsMenue.test.tsx` ist unverändert.
+- Der E2E-Helfer weist selbst nach, dass die Nachstellung greift. Der kritische Fund aus Runde 1 (maskierter Klassenname) ist behoben und gegen echtes Tailwind-CSS getestet.
+- ADR-057, ADR-068 und der ADR-Index sind im selben PR nachgezogen (AK11).
+- Nachgeprüft: Unit-Tests unter `app/components` und der Helfer-Test sind lokal grün (27 Dateien, 345 Tests).
 
 ## Out of Scope
-- Weitere Kopie von `login(page)` in der neuen Spec (qualitaet): vorhandener Eintrag in `docs/project/kleinfunde.md` („E2E-Helfer `login` und `createVeranstaltung` …") ergänzt, kein neuer Eintrag.
+- Weitere Kopie von `login(page)` in der neuen Spec (qualitaet): bereits in `docs/project/kleinfunde.md` erfasst, kein neuer Eintrag.
 
 ## Empfehlung
 NEEDS_REWORK

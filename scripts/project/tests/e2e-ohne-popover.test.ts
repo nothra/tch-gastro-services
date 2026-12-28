@@ -7,6 +7,7 @@ import { ohnePopoverSelektor } from "../../../e2e/helpers/ohne-popover";
 // Rückfalls enthält denselben Text, von Tailwind maskiert (`\:popover-open`): Träfe die Ersetzung
 // auch ihn, passte das CSS nicht mehr zum HTML und das Menü bliebe trotz Korrektur sichtbar (#495).
 
+// Kopie aus `rueckfallClass` in app/components/KontoMenue.tsx – bei Änderung dort nachziehen.
 const RUECKFALL_KLASSE = "not-supports-[selector(:popover-open)]:not-data-offen:hidden";
 const MASKIERTER_KLASSENNAME =
   ".not-supports-\\[selector\\(\\:popover-open\\)\\]\\:not-data-offen\\:hidden";

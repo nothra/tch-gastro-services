@@ -287,7 +287,7 @@
   verifiziert am 2026-10-09); fünfte `login`-Kopie in
   [`e2e/auslagen.spec.ts:33`](../../e2e/auslagen.spec.ts) (#406, verifiziert am 2026-10-15). Mit
   [`e2e/teilnehmer-entfernen-fokus.spec.ts:20`](../../e2e/teilnehmer-entfernen-fokus.spec.ts) (#419) und
-  [`e2e/konto-menue-ohne-popover.spec.ts:15`](../../e2e/konto-menue-ohne-popover.spec.ts) (#495) definieren
+  [`e2e/konto-menue-ohne-popover.spec.ts:21`](../../e2e/konto-menue-ohne-popover.spec.ts) (#495) definieren
   17 Specs `login` selbst (verifiziert am 2026-12-28).
 - **Was:** `login` und `createVeranstaltung` (Link-Zuwachs-Identifikation) sind je Spec kopiert; sie
   unterscheiden sich nur im Datum und in der Kommentierung. `e2e/helpers/detailseite.ts` (#369)
