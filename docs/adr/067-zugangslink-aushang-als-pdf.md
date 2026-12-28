@@ -122,6 +122,6 @@ Titel aus 200 breiten Zeichen lief mit 28 pt auf eine zweite Seite, mit 16 pt ni
 - Keine neue Abhängigkeit, keine Migration.
 - Lange Titel brauchen eine kleinere Schrift; der Test mit 200 breiten Zeichen sichert „eine Seite“.
 - Verschobene Dateien: Einträge in `eslint/ui-token-files.mjs` anpassen, `app/_zugang/` aufnehmen.
-- **Nicht belegt:** Verhalten von `target="_blank"` mit einem PDF in der installierten iOS-App
-  (Sitzung, Rückweg). Vor dem Abschluss auf einem iPhone prüfen. Rückfallweg ist
-  `Content-Disposition: attachment` wie beim Abschlussbericht.
+- **Belegt (2026-12-28, von Hand):** `target="_blank"` mit dem PDF funktioniert in der installierten
+  iOS-App auf der Preview: PDF öffnet angemeldet, der Rückweg in die App klappt. Der Rückfallweg
+  `Content-Disposition: attachment` (wie beim Abschlussbericht) wird nicht gebraucht.

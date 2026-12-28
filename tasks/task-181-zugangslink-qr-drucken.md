@@ -82,7 +82,10 @@ iOS-App (Rückfallweg: `attachment`, siehe ADR-067).
   rund 10 cm ohne Rand. Kein Dauertest, weil das eine neue Abhängigkeit bräuchte (ADR-067).
 - Anleitung: Text und Bild 07 aktualisiert. `anleitung.pdf` ist noch der alte Stand (Browser-Druck von Hand).
 
-**Offen, nur von Hand:** Papierausdruck mit dem Handy scannen; „Drucken“ in der installierten iOS-App.
+**Von Hand geprüft (2026-12-28):** „Drucken“ in der installierten iOS-App auf der Preview: PDF öffnet
+angemeldet, Rückweg in die App klappt (ADR-067).
+
+**Offen, nur von Hand:** Papierausdruck mit dem Handy scannen.
 
 Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`, `testing.md`,
 `build-tooling.md`.
@@ -99,3 +102,6 @@ Keine.
 ---
 Branch: `feature/181-zugangslink-qr-drucken`
 Erstellt: 2026-12-28 18:59
+
+Blocker 2026-12-28: Pipeline pausiert – MISSING_INFO: Review: 'Drucken' in der installierten iOS-App ist nicht belegt. ADR-067 verlangt die Prüfung auf einem iPhone vor dem Abschluss; /implement kann sie nicht leisten. (Auf der Preview in der installierten iOS-App 'Drucken' antippen (PDF öffnet angemeldet, Rückweg in die App klappt), Ergebnis in ADR-067 und Task-Datei festhalten. Scheitert es: Content-Disposition auf attachment umstellen. Danach /review neu starten.)
+Gelöst 2026-12-28: iPhone-Prüfung bestanden, keine Änderung am Code nötig.
