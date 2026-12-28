@@ -19,6 +19,15 @@
 
 ## Offen
 
+### Aushang: Zeilenumbrüche in der Bezeichnung können das Blatt auf mehrere Seiten schieben
+
+- **Wo:** [`app/veranstaltung/schema.ts:26`](../../app/veranstaltung/schema.ts) – `bezeichnung`
+  (am Code abgelesen am 2026-12-28, nicht ausgeführt).
+- **Was:** `trim()` und `max(200)` lassen innere Zeilenumbrüche zu. Das Textfeld im Browser entfernt sie, nur ein
+  selbst gebauter Request bringt sie durch; viele Umbrüche dürften spec-181 AK2 (genau eine Seite) verletzen.
+- **Fix:** Zeilenumbrüche im Schema durch Leerzeichen ersetzen, mit Test.
+- **Herkunft:** `/test` #181 (Randfund).
+
 ### Duplikat-Warnung: „Zurück zum gewarnten Namen" gilt nur für die letzte Action-Antwort
 
 - **Wo:** [`app/verwaltung/teilnehmer/useGewarnterName.ts:16`](../../app/verwaltung/teilnehmer/useGewarnterName.ts)

@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -100,6 +100,14 @@ angemeldet, Rückweg in die App klappt (ADR-067).
 
 Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`, `testing.md`,
 `build-tooling.md`.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
+**Ergebnis /test (2026-12-28):** eine Lücke geschlossen (`lib/pdf.test.ts`: URL-Zugriffs-Policy, ADR-067 D2,
+Commit `5418e45`). CI am PR #494 auf diesem Commit grün: 140 von 140 Testdateien, 48 E2E-Tests. Coverage lokal vor
+der Ergänzung (ohne DB-Tests): Statements 95,02 %, Branches 97,66 %, Functions 90,69 %, Lines 94,99 %. Ein
+Randfund steht in `docs/project/kleinfunde.md`.
 
 ## Offene Fragen
 Keine.
