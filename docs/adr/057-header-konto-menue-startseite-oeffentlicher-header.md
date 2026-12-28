@@ -12,6 +12,9 @@ Accepted
 > Rollen-Filterung. Die Bausteinregeln aus ADR-052 (Tokens, Farb-Gate) und ADR-053 D1 (native
 > Plattform-Elemente statt Fokus-Trap-Eigenbau) gelten für alles Neue hier.
 
+> **Geändert durch [ADR-068](068-konto-menue-rueckfall-ohne-popover.md)** (#495): Browser ohne Popover-API bekommen einen
+> Rückfall mit eigenem Zustand (D1). Die Mindestversion Safari 17 / Chrome 114 / Firefox 125 entfällt.
+
 ## Datum
 
 2026-10-04
@@ -122,8 +125,8 @@ die Umstellung folgt mit #373. Aufgenommen werden die vollständig umgestellten 
 - Nachteile: Popover-API erst ab Chrome 114 / Safari 17 / Firefox 125 – für eine installierte PWA
   im Vereinsumfeld vertretbar, aber eine Mindestversion. jsdom kennt die API nicht: Unit-Tests prüfen
   Attribute/Verdrahtung, das Öffnen/Schließen/Fokus belegt ein Playwright-Test. Ältere Browser
-  zeigen das Menü nie – dort fiele „Abmelden" weg; wird mit „Konto"-Link-Fallback **nicht** gelöst
-  (YAGNI), die Mindestversion ist als Browser-Anforderung zu dokumentieren.
+  zeigen das Menü dauerhaft offen, und der Konto-Knopf ist wirkungslos (korrigiert mit #495; hier stand,
+  sie zeigten es nie). Den Rückfall regelt ADR-068.
 
 ### D3 – Option A: `listVeranstaltungen()` laden und im Code filtern
 - Vorteile: Keine neue Funktion.
@@ -160,7 +163,8 @@ Drawer, Rollen-Durchsetzung und Server/Client-Schnitt aus ADR-031 bleiben unber�
 - **Geändert:** `AppNav.tsx` (Wortmarke, Konto-Knopf, Tokens), `PublicHeader.tsx` (Tokens),
   `app/page.tsx`, `app/theke/[token]/page.tsx`, `ArbeitsschrittKacheln.tsx` (Titel, spec-374 AK5),
   die vier Seiten aus D5; ADR-031 bekommt einen Hinweis auf diese ADR; `docs/routes.md` (`/`).
-- **Browser-Mindestversion** für das Konto-Menü: Chrome 114, Safari 17, Firefox 125 (Popover-API).
+- **Browser-Mindestversion** für das Konto-Menü: keine eigene mehr, siehe ADR-068. Das native Popover greift ab
+  Chrome 114, Safari 17, Firefox 125; darunter der Rückfall.
 - **Tests:** `KontoMenue` – Attribut-Verdrahtung (`popover`, `popovertarget`, `aria-label`),
   `signOutAction` im Formular, E-Mail im Menü, Fallback „Angemeldet"; `AppNav` – Wortmarke
   verlinkt auf `/`; `listOffeneVeranstaltungen` – DB-Integrationstest (offen/abgeschlossen/Theke,
