@@ -139,6 +139,17 @@ describe("ZeilenListe – Fokus nach dem Entfernen (spec-419)", () => {
     expect(woanders).toHaveFocus();
   });
 
+  // jsdom kennt die Escape-Taste am `<dialog>` nicht; der Browser meldet sie als `cancel`.
+  it("should_returnFocusToOwnMenu_when_escaped", () => {
+    render(<Seite start={NAMEN} />);
+
+    oeffneBestaetigung("Bert");
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(menueKnopf("Bert")).toHaveFocus();
+  });
+
   it("should_returnFocusToOwnMenu_when_cancelled", () => {
     render(<Seite start={NAMEN} />);
 
