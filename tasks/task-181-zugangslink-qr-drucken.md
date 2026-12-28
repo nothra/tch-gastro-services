@@ -93,8 +93,8 @@ angemeldet, Rückweg in die App klappt (ADR-067).
 - Bewusst belassen: JSON bei Ablehnung (wie beim Abschlussbericht), Emoji im Titel (ADR-067), Schriftgrößen im
   Dokument (ein einzelnes Layout), Prüfung per Spy auf `QRCode.toString` (belegt Adresse und Ruhezone ohne
   neue Abhängigkeit), mehrere Kriterien in einem E2E-Test (teilen sich eine Veranstaltung).
-- Push-Gate grün. **Nachtest offen:** Die geänderte `e2e/zugang-drucken.spec.ts` und die DB-Tests liefen nach
-  dieser Nacharbeit lokal nicht (Kommando nicht freigegeben); Nachweis über die CI am PR.
+- Push-Gate grün. E2E und DB-Tests liefen nach dieser Nacharbeit nur in der CI am PR #494 (Commit `1011266`):
+  2240 Tests ohne Übersprungene und 48 E2E-Tests grün, darunter alle drei aus `e2e/zugang-drucken.spec.ts`.
 
 **Offen, nur von Hand:** Papierausdruck mit dem Handy scannen.
 
