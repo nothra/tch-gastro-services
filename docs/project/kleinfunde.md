@@ -28,6 +28,18 @@
 - **Fix:** Zeilenumbrüche im Schema durch Leerzeichen ersetzen, mit Test.
 - **Herkunft:** `/test` #181 (Randfund).
 
+### PDF-/Export-Routen protokollieren abgelehnte Zugriffe nicht
+
+- **Wo:** [`app/api/veranstaltung/[id]/bericht/route.ts:67`](../../app/api/veranstaltung/[id]/bericht/route.ts),
+  [`app/api/veranstaltung/[id]/aushang/route.ts:28`](../../app/api/veranstaltung/[id]/aushang/route.ts) und `:35`
+  (verifiziert am 2026-12-28).
+- **Was:** spec-48 verlangt für fremde Rollen eine „403-artige“ Ablehnung, „protokolliert“. `requireAnyRole`
+  (`lib/authz.ts`) schreibt dafür ein `console.warn`, die beiden Routen antworten nur mit 403. Der Zugriffsschutz
+  selbst ist nicht betroffen.
+- **Fix:** Die Warnung aus `requireAnyRole` als Funktion herausziehen und in den 403-Zweigen aufrufen (nur Rollen,
+  kein Token, keine Bezeichnung), je Route ein Test.
+- **Herkunft:** `/security-review` #181 (Hinweis, kein Blocker).
+
 ### Duplikat-Warnung: „Zurück zum gewarnten Namen" gilt nur für die letzte Action-Antwort
 
 - **Wo:** [`app/verwaltung/teilnehmer/useGewarnterName.ts:16`](../../app/verwaltung/teilnehmer/useGewarnterName.ts)

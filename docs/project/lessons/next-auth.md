@@ -157,3 +157,12 @@ liefert `500` (Self-Fetch läuft in den Proxy, 307 auf `/login`), siehe Lesson o
 
 **Regel:** Für einen `/_next/image`-Nachweis `/favicon.ico` nehmen (nicht ein beliebiges `public/`-Asset
 und nicht ein SVG); ein `400` auf SVG nicht als Regression melden.
+
+### Route Handler, die selbst mit 403 ablehnen, protokollieren nicht (aus #181, /security-review)
+
+`requireAnyRole` (`lib/authz.ts`) schreibt bei einer Ablehnung ein `console.warn`; spec-48 verlangt die
+Protokollierung. Ein Handler, der die Rolle selbst prüft und die 403-Antwort baut, verliert sie. Die Aushang-Route
+hat das von der Bericht-Route übernommen.
+
+**Regel:** 403-Zweige eines Route Handlers protokollieren die Rollen (kein Token, keine Bezeichnung) und haben dafür
+einen Test. Den Bestand führt ein Kleinfund in `docs/project/kleinfunde.md`.
