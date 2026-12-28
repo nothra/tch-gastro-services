@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Gemeinsame Umsetzung von **#181** und **#307**: Zugangslink und QR-Code ausdruckbar machen.
@@ -129,3 +129,5 @@ Erstellt: 2026-12-28 18:59
 
 Blocker 2026-12-28: Pipeline pausiert – MISSING_INFO: Review: 'Drucken' in der installierten iOS-App ist nicht belegt. ADR-067 verlangt die Prüfung auf einem iPhone vor dem Abschluss; /implement kann sie nicht leisten. (Auf der Preview in der installierten iOS-App 'Drucken' antippen (PDF öffnet angemeldet, Rückweg in die App klappt), Ergebnis in ADR-067 und Task-Datei festhalten. Scheitert es: Content-Disposition auf attachment umstellen. Danach /review neu starten.)
 Gelöst 2026-12-28: iPhone-Prüfung bestanden, keine Änderung am Code nötig.
+
+PR-Shepherd 2026-12-28: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
