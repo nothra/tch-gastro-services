@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -42,6 +42,9 @@ Nacharbeit zu `tasks/review-419.md` (2026-12-28):
   `page.test.tsx` (ohne `tabIndex` rot); E2E-Nachweis erbracht.
 - Offen: Issue-Anlage zum Out-of-Scope-Fund (Details im Review-Report).
 - Telemetrie: Die Schritte ab hier laufen ohne `run-pipeline.sh` und werden nicht erfasst.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
