@@ -238,7 +238,7 @@ function Teilnehmerliste({
   return (
     <section aria-labelledby={TEILNEHMER_UEBERSCHRIFT_ID} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        {/* `tabIndex`: Fokusziel, wenn die letzte Teilnehmerzeile entfernt wurde (spec-419). */}
+        {/* `tabIndex`: Fokusziel, wenn nach dem Entfernen keine Nachbarzeile da ist (spec-419). */}
         <h2 id={TEILNEHMER_UEBERSCHRIFT_ID} tabIndex={-1}>
           Teilnehmer ({zeilen.length})
         </h2>

@@ -144,6 +144,8 @@ Löschsperren vorab, **D4** Dialog-Umstellungen.
   das Ersatz-Fokusziel nach einem Erfolg, der den Auslöser aushängt. Auslage löschen, Katalog
   deaktivieren und Veranstaltung löschen nutzen ihn, seit #406 auch `ZeilenMenue`; `AbschlussAktion`
   zieht nach (`docs/factory/kleinfunde.md`).
+  Nachtrag #419: die Signatur ist `useBestaetigung(ersatzFokusId?, rueckfallFokusId?)`; der
+  Rückfall greift, wenn es das Ersatzziel beim Aushängen nicht mehr gibt.
 - Alle Texte nach `docs/ux/glossar.md`; die Abweichungen mit Ziel #372 stehen dort in der
   Abweichungsliste und sind im selben PR zu streichen.
 

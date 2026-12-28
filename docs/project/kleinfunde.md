@@ -256,7 +256,7 @@
 - **Herkunft:** `/implement` zu #388 (Spec-FS1: kein Umbau der Spec im selben PR); davor
   `/review` zu #369.
 
-### E2E-Helfer `login` und `createVeranstaltung` liegen in drei Specs fast identisch kopiert
+### E2E-Helfer `login` und `createVeranstaltung` sind je Spec fast identisch kopiert
 
 - **Wo:** [`e2e/veranstaltung-detailseite.spec.ts:40-66`](../../e2e/veranstaltung-detailseite.spec.ts),
   [`e2e/veranstaltung-bearbeiten-loeschen.spec.ts:33-61`](../../e2e/veranstaltung-bearbeiten-loeschen.spec.ts),
@@ -264,14 +264,16 @@
   (verifiziert am 2026-10-01); vierte `login`-Kopie in
   [`e2e/bestaetigen-rueckmelden.spec.ts:34`](../../e2e/bestaetigen-rueckmelden.spec.ts) (#372,
   verifiziert am 2026-10-09); fünfte `login`-Kopie in
-  [`e2e/auslagen.spec.ts:33`](../../e2e/auslagen.spec.ts) (#406, verifiziert am 2026-10-15).
+  [`e2e/auslagen.spec.ts:33`](../../e2e/auslagen.spec.ts) (#406, verifiziert am 2026-10-15). Mit
+  [`e2e/teilnehmer-entfernen-fokus.spec.ts:20`](../../e2e/teilnehmer-entfernen-fokus.spec.ts) (#419) definieren
+  15 Specs `login` selbst (verifiziert am 2026-12-28).
 - **Was:** `login` und `createVeranstaltung` (Link-Zuwachs-Identifikation) sind je Spec kopiert; sie
   unterscheiden sich nur im Datum und in der Kommentierung. `e2e/helpers/detailseite.ts` (#369)
   bündelt bislang nur die Detailseiten-Schritte. Das Kopiermuster ist älter als #369; der PR
   fügt mit der neuen `veranstaltung-detailseite.spec.ts` allerdings die dritte Kopie hinzu und hat
   nur die Gast- und Einstellungs-Schritte auf den gemeinsamen Helfer reduziert.
 - **Fix:** `e2e/helpers/veranstaltung.ts` mit `login(page)` und `createVeranstaltung(page,
-  bezeichnung, datum)` anlegen und die drei Specs umstellen. Braucht einen Lauf aller drei Specs
+  bezeichnung, datum)` anlegen und alle Specs mit eigener Kopie umstellen. Braucht deren Lauf
   gegen eine lokale DB (`scripts/e2e-369.tmp.sh` als Vorlage) – deshalb nicht im Review-Rework.
 - **Herkunft:** `/review` zu #369 (Runde 2, Iteration 2, Nitpick), klassifiziert im Rework.
 

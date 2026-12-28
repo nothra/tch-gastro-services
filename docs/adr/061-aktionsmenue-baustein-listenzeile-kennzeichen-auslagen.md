@@ -39,7 +39,8 @@ Auslöser „⋯" (`aria-haspopup="menu"`, `aria-expanded`, Tippfläche ≥ 44 p
 beim Schließen zurück auf den Auslöser. Der Baustein kennt weder Server Actions noch
 Bestätigungsdialoge.
 
-API: `label` (zugänglicher Name, z. B. „Aktionen für Anna"), optional `ausloeserRef`,
+API: `label` (zugänglicher Name, z. B. „Aktionen für Anna"), optional `ausloeserRef` und
+`ausloeserId` (Nachtrag #419: ID des Auslösers, damit er Fokus-Ersatzziel sein kann),
 `children` als **Render-Funktion** `({ schliessen, meldeLauf }) => ReactNode`, dazu der exportierte
 Eintrag **`MenueEintrag`** (`gefahr?`, `type?: "button" | "submit"`, sonst Button-Props wie
 `onClick`/`disabled`). Den ersten Eintrag sucht der Baustein selbst im Popup

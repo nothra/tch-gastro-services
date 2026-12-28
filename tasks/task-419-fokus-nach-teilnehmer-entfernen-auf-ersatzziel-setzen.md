@@ -22,8 +22,8 @@ Spec: `docs/specs/spec-419-fokus-nach-teilnehmer-entfernen.md`
 - [x] AK4: Bewusst verschobener Fokus wird nicht weggezogen
 - [x] AK5: Abbrechen, Escape und Ablehnung verhalten sich wie bisher
 - [x] Fehlerfall: Nachbarzeile ebenfalls weg → Fokus auf Überschrift, nie `<body>`
-- [ ] Nachtest E2E (AK1–AK3): `e2e/teilnehmer-entfernen-fokus.spec.ts` ist geschrieben, aber noch nicht gelaufen
-      (Freigabe für DB-Start und Playwright fehlte). Lokal ausführen oder im PR-Job `e2e` prüfen.
+- [x] Nachtest E2E (AK1–AK3): `e2e/teilnehmer-entfernen-fokus.spec.ts` lief am 2026-12-28 im PR-Job `e2e` auf
+      `4a86a75` (nicht übersprungen, grün)
 
 ## Technische Notizen
 - Kein ADR-Trigger: bestehender Vertrag `useBestaetigung(ersatzFokusId)` / `useErsatzFokus` (Vorbild `AuslageRow.tsx`).
@@ -34,6 +34,14 @@ Spec: `docs/specs/spec-419-fokus-nach-teilnehmer-entfernen.md`
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Nacharbeit zu `tasks/review-419.md` (2026-12-28):
+- Behoben: `ZeilenListe.tsx` im Farb-Gate; Rückfall-Test in `useErsatzFokus.test.tsx` (ohne Rückfall rot);
+  AK5-Ablehnung prüft jetzt den Fokus nach „Abbrechen“; Kommentar zu `entferne`; Nachträge in ADR-058/061.
+- Nicht geändert: die zwei optionalen String-Parameter (Nitpick) – ein Umbau der Hook-Signaturen lohnt hier nicht.
+- Nach dem Circuit Breaker (Runde 3), vom Menschen freigegeben: Wegwerf-Testdatei gelöscht; Überschriften-Test in
+  `page.test.tsx` (ohne `tabIndex` rot); E2E-Nachweis erbracht.
+- Offen: Issue-Anlage zum Out-of-Scope-Fund (Details im Review-Report).
+- Telemetrie: Die Schritte ab hier laufen ohne `run-pipeline.sh` und werden nicht erfasst.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -20,6 +20,8 @@ function zeile(name: string): VeranstaltungZeile {
   return { id: `z-${name}`, anzeigename: name } as VeranstaltungZeile;
 }
 
+// Stellt `Seite` beim Einhängen bereit: nimmt Zeilen von außen aus der Liste, so wie es das
+// Neurendern vom Server täte.
 let entferne: (namen: string[]) => void;
 
 function Seite({ start }: { start: string[] }) {
@@ -154,6 +156,7 @@ describe("ZeilenListe – Fokus nach dem Entfernen (spec-419)", () => {
     await bestaetige();
 
     expect(screen.getByRole("dialog")).toHaveTextContent("Nicht möglich");
-    expect(menueKnopf("Cleo")).not.toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(menueKnopf("Bert")).toHaveFocus();
   });
 });
