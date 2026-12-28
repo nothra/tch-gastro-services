@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Nach erfolgreichem Teilnehmer-Entfernen auf der Detailseite den Fokus auf die nächste Zeile legen,
@@ -54,6 +54,8 @@ Nacharbeit zu `tasks/review-419.md` (2026-12-28):
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 Siehe `tasks/codify-419.md`.
+
+PR-Shepherd 2026-12-28: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/419-fokus-nach-teilnehmer-entfernen-auf-ersatzziel-setzen`
