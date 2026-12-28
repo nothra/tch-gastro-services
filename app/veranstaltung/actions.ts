@@ -52,7 +52,7 @@ import {
   loeschSperreMeldung,
   loeschSperren,
 } from "./loeschSperren";
-import { VERANSTALTUNG_LISTE_PATH } from "./pfade";
+import { THEKE_VERWALTUNG_PATH, VERANSTALTUNG_LISTE_PATH } from "./pfade";
 import {
   auslageSchema,
   auslageStatusSchema,
@@ -703,6 +703,7 @@ export async function ensureThekeAction(
     if (!isUniqueViolation(error)) throw error;
   }
   revalidatePath(VERANSTALTUNG_LISTE_PATH);
+  revalidatePath(THEKE_VERWALTUNG_PATH);
   return { ok: true };
 }
 

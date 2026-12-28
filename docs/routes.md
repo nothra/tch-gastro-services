@@ -33,13 +33,14 @@
 | `/verwaltung/katalog` | Seite | Leitet auf `/verwaltung/katalog/[id]` mit dem Standard-Katalog um (#345) | `verwalter` |
 | `/verwaltung/katalog/[id]` | Seite | Katalog/Preise pflegen; `[id]` wählt den gerade gepflegten Katalog (Auswahlliste + Katalog-Management: anlegen/umbenennen/deaktivieren/duplizieren, #345); Artikel nach Kategorie, Anlegen/Bearbeiten im Dialog (#373) | `verwalter` |
 | `/verwaltung/teilnehmer` | Seite | Teilnehmer-Stammdaten pflegen; Anlegen per „+ Neu"-Dialog (#373) | `verwalter` |
-| `/verwaltung/theke` | Seite | Stehende Theke je Kasse einrichten (idempotent; vorher Teil von `/veranstaltung`, #373) | `verwalter` |
+| `/verwaltung/theke` | Seite | Stehende Theke je Kasse: Zugangslink und QR-Code anzeigen und drucken (#181); Formular zum Einrichten (idempotent, #373) nur für `verwalter` | `verwalter` oder `veranstalter` |
 
 ## API-Route-Handler (`app/api/**/route.ts`)
 
 | Pfad | Typ | Funktion | Zugriff |
 |------|-----|----------|---------|
 | `/api/veranstaltung/[id]/bericht` | API | Abschlussbericht-Download (`?format=xlsx\|pdf`, `?umfang=voll\|getraenke` – Default `voll`) | `veranstalter` |
+| `/api/veranstaltung/[id]/aushang` | API | Aushang mit Zugangslink und QR-Code als PDF (A4, inline) für eine offene Veranstaltung oder die stehende Theke (#181, #307, ADR-067) | `veranstalter`; für die Theke auch `verwalter` |
 | `/api/auth/[...nextauth]` | API | Auth.js-Handler (Login/Session/Callback) | öffentlich (proxy-exempt) |
 | `/api/health` | API | Healthcheck (Liveness/Readiness) | öffentlich (proxy-exempt) |
 | `/api/version` | API | Versions-/Build-Info | öffentlich (proxy-exempt) |

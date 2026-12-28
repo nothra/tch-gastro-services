@@ -1605,6 +1605,12 @@ describe("ensureThekeAction", () => {
     expect(ensureThekeMock).toHaveBeenCalledWith("vereinskasse");
   });
 
+  it("should_revalidateThekenAnsicht_when_thekeProvisioned", async () => {
+    // spec-181 AK12: Link, QR-Code und „Drucken" erscheinen ohne manuelles Neuladen.
+    await ensureThekeAction(undefined, form({ kasse: "vereinskasse" }));
+    expect(revalidatePathMock).toHaveBeenCalledWith("/verwaltung/theke");
+  });
+
   it("should_allowVerwalter_when_provisioningTheke", async () => {
     authMock.mockResolvedValue(sessionWithRoles(["verwalter"]));
     const result = await ensureThekeAction(undefined, form({ kasse: "montagsrunde" }));

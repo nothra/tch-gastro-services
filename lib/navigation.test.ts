@@ -8,13 +8,13 @@ import type { UserRole } from "@/db/schema";
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 
 describe("visibleNavItems", () => {
-  it("should_showOnlyVeranstaltungen_when_roleIsVeranstalter", () => {
+  it("should_showVeranstaltungenAndTheke_when_roleIsVeranstalter", () => {
+    // spec-181 AK14: „Theke" für beide Rollen (ändert spec-373 AK3.4).
     const hrefs = visibleNavItems(["veranstalter"]).map((item) => item.href);
-    expect(hrefs).toEqual(["/veranstaltung"]);
+    expect(hrefs).toEqual(["/veranstaltung", "/verwaltung/theke"]);
   });
 
   it("should_showKatalogTeilnehmerAndTheke_when_roleIsVerwalter", () => {
-    // spec-373 AK3.4: „Theke" nur für Verwalter.
     const hrefs = visibleNavItems(["verwalter"]).map((item) => item.href);
     expect(hrefs).toEqual(["/verwaltung/katalog", "/verwaltung/teilnehmer", "/verwaltung/theke"]);
   });
@@ -45,13 +45,17 @@ describe("visibleNavItems", () => {
     expect(visibleNavItems(["abrechner" as unknown as UserRole])).toEqual([]);
   });
 
-  it("should_haveConsistentRequiredRoleAndHref_forEachItem", () => {
-    // Kanonische Definition: jeder Eintrag trägt Label, Route und genau eine Rolle.
+  it("should_haveConsistentRequiredRolesAndHref_forEachItem", () => {
+    // Kanonische Definition: jeder Eintrag trägt Label, Route und die berechtigten Rollen.
     expect(navItems).toEqual([
-      { label: "Veranstaltungen", href: "/veranstaltung", requiredRole: "veranstalter" },
-      { label: "Katalog", href: "/verwaltung/katalog", requiredRole: "verwalter" },
-      { label: "Teilnehmer", href: "/verwaltung/teilnehmer", requiredRole: "verwalter" },
-      { label: "Theke", href: "/verwaltung/theke", requiredRole: "verwalter" },
+      { label: "Veranstaltungen", href: "/veranstaltung", requiredRoles: ["veranstalter"] },
+      { label: "Katalog", href: "/verwaltung/katalog", requiredRoles: ["verwalter"] },
+      { label: "Teilnehmer", href: "/verwaltung/teilnehmer", requiredRoles: ["verwalter"] },
+      {
+        label: "Theke",
+        href: "/verwaltung/theke",
+        requiredRoles: ["verwalter", "veranstalter"],
+      },
     ]);
   });
 });

@@ -8,6 +8,7 @@ import { listCatalogs } from "@/db/catalog";
 import { listPositionen } from "@/db/verzehr";
 import { listAuslagen } from "@/db/auslage";
 import { entfernenSperren, loeschSperren, type LoeschSperre } from "../loeschSperren";
+import { ZugangTeilen } from "@/app/_zugang/ZugangTeilen";
 import { Badge } from "@/app/components/ui/Badge";
 import { TeilenIcon, ZahnradIcon } from "@/app/components/ui/icons";
 import { PageHeader } from "@/app/components/ui/PageHeader";
@@ -24,7 +25,6 @@ import { ArbeitsschrittKacheln } from "./ArbeitsschrittKacheln";
 import { KopfDialog } from "./KopfDialog";
 import { VeranstaltungMetaForm } from "./VeranstaltungMetaForm";
 import { VeranstaltungLoeschen } from "./VeranstaltungLoeschen";
-import { ZugangTeilen } from "./ZugangTeilen";
 
 // Detailansicht einer Veranstaltung (spec-369, spec-391, ADR-053 D6, ADR-056): reine Komposition
 // aus Kopf → Arbeitsschritt-Kacheln → Teilnehmerliste. Teilen, Einstellungen und Löschen sind
@@ -116,7 +116,7 @@ function OffeneVeranstaltung({
   const kopfAktionen = (
     <>
       <KopfDialog label="Link & QR teilen" icon={<TeilenIcon />}>
-        <ZugangTeilen token={veranstaltung.token} />
+        <ZugangTeilen id={id} token={veranstaltung.token} />
       </KopfDialog>
       <KopfDialog label="Einstellungen" icon={<ZahnradIcon />}>
         <KatalogWechsel id={id} catalogId={veranstaltung.catalogId} kataloge={aktiveKataloge} />

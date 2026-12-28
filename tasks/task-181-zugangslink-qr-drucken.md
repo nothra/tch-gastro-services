@@ -1,7 +1,7 @@
 # Task 181: zugangslink-qr-drucken
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -24,26 +24,26 @@ Gemeinsame Umsetzung von **#181** und **#307**: Zugangslink und QR-Code ausdruck
 ## Akzeptanzkriterien
 Vollständiger Wortlaut: [spec-181](../docs/specs/spec-181-zugangslink-qr-drucken.md)
 
-- [ ] **AK1** Blatt enthält Titel, QR-Code, Link als Text und Kurzanleitung
-- [ ] **AK2** Genau eine A4-Seite im Hochformat, nichts abgeschnitten
-- [ ] **AK3** Keine Navigation, Banner, Schaltflächen oder Dialograhmen im Druck
-- [ ] **AK4** QR-Code mindestens 8 × 8 cm, schwarz auf weiß, Rand mindestens 4 Module
-- [ ] **AK5** QR-Code ergibt exakt die abgedruckte Adresse der richtigen Veranstaltung/Theke
-- [ ] **AK6** „Drucken“ in „Link & QR teilen“ einer offenen Veranstaltung
-- [ ] **AK7** Veranstaltungs-Blatt mit Bezeichnung und Datum
-- [ ] **AK8** Kein Druck bei abgeschlossener Veranstaltung
-- [ ] **AK9** Theken-Ansicht zeigt beiden Rollen je Kasse Link, QR-Code und „Drucken“
-- [ ] **AK10** Theken-Blatt nennt die Kasse, kein Datum
-- [ ] **AK11** Kasse ohne Theke: Hinweis statt Link/QR, Öffnen legt nichts an
-- [ ] **AK12** Nach dem Einrichten erscheinen Link und QR-Code ohne Neuladen
-- [ ] **AK13** Reine Veranstalter sehen das Einrichten-Formular nicht
-- [ ] **AK14** Genau ein Navigationseintrag „Theke“ für beide Rollen
-- [ ] **AK15** `docs/routes.md` aktuell
-- [ ] **AK16** Glossar führt „Drucken“
-- [ ] **FS1** Ohne passende Rolle kein Zugriff, Link und QR-Code verlassen den Server nicht
-- [ ] **FS2** Inzwischen abgeschlossen: kein Blatt
-- [ ] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort
-- [ ] **FS4** Druckabbruch lässt App und Daten unverändert
+- [x] **AK1** Blatt enthält Titel, QR-Code, Link als Text und Kurzanleitung
+- [x] **AK2** Genau eine A4-Seite im Hochformat, nichts abgeschnitten
+- [x] **AK3** Keine Navigation, Banner, Schaltflächen oder Dialograhmen im Druck
+- [x] **AK4** QR-Code mindestens 8 × 8 cm, schwarz auf weiß, Rand mindestens 4 Module
+- [x] **AK5** QR-Code ergibt exakt die abgedruckte Adresse der richtigen Veranstaltung/Theke
+- [x] **AK6** „Drucken“ in „Link & QR teilen“ einer offenen Veranstaltung
+- [x] **AK7** Veranstaltungs-Blatt mit Bezeichnung und Datum
+- [x] **AK8** Kein Druck bei abgeschlossener Veranstaltung
+- [x] **AK9** Theken-Ansicht zeigt beiden Rollen je Kasse Link, QR-Code und „Drucken“
+- [x] **AK10** Theken-Blatt nennt die Kasse, kein Datum
+- [x] **AK11** Kasse ohne Theke: Hinweis statt Link/QR, Öffnen legt nichts an
+- [x] **AK12** Nach dem Einrichten erscheinen Link und QR-Code ohne Neuladen
+- [x] **AK13** Reine Veranstalter sehen das Einrichten-Formular nicht
+- [x] **AK14** Genau ein Navigationseintrag „Theke“ für beide Rollen
+- [x] **AK15** `docs/routes.md` aktuell
+- [x] **AK16** Glossar führt „Drucken“
+- [x] **FS1** Ohne passende Rolle kein Zugriff, Link und QR-Code verlassen den Server nicht
+- [x] **FS2** Inzwischen abgeschlossen: kein Blatt
+- [x] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort
+- [x] **FS4** Druckabbruch lässt App und Daten unverändert
 
 ## Technische Notizen
 Entscheidung: [ADR-067](../docs/adr/067-zugangslink-aushang-als-pdf.md). Reihenfolge für `/implement` (je Schritt Test zuerst):
@@ -67,6 +67,22 @@ Entscheidung: [ADR-067](../docs/adr/067-zugangslink-aushang-als-pdf.md). Reihenf
 
 Von Hand zu prüfen: gedrucktes Blatt mit dem Handy scannen (AK4/AK5); „Drucken“ in der installierten
 iOS-App (Rückfallweg: `attachment`, siehe ADR-067).
+
+**Umsetzung (/implement, 2026-12-28):**
+
+- `aushangModell` bekommt Datum und Kasse als fertige Anzeigetexte. So importiert `app/_zugang/` nichts aus
+  einem Feature-Ordner (Lesson #52); die Labels setzt die Route ein.
+- Titel bis 60 Zeichen in 28 pt, längere in 16 pt. Beide Grenzfälle (60 × und 200 × „W“) sind auf „eine Seite“
+  getestet.
+- E2E `e2e/zugang-drucken.spec.ts`. Einen Nutzer nur mit `veranstalter` und das Entfernen einer Theke bietet die
+  App nicht an; die Spec nutzt dafür die Data-Layer direkt und räumt auf.
+- Oberflächentests: kompletter CI-Lauf lokal nachgestellt (Produktions-Build, Wegwerf-Postgres), alle Specs grün.
+  Theken-Ansicht bei 375 px hell und 1100 px dunkel gesichtet.
+- QR-Code einmalig aus dem gerenderten PDF dekodiert (macOS Vision): ergibt exakt die abgedruckte Adresse,
+  rund 10 cm ohne Rand. Kein Dauertest, weil das eine neue Abhängigkeit bräuchte (ADR-067).
+- Anleitung: Text und Bild 07 aktualisiert. `anleitung.pdf` ist noch der alte Stand (Browser-Druck von Hand).
+
+**Offen, nur von Hand:** Papierausdruck mit dem Handy scannen; „Drucken“ in der installierten iOS-App.
 
 Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`, `testing.md`,
 `build-tooling.md`.

@@ -6,7 +6,7 @@ Diese Anleitung führt Sie Schritt für Schritt durch eine komplette Veranstaltu
 bis zum Abschlussbericht. Sie ist für alle gedacht, die **wenig Erfahrung mit Apps** haben.
 Jeder Schritt erklärt kurz: **Was tue ich?** und **Was passiert dann?**
 
-> **Stand: 7. Oktober 2026.** Die Bilder zeigen die App zu diesem Zeitpunkt. Wird die App später
+> **Stand: 28. Dezember 2026.** Die Bilder zeigen die App zu diesem Zeitpunkt. Wird die App später
 > geändert, können einzelne Bildschirme etwas anders aussehen – der Ablauf bleibt gleich. Wer die
 > App pflegt, findet am Ende unter **„Bilder aktualisieren"**, wie die Screenshots neu erzeugt
 > werden.
@@ -99,7 +99,8 @@ unter **„Abgeschlossen"** – ein Tipp auf die Überschrift klappt sie auf.
 ![Die angelegte Veranstaltung „Montagsrunde" erscheint in der Liste unter „Offen" mit Datum, Katalog und Kasse.](bilder/04-veranstaltung-liste.png)
 
 > Die **„Stehende Theke"** richten Sie als Veranstalter nicht ein – sie ist für die dauerhaft
-> offene Theke gedacht, meist schon vorhanden und wird vom Verwalter unter **„Theke"** gepflegt.
+> offene Theke gedacht, meist schon vorhanden und wird vom Verwalter angelegt. Ihren Link und
+> QR-Code finden Sie unter **„Theke"**; dort können Sie den Aushang auch **„Drucken"**.
 
 Tippen Sie in der Liste auf den Namen der Veranstaltung, um sie zu **öffnen**. Auf der Startseite
 erscheint die neue Veranstaltung außerdem sofort unter **„Offene Veranstaltungen"** – das ist der
@@ -155,9 +156,10 @@ können Sie eine Person wieder **entfernen** – die App fragt vorher nach.
 ### Zugang teilen (Selbstbedienung)
 
 Tippen Sie oben im Seitenkopf auf das **Teilen-Symbol** („Link & QR teilen"). Das Fenster zeigt
-einen **Link** (mit **„Link kopieren"**) und einen **QR-Code**.
+einen **Link** (mit **„Link kopieren"**) und einen **QR-Code**. **„Drucken"** öffnet beides als
+fertiges A4-Blatt zum Aufhängen – drucken Sie es von dort aus.
 
-![Fenster „Link & QR teilen" mit Selbstbedienungs-Link und QR-Code.](bilder/07-zugang-teilen.png)
+![Fenster „Link & QR teilen" mit Selbstbedienungs-Link, QR-Code und „Drucken".](bilder/07-zugang-teilen.png)
 
 > **Tipp:** Teilnehmer können ihren Verzehr auch **selbst** erfassen – ganz ohne Anmeldung. Zeigen
 > Sie dazu den QR-Code, oder geben Sie den Link weiter. Wer ihn öffnet, wählt seinen Namen und
