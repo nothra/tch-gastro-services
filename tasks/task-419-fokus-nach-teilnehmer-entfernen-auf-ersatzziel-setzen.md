@@ -10,14 +10,22 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Nach erfolgreichem Teilnehmer-Entfernen auf der Detailseite den Fokus auf die nächste Zeile legen,
+statt ihn auf `<body>` fallen zu lassen.
+Spec: `docs/specs/spec-419-fokus-nach-teilnehmer-entfernen.md`
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK1: Nachfolgende Zeile vorhanden → Fokus auf deren ⋯-Knopf
+- [ ] AK2: Letzte Zeile entfernt → Fokus auf ⋯-Knopf der vorherigen Zeile
+- [ ] AK3: Einzige Zeile entfernt → Fokus auf Überschrift „Teilnehmer (0)“
+- [ ] AK4: Bewusst verschobener Fokus wird nicht weggezogen
+- [ ] AK5: Abbrechen, Escape und Ablehnung verhalten sich wie bisher
+- [ ] Fehlerfall: Nachbarzeile ebenfalls weg → Fokus auf Überschrift, nie `<body>`
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Kein ADR-Trigger: bestehender Vertrag `useBestaetigung(ersatzFokusId)` / `useErsatzFokus` (Vorbild `AuslageRow.tsx`).
+- `useErsatzFokus` lenkt erst beim Aushängen um; `ZeilenMenue` hängt mit der Zeile aus. Im echten Browser nachweisen (E2E).
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
