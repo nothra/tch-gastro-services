@@ -71,3 +71,4 @@ passt).
 | 064 | [Deploy-Freeze bei rotem Gate (Sentinel-Ref + fail-closed Promote-Guard)](064-deploy-freeze-bei-rotem-gate.md) | Accepted |
 | 065 | [E2E am PR gegen eine Wegwerf-Postgres im CI-Job](065-e2e-am-pr-gegen-wegwerf-postgres.md) | Accepted |
 | 066 | [Schreibschutz abgeschlossener Veranstaltungen über eine Zeilensperre im Schreib-Statement](066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md) | Accepted |
+| 067 | [Aushang mit Zugangslink und QR-Code als serverseitiges PDF, Theken-Seite für beide Rollen](067-zugangslink-aushang-als-pdf.md) | Accepted |

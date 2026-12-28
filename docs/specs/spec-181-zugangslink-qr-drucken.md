@@ -87,11 +87,9 @@ Beide Fälle brauchen dasselbe Blatt und werden deshalb zusammen umgesetzt.
 - [ ] **FS1** Zugriff ohne passende Rolle: Wer weder `verwalter` noch `veranstalter` ist, bekommt in
       der Theken-Ansicht den Kein-Zugriff-Hinweis. Link und QR-Code verlassen den Server nicht. Für
       das Blatt einer datierten Veranstaltung gilt dasselbe ohne die Rolle `veranstalter`.
-- [ ] **FS2** Veranstaltung inzwischen abgeschlossen: Wird ein Druckblatt über eine eigene Adresse neu
-      geladen oder abgerufen, entsteht kein Blatt mehr. (Entfällt, wenn der Druck ohne eigene Adresse
-      gelöst wird.)
+- [ ] **FS2** Veranstaltung inzwischen abgeschlossen: Wird das Druckblatt neu geladen oder abgerufen,
+      entsteht kein Blatt mehr.
 - [ ] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort, kein Blatt.
-      (Entfällt wie FS2.)
 - [ ] **FS4** Druck abgebrochen: Nach dem Abbrechen ist die App unverändert bedienbar, es wurden keine
       Daten geändert.
 
@@ -119,9 +117,7 @@ Beide Fälle brauchen dasselbe Blatt und werden deshalb zusammen umgesetzt.
 
 ## Offene Fragen
 
-**Für /architecture:**
+Keine. Durch [ADR-067](../adr/067-zugangslink-aushang-als-pdf.md) entschieden:
 
-- [ ] Druckweg: Print-Stylesheet, eigene Druck-Route oder serverseitiges PDF? `qrcode` soll dabei aus
-      dem Client-Bundle bleiben (ADR-034 D5, ADR-053 D5).
-- [ ] Ort der Theken-Ansicht für beide Rollen: `/verwaltung/theke` öffnen oder eine eigene Ansicht?
-      `NavItem` kennt bisher genau eine Rolle je Eintrag (`lib/navigation.ts`).
+- ~~Druckweg~~ → serverseitiges PDF; „Drucken“ öffnet es, gedruckt wird aus dem PDF-Betrachter (D1).
+- ~~Ort der Theken-Ansicht~~ → `/verwaltung/theke`, für beide Rollen geöffnet (D3, D4).

@@ -41,24 +41,38 @@ Vollständiger Wortlaut: [spec-181](../docs/specs/spec-181-zugangslink-qr-drucke
 - [ ] **AK15** `docs/routes.md` aktuell
 - [ ] **AK16** Glossar führt „Drucken“
 - [ ] **FS1** Ohne passende Rolle kein Zugriff, Link und QR-Code verlassen den Server nicht
-- [ ] **FS2** Inzwischen abgeschlossen: kein Blatt (nur bei eigener Druck-Adresse)
-- [ ] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort (nur bei eigener Druck-Adresse)
+- [ ] **FS2** Inzwischen abgeschlossen: kein Blatt
+- [ ] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort
 - [ ] **FS4** Druckabbruch lässt App und Daten unverändert
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
-Hinweise aus den Issues:
+Entscheidung: [ADR-067](../docs/adr/067-zugangslink-aushang-als-pdf.md). Reihenfolge für `/implement` (je Schritt Test zuerst):
 
-- `app/veranstaltung/[id]/ZugangTeilen.tsx` ist eine Server Component und importiert `qrcode` nur
-  serverseitig; das soll so bleiben (ADR-053 D5).
-- `app/veranstaltung/[id]/KopfDialog.tsx` wird nur für offene Veranstaltungen gerendert, auch für
-  `typ = theke`.
+1. `lib/pdf.ts`: `pdfmake`-Einrichtung aus `app/veranstaltung/berichtPdf.ts` herausziehen; Bericht-Tests
+   bleiben unverändert grün.
+2. `app/_zugang/`: `zugangsUrl.ts`, `aushangModell.ts`, `aushangPdf.ts`. Tests: Titel/Datum je Typ,
+   Dokument-Definition (A4, QR-Breite ≥ 227 pt = 8 cm, Texte), PDF mit einem Titel aus 200 × „W“ hat genau
+   eine Seite (Probe: 28 pt → zwei Seiten, 16 pt → eine).
+3. Route `app/api/veranstaltung/[id]/aushang/route.ts`: je Zeile der Prüftabelle (ADR-067 D1) ein Test,
+   dazu Header (`inline`, `private, no-store`).
+4. `ZugangTeilen.tsx` und `LinkKopieren.tsx` samt Tests nach `app/_zugang/` verschieben, Id als Prop,
+   „Drucken“ als `<a target="_blank" rel="noopener">`. Importe, Doku-Verweise und
+   `eslint/ui-token-files.mjs` nachziehen.
+5. `lib/navigation.ts`: `requiredRoles` + `hasAnyRole`; `navigation.test.ts` und `AppNav.test.tsx` anpassen.
+6. `/verwaltung/theke`: Rollen-Gate, Liste je Kasse, `ThekeSetup` nur für `verwalter`;
+   `ensureThekeAction` um `revalidatePath("/verwaltung/theke")` ergänzen (heute nur `/veranstaltung`).
+7. `docs/routes.md` (neue Route, geänderter Zugriff), Glossar („Drucken“ bei den festen Verben).
+8. E2E: „Drucken“ in Veranstaltung und Theke liefert ein PDF; reiner Veranstalter sieht die Theke ohne
+   Formular. `e2e/listenseiten.spec.ts` (Theke-Test) gegenprüfen.
+
+Von Hand zu prüfen: gedrucktes Blatt mit dem Handy scannen (AK4/AK5); „Drucken“ in der installierten
+iOS-App (Rückfallweg: `attachment`, siehe ADR-067).
+
+Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`, `testing.md`,
+`build-tooling.md`.
 
 ## Offene Fragen
-Fachlich geklärt (siehe Spec, „Gesetzte Entscheidungen“). Offen für `/architecture`:
-
-- Druckweg: Print-Stylesheet, eigene Druck-Route oder serverseitiges PDF?
-- Ort der Theken-Ansicht für beide Rollen und Navigationseintrag mit zwei Rollen
+Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
