@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import type { Kasse } from "@/db/schema";
 import { getVeranstaltung } from "@/db/veranstaltung";
-import { hasAnyRole, hasRole } from "@/lib/authz";
+import { THEKE_ANSICHT_ROLLEN, hasAnyRole, hasRole } from "@/lib/authz";
 import { aushangModell } from "@/app/_zugang/aushangModell";
 import { aushangPdf } from "@/app/_zugang/aushangPdf";
 import { zugangsUrl } from "@/app/_zugang/zugangsUrl";
@@ -25,7 +25,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   // Fail-closed in fester Reihenfolge (ADR-067 D1): Rolle → 404 → Rolle je Typ → Status.
   const session = await auth();
   const roles = session?.user?.roles;
-  if (!hasAnyRole(roles, ["verwalter", "veranstalter"])) return ablehnung(ZUGRIFF_VERWEIGERT, 403);
+  if (!hasAnyRole(roles, THEKE_ANSICHT_ROLLEN)) return ablehnung(ZUGRIFF_VERWEIGERT, 403);
 
   const veranstaltung = await getVeranstaltung(id);
   if (!veranstaltung) return ablehnung("Veranstaltung nicht gefunden.", 404);

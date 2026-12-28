@@ -6,7 +6,7 @@ import { db } from "../db";
 import { users, veranstaltung } from "../db/schema";
 import { getThekeForKasse } from "../db/veranstaltung";
 import { nurMitDatenSchalter } from "./helpers/daten";
-import { kopfAktion, oeffneLoeschDialog } from "./helpers/detailseite";
+import { kopfAktion } from "./helpers/detailseite";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 import { toast } from "./helpers/toast";
 
@@ -66,46 +66,41 @@ test.describe("Zugangslink und QR-Code drucken (#181, #307)", () => {
   }) => {
     await login(page);
     const detailPfad = await legeVeranstaltungAn(page, `__test__E2E181 ${LAUF}`, "2026-10-07");
-    await page.goto(detailPfad);
+    const id = detailPfad.split("/").at(-1) as string;
 
-    // AK6: „Drucken" liegt im Dialog „Link & QR teilen".
-    await kopfAktion(page, "Link & QR teilen").click();
-    const dialog = page.getByRole("dialog", { name: "Link & QR teilen" });
-    await erwarteLinkUndQr(dialog);
-    const aushang = await erwarteAushangHinterDrucken(page, dialog);
+    try {
+      await page.goto(detailPfad);
 
-    // FS1: ohne Anmeldung kein Blatt – der Proxy leitet auf die Anmeldung um.
-    const anonym = await browser.newContext({ baseURL });
-    const ohneSession = await anonym.request.get(aushang, { maxRedirects: 0 });
-    expect(ohneSession.status()).toBe(307);
-    expect(ohneSession.headers()["location"]).toContain("/login");
-    await anonym.close();
+      // AK6: „Drucken" liegt im Dialog „Link & QR teilen".
+      await kopfAktion(page, "Link & QR teilen").click();
+      const dialog = page.getByRole("dialog", { name: "Link & QR teilen" });
+      await erwarteLinkUndQr(dialog);
+      const aushang = await erwarteAushangHinterDrucken(page, dialog);
 
-    // FS3: unbekannte Veranstaltung.
-    expect((await page.request.get("/api/veranstaltung/unbekannt/aushang")).status()).toBe(404);
+      // FS1: ohne Anmeldung kein Blatt – der Proxy leitet auf die Anmeldung um.
+      const anonym = await browser.newContext({ baseURL });
+      const ohneSession = await anonym.request.get(aushang, { maxRedirects: 0 });
+      expect(ohneSession.status()).toBe(307);
+      expect(ohneSession.headers()["location"]).toContain("/login");
+      await anonym.close();
 
-    // AK8/FS2: abgeschlossen – weder Teilen noch Blatt.
-    await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
-    await page.getByRole("button", { name: "Veranstaltung abschließen", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Veranstaltung abschließen?" })
-      .getByRole("button", { name: "Abschließen", exact: true })
-      .click();
-    const wiederOeffnen = page.getByRole("button", { name: "Wieder öffnen", exact: true });
-    await expect(wiederOeffnen).toBeVisible();
-    await expect(kopfAktion(page, "Link & QR teilen")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Drucken", exact: true })).toHaveCount(0);
-    expect((await page.request.get(aushang)).status()).toBe(409);
+      // FS3: unbekannte Veranstaltung.
+      expect((await page.request.get("/api/veranstaltung/unbekannt/aushang")).status()).toBe(404);
 
-    // Aufräumen: löschen lässt sich nur eine offene Veranstaltung.
-    await wiederOeffnen.click();
-    await page
-      .getByRole("dialog", { name: "Veranstaltung wieder öffnen?" })
-      .getByRole("button", { name: "Wieder öffnen", exact: true })
-      .click();
-    await oeffneLoeschDialog(page);
-    await page.getByRole("button", { name: "Endgültig löschen" }).click();
-    await expect(page).toHaveURL(/\/veranstaltung$/);
+      // AK8/FS2: abgeschlossen – weder Teilen noch Blatt.
+      await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
+      await page.getByRole("button", { name: "Veranstaltung abschließen", exact: true }).click();
+      await page
+        .getByRole("dialog", { name: "Veranstaltung abschließen?" })
+        .getByRole("button", { name: "Abschließen", exact: true })
+        .click();
+      await expect(page.getByRole("button", { name: "Wieder öffnen", exact: true })).toBeVisible();
+      await expect(kopfAktion(page, "Link & QR teilen")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Drucken", exact: true })).toHaveCount(0);
+      expect((await page.request.get(aushang)).status()).toBe(409);
+    } finally {
+      await db.delete(veranstaltung).where(eq(veranstaltung.id, id));
+    }
   });
 
   test("Theke: Einrichten zeigt Link, QR-Code und Drucken ohne Neuladen", async ({ page }) => {

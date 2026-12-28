@@ -8,7 +8,8 @@ import type { AushangModell } from "./aushangModell";
 
 const ANLEITUNG = "QR-Code scannen, Namen wählen, Verzehr erfassen – ohne Anmeldung.";
 
-// Rund 12 cm; gefordert sind mindestens 8 cm (227 pt, spec-181 AK4).
+// Rund 12 cm einschließlich Ruhezone; der Code selbst misst rund 10 cm, gefordert sind mindestens
+// 8 cm (spec-181 AK4).
 const QR_BREITE_PT = 340;
 // Weißer Rand um den QR-Code in Modulen, wie ihn Scanner erwarten (spec-181 AK4).
 const QR_RUHEZONE_MODULE = 4;

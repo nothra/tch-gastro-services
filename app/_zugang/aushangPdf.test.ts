@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import QRCode from "qrcode";
 import { aushangDokument, aushangPdf } from "./aushangPdf";
 import type { AushangModell } from "./aushangModell";
@@ -34,6 +34,10 @@ function seitenzahl(pdf: Buffer): number {
   return pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g)?.length ?? 0;
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("aushangDokument (spec-181 AK1–AK4)", () => {
   it("should_containExactlyTitelDatumAnleitungAndUrl_when_datumGiven", () => {
     // AK1/AK3: der vollständige Text des Blatts – nichts aus der App-Oberfläche.
@@ -60,11 +64,13 @@ describe("aushangDokument (spec-181 AK1–AK4)", () => {
     });
   });
 
-  it("should_embedGivenQrLargerThanEightCentimetres", () => {
+  it("should_embedGivenQrLargerThanEightCentimetresWithoutQuietZone", () => {
     const qr = inhalt(modell).find((knoten) => knoten.svg);
+    const codeModule = QRCode.create(modell.url).modules.size;
+    const codeAnteil = codeModule / (codeModule + 2 * RUHEZONE_MODULE);
 
     expect(qr?.svg).toBe(QR_SVG);
-    expect(qr?.width).toBeGreaterThanOrEqual(ACHT_CM_IN_PT);
+    expect((qr?.width ?? 0) * codeAnteil).toBeGreaterThanOrEqual(ACHT_CM_IN_PT);
   });
 });
 
@@ -80,12 +86,20 @@ describe("aushangPdf (spec-181 AK2/AK4/AK5)", () => {
     );
     const svg = String(await toString.mock.results[0].value);
     expect(new Set(svg.match(/#[0-9a-f]{3,8}/gi))).toEqual(new Set(["#ffffff", "#000000"]));
-    toString.mockRestore();
   });
 
   it.each([
     ["kurzer Titel", modell],
     ["längster Titel", { ...modell, titel: "W".repeat(LAENGSTE_BEZEICHNUNG), url: LANGE_URL }],
+    // Ungünstig umbrechende Wörter brauchen mehr Zeilen als ein durchgehender Text.
+    [
+      "längster Titel mit ungünstigem Umbruch",
+      {
+        ...modell,
+        titel: `${"W".repeat(18)} `.repeat(11).slice(0, LAENGSTE_BEZEICHNUNG),
+        url: LANGE_URL,
+      },
+    ],
     // Grenze der großen Titelschrift: der breiteste Titel, der noch groß gesetzt wird.
     ["längster großer Titel", { ...modell, titel: "W".repeat(60), url: LANGE_URL }],
   ])("should_fitOnExactlyOnePage_when_%s", async (_fall, m) => {

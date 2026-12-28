@@ -10,6 +10,10 @@ export class ForbiddenError extends Error {
   }
 }
 
+// Wer die stehende Theke anzeigen und drucken darf (spec-181 AK9/AK14): gemeinsame Quelle für Menü,
+// Seite und Aushang-Route, damit sie nicht auseinanderlaufen.
+export const THEKE_ANSICHT_ROLLEN: readonly UserRole[] = ["verwalter", "veranstalter"];
+
 // Reine Prädikate ohne Framework-/DB-Abhängigkeit → trivial und mockfrei testbar.
 export function hasRole(
   roles: readonly UserRole[] | undefined | null,

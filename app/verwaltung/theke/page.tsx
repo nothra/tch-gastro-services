@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { KASSEN, type Kasse } from "@/db/schema";
 import { getThekeForKasse } from "@/db/veranstaltung";
-import { hasAnyRole, hasRole } from "@/lib/authz";
+import { THEKE_ANSICHT_ROLLEN, hasAnyRole, hasRole } from "@/lib/authz";
 import { ZugangTeilen } from "@/app/_zugang/ZugangTeilen";
 import { Card } from "@/app/components/ui/Card";
 import { PageHeader } from "@/app/components/ui/PageHeader";
@@ -14,7 +14,7 @@ import { ThekeSetup } from "./ThekeSetup";
 export default async function ThekePage() {
   const session = await auth();
   const roles = session?.user?.roles;
-  if (!hasAnyRole(roles, ["verwalter", "veranstalter"])) {
+  if (!hasAnyRole(roles, THEKE_ANSICHT_ROLLEN)) {
     return (
       <main className="flex flex-1 items-center justify-center p-8">
         <p className="text-muted">

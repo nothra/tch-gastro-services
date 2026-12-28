@@ -121,6 +121,8 @@ Titel aus 200 breiten Zeichen lief mit 28 pt auf eine zweite Seite, mit 16 pt ni
 - Eine neue Route und geänderter Zugriff auf `/verwaltung/theke` → `docs/routes.md`.
 - Keine neue Abhängigkeit, keine Migration.
 - Lange Titel brauchen eine kleinere Schrift; der Test mit 200 breiten Zeichen sichert „eine Seite“.
+- Link und QR-Code folgen dem aufgerufenen Host: Aushänge nur aus der Produktion drucken, sonst zeigt
+  das Papier dauerhaft auf INT oder eine Preview.
 - Verschobene Dateien: Einträge in `eslint/ui-token-files.mjs` anpassen, `app/_zugang/` aufnehmen.
 - **Belegt (2026-12-28, von Hand):** `target="_blank"` mit dem PDF funktioniert in der installierten
   iOS-App auf der Preview: PDF öffnet angemeldet, der Rückweg in die App klappt. Der Rückfallweg

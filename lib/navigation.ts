@@ -1,5 +1,5 @@
 import type { UserRole } from "@/db/schema";
-import { hasAnyRole } from "@/lib/authz";
+import { THEKE_ANSICHT_ROLLEN, hasAnyRole } from "@/lib/authz";
 
 // Ein navigierbarer Funktionsbereich der App. "Abmelden" ist bewusst KEIN NavItem
 // (eine Aktion, keine Route) und wird separat über die signOutAction gerendert (ADR-031).
@@ -19,7 +19,7 @@ export const navItems: readonly NavItem[] = [
   { label: "Teilnehmer", href: "/verwaltung/teilnehmer", requiredRoles: ["verwalter"] },
   // Zugangslink der stehenden Theke anzeigen und drucken (beide Rollen, spec-181); Einrichten
   // bleibt auf der Seite Verwaltern vorbehalten.
-  { label: "Theke", href: "/verwaltung/theke", requiredRoles: ["verwalter", "veranstalter"] },
+  { label: "Theke", href: "/verwaltung/theke", requiredRoles: THEKE_ANSICHT_ROLLEN },
 ];
 
 // Reine Filterfunktion (mockfrei testbar): nur Einträge, für die die Session eine Rolle besitzt.

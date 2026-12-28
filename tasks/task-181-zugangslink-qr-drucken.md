@@ -85,6 +85,17 @@ iOS-App (Rückfallweg: `attachment`, siehe ADR-067).
 **Von Hand geprüft (2026-12-28):** „Drucken“ in der installierten iOS-App auf der Preview: PDF öffnet
 angemeldet, Rückweg in die App klappt (ADR-067).
 
+**Nacharbeit zum Review (/implement, 2026-12-28), ohne Änderung am Verhalten der App:**
+
+- Behoben: Rollen der Theken-Ansicht als `THEKE_ANSICHT_ROLLEN` in `lib/authz.ts`, Pfadkonstante aus `pfade.ts`
+  entfernt, Größentest misst den QR-Code ohne Ruhezone, Ein-Seiten-Test mit ungünstigem Umbruch, Mock-Aufräumen,
+  Kommentare, Host-Hinweis in ADR-067, Verweis in spec-373, E2E räumt per `finally` auf.
+- Bewusst belassen: JSON bei Ablehnung (wie beim Abschlussbericht), Emoji im Titel (ADR-067), Schriftgrößen im
+  Dokument (ein einzelnes Layout), Prüfung per Spy auf `QRCode.toString` (belegt Adresse und Ruhezone ohne
+  neue Abhängigkeit), mehrere Kriterien in einem E2E-Test (teilen sich eine Veranstaltung).
+- Push-Gate grün. **Nachtest offen:** Die geänderte `e2e/zugang-drucken.spec.ts` und die DB-Tests liefen nach
+  dieser Nacharbeit lokal nicht (Kommando nicht freigegeben); Nachweis über die CI am PR.
+
 **Offen, nur von Hand:** Papierausdruck mit dem Handy scannen.
 
 Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`, `testing.md`,

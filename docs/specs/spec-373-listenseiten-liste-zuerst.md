@@ -24,7 +24,8 @@ Veranstaltung wählbar ist.
 - **Anlegen per Dialog** (nicht eigene Seite): „+ Neu" im Seitenkopf öffnet den vorhandenen
   `Dialog`-Baustein; keine neuen Routen für das Anlegen.
 - **Stehende Theke bekommt eine eigene Verwaltungsseite `/verwaltung/theke`**, Zugriff nur
-  `verwalter`; neuer Navigationseintrag „Theke". Veranstalter ohne Rolle `verwalter` verlieren damit
+  `verwalter` (geändert durch [spec-181](spec-181-zugangslink-qr-drucken.md): Anzeige und Druck auch
+  `veranstalter`); neuer Navigationseintrag „Theke". Veranstalter ohne Rolle `verwalter` verlieren damit
   den UI-Weg zum Einrichten (bewusst, Rollenmodell der Verwaltung). Die Action
   `ensureThekeAction` bleibt unverändert (erlaubt weiter `verwalter` und `veranstalter`).
 - **Abgeschlossene Veranstaltungen: alle, eingeklappt** (kein Paging).
