@@ -102,7 +102,7 @@ Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Detail
 - Nitpicks umgesetzt: Doppelklick aus geschlossenem Zustand, `pruefeFehlendeApi` nach jedem Login, Zweitkontext mit
   `try/finally`, Kommentar zu den Rückfall-Klassen. Stapelreihenfolge und Seitenwechsel ohne Zeiger bleiben unverändert
   (laut Review kein bzw. nur bei Bedarf Handlungsbedarf); die Lesson-Ergänzung gehört zu `/codify`.
-- **Wichtiger Fund weiter offen:** `pnpm test:e2e` und `pnpm typecheck` waren auch in dieser Session nicht freigegeben.
+- **Wichtiger Fund weiter offen:** `pnpm test:e2e` war auch in dieser Session nicht freigegeben.
   Der Nachtest (beide Läufe, siehe „Stand /implement") steht aus; die geänderte Spec ist ebenfalls noch nie gelaufen.
 
 ## Codify-Notizen
