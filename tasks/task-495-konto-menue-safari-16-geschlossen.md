@@ -43,7 +43,7 @@ Spec: [`docs/specs/spec-495-konto-menue-safari-16.md`](../docs/specs/spec-495-ko
 
 ### Nachweis und Dokumentation
 
-- [ ] **AK9** GIVEN die automatisierten Tests WHEN sie laufen THEN stellt mindestens einer eine fehlende
+- [x] **AK9** GIVEN die automatisierten Tests WHEN sie laufen THEN stellt mindestens einer eine fehlende
   Popover-Unterstützung nach und schlägt mit dem Stand vor der Korrektur fehl.
 - [ ] **AK10** GIVEN das gemeldete iPad (iPadOS 16.7.16, Safari) WHEN der korrigierte Stand dort geöffnet wird THEN
   sind AK1–AK4 und AK6 von Hand geprüft und das Ergebnis steht in der Task-Datei.
@@ -87,15 +87,18 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
 - Belegt im Browser (Chromium, Produktions-Build): CI-Job `e2e`, Lauf 52404209250 am Stand `5878367`, 58 bestanden, darunter
   alle 10 Tests der neuen Spec und die 6 aus `header-startseite.spec.ts` (AK1–AK8, Fehlerszenarien). „Ohne JavaScript
   bedienbar" im nativen Weg (AK8) stützt sich auf den Unit-Test des Server-HTML, nicht auf einen Browser-Test.
-- **Nachtest offen, von einem Menschen auszuführen:**
-  1. Rot-Probe (AK9): `git checkout origin/main -- app/components/KontoMenue.tsx`, dann
-     `pnpm test:e2e e2e/konto-menue-ohne-popover.spec.ts`. Erwartet: rot am sichtbaren Menü, nicht an der Prüfung des
-     Helfers. Danach `git checkout HEAD -- app/components/KontoMenue.tsx`. Vorher sicherstellen, dass auf `:3000` kein Server
-     eines anderen Checkouts läuft; bei `CredentialsSignin` zuerst `pnpm db:migrate` + `pnpm db:seed`.
-  2. Abnahme auf dem gemeldeten iPad (AK10): AK1–AK4 und AK6 von Hand, Ergebnis hier eintragen.
+- **Rot-Probe (AK9) ausgeführt (2026-12-29),** Produktions-Build lokal (`playwright.ci.config.ts`): mit
+  `KontoMenue.tsx` von `origin/main` 8 von 10 Tests der neuen Spec rot (sichtbares Menü bzw. fehlendes `aria-expanded`,
+  nicht die Prüfung des Helfers; grün nur die beiden AK6-Fälle). Mit der Korrektur 16 von 16 grün (neue Spec und
+  `header-startseite.spec.ts`).
+- **Beobachtung:** Gegen den Dev-Server (`pnpm test:e2e`) schlugen mit Korrektur 7 Tests der neuen Spec fehl, das Menü
+  öffnete nach dem Klick nicht. Vermutete, nicht bestätigte Ursache: Klick vor der Hydration (im Rückfall hat der
+  Knopf bis dahin keine Funktion).
+- **Nachtest offen, von einem Menschen auszuführen:** Abnahme auf dem gemeldeten iPad (AK10): AK1–AK4 und AK6 von
+  Hand, Ergebnis hier eintragen.
 
 ## Offene Fragen
-Keine. Vor dem Merge stehen die Rot-Probe (AK9) und die Abnahme auf dem gemeldeten iPad (AK10) aus.
+Keine. Vor dem Merge steht die Abnahme auf dem gemeldeten iPad (AK10) aus.
 
 ## Review-Findings
 Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Details: [`review-495.md`](review-495.md).
@@ -123,3 +126,5 @@ Runde 2 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig, 5 Nitpicks.
 ---
 Branch: `fix/495-konto-menue-safari-16-geschlossen`
 Erstellt: 2026-12-28 23:26
+
+Blocker 2026-12-29 (Stand danach: Rot-Probe erledigt, offen nur noch AK10): Pipeline pausiert – MISSING_INFO: Review Runde 3 (Circuit Breaker): Code ohne kritische oder wichtige Funde, aber Rot-Probe (AK9) und iPad-Abnahme (AK10) fehlen weiterhin. Beides kann /implement nicht autonom erbringen. (Rot-Probe und iPad-Abnahme laut Abschnitt 'Nachtest offen' in tasks/task-495-konto-menue-safari-16-geschlossen.md ausfuehren, Ergebnisse dort eintragen und AK9/AK10 abhaken, dann /review neu starten)
