@@ -22,13 +22,28 @@ Gemeinsame Umsetzung von **#181** und **#307**: Zugangslink und QR-Code ausdruck
 **Nicht inbegriffen:** Änderungen an der Erfassung selbst, Token-Rotation der Theke.
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-> Entwurf aus #307; #181 nennt noch keine Kriterien. Beides wird in `/requirements` geschärft.
+Vollständiger Wortlaut: [spec-181](../docs/specs/spec-181-zugangslink-qr-drucken.md)
 
-- [ ] Link und QR-Code lassen sich so drucken, dass ohne Nachbearbeitung ein brauchbares Blatt
-      entsteht (kein abgeschnittener QR-Code, keine Navigations- oder Bedienelemente).
-- [ ] Der gedruckte QR-Code ist scanbar, der Link steht zusätzlich als lesbarer Text auf dem Blatt.
-- [ ] `docs/routes.md` ist aktuell, falls Routen hinzukommen oder sich ändern.
+- [ ] **AK1** Blatt enthält Titel, QR-Code, Link als Text und Kurzanleitung
+- [ ] **AK2** Genau eine A4-Seite im Hochformat, nichts abgeschnitten
+- [ ] **AK3** Keine Navigation, Banner, Schaltflächen oder Dialograhmen im Druck
+- [ ] **AK4** QR-Code mindestens 8 × 8 cm, schwarz auf weiß, Rand mindestens 4 Module
+- [ ] **AK5** QR-Code ergibt exakt die abgedruckte Adresse der richtigen Veranstaltung/Theke
+- [ ] **AK6** „Drucken“ in „Link & QR teilen“ einer offenen Veranstaltung
+- [ ] **AK7** Veranstaltungs-Blatt mit Bezeichnung und Datum
+- [ ] **AK8** Kein Druck bei abgeschlossener Veranstaltung
+- [ ] **AK9** Theken-Ansicht zeigt beiden Rollen je Kasse Link, QR-Code und „Drucken“
+- [ ] **AK10** Theken-Blatt nennt die Kasse, kein Datum
+- [ ] **AK11** Kasse ohne Theke: Hinweis statt Link/QR, Öffnen legt nichts an
+- [ ] **AK12** Nach dem Einrichten erscheinen Link und QR-Code ohne Neuladen
+- [ ] **AK13** Reine Veranstalter sehen das Einrichten-Formular nicht
+- [ ] **AK14** Genau ein Navigationseintrag „Theke“ für beide Rollen
+- [ ] **AK15** `docs/routes.md` aktuell
+- [ ] **AK16** Glossar führt „Drucken“
+- [ ] **FS1** Ohne passende Rolle kein Zugriff, Link und QR-Code verlassen den Server nicht
+- [ ] **FS2** Inzwischen abgeschlossen: kein Blatt (nur bei eigener Druck-Adresse)
+- [ ] **FS3** Unbekannte Veranstaltung: neutrale Nicht-gefunden-Antwort (nur bei eigener Druck-Adresse)
+- [ ] **FS4** Druckabbruch lässt App und Daten unverändert
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
@@ -40,9 +55,10 @@ Hinweise aus den Issues:
   `typ = theke`.
 
 ## Offene Fragen
+Fachlich geklärt (siehe Spec, „Gesetzte Entscheidungen“). Offen für `/architecture`:
+
 - Druckweg: Print-Stylesheet, eigene Druck-Route oder serverseitiges PDF?
-- Inhalt des Ausdrucks: Bezeichnung, Datum, Link als Text, Größe des QR-Codes?
-- Ort und Zugriff der Theken-Ansicht: `/verwaltung`? `verwalter`, `veranstalter` oder beide?
+- Ort der Theken-Ansicht für beide Rollen und Navigationseintrag mit zwei Rollen
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

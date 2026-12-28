@@ -92,6 +92,10 @@ Veranstaltung wählbar ist.
 
 ### Stehende Theke (AK3)
 
+> **Geändert durch #181 ([spec-181](spec-181-zugangslink-qr-drucken.md)):** Link und QR-Code der Theke
+> dürfen auch `veranstalter` anzeigen und drucken; AK3.3–AK3.5 gelten insoweit nicht mehr. Das Formular
+> zum Einrichten bleibt `verwalter` vorbehalten.
+
 - [ ] **AK3.1** GIVEN `/veranstaltung` WHEN sie rendert THEN enthält sie weder das Formular noch einen
   Hinweis „Stehende Theke einrichten".
 - [ ] **AK3.2** GIVEN ein Nutzer mit Rolle `verwalter` WHEN er `/verwaltung/theke` öffnet THEN sieht er
