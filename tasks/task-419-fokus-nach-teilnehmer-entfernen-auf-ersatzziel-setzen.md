@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -53,6 +53,7 @@ Nacharbeit zu `tasks/review-419.md` (2026-12-28):
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-419.md`.
 
 ---
 Branch: `fix/419-fokus-nach-teilnehmer-entfernen-auf-ersatzziel-setzen`

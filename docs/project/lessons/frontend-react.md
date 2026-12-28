@@ -359,6 +359,9 @@ durchgerutscht. Zusätzlich blieb eine handgeschriebene Kopie der Fokus-Klassen 
 `eslint/ui-token-files.mjs` ein (vorher „nicht enthalten"-Tests greppen, Lesson #371) und greppt danach alle
 Konsumenten auf verbliebene Handkopien.
 
+**Rezidiv (#419):** Auch ein aus der Seite herausgezogenes **Markup** (`<ul className=…>` → `ZeilenListe.tsx`) fällt so aus dem
+Gate, nicht nur benannte Klassen-Konstanten.
+
 ### `<form action>` setzt das Formular auch nach einer Ablehnung zurück – Dialog mit Fehler im Dialog braucht `onSubmit` + `startTransition` (aus #373, AK1.4)
 
 **Smell:** React 19 leert ein per `action` abgeschicktes Formular nach Ende der Action, auch wenn sie eine
