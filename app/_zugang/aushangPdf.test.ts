@@ -31,7 +31,7 @@ function texte(m: AushangModell): (string | undefined)[] {
 
 // Zählt Seitenobjekte: „/Type /Page", nicht den Seitenbaum „/Type /Pages".
 function seitenzahl(pdf: Buffer): number {
-  return pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g)?.length ?? 0;
+  return pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0;
 }
 
 afterEach(() => {

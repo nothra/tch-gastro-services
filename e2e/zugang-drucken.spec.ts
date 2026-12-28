@@ -150,7 +150,8 @@ test.describe("Zugangslink und QR-Code drucken (#181, #307)", () => {
       await eintrag.click();
       await expect(page).toHaveURL(/\/verwaltung\/theke$/);
 
-      // AK9/AK13: Anzeige und Druck ja, Formular nein.
+      // AK9/AK13: Anzeige und Druck ja, Formular nein. Die Theke der Montagsrunde kommt aus
+      // `db/seed.ts`.
       const bereich = thekenBereich(page, "Montagsrunde");
       await erwarteLinkUndQr(bereich);
       await erwarteAushangHinterDrucken(page, bereich);

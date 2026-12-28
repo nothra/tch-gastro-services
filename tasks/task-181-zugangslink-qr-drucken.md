@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -108,6 +108,11 @@ Lessons vor dem Start: `docs/project/lessons/frontend-react.md`, `next-auth.md`,
 Commit `5418e45`). CI am PR #494 auf diesem Commit grün: 140 von 140 Testdateien, 48 E2E-Tests. Coverage lokal vor
 der Ergänzung (ohne DB-Tests): Statements 95,02 %, Branches 97,66 %, Functions 90,69 %, Lines 94,99 %. Ein
 Randfund steht in `docs/project/kleinfunde.md`.
+
+**Ergebnis /refactor (2026-12-28), kein neues Verhalten:** drei Review-Nitpicks behoben (Pfadkonstante
+`THEKE_VERWALTUNG_PATH` in `actions.ts`, wirkungsloses `(?!s)` in `aushangPdf.test.ts`, Hinweis auf die
+Seed-Theke in `e2e/zugang-drucken.spec.ts`). `pnpm test` davor und danach gleich: 2045 grün, 195 DB-Tests
+übersprungen (ohne dotenv); E2E lokal nicht gelaufen.
 
 ## Offene Fragen
 Keine.
