@@ -45,7 +45,7 @@ Spec: [`docs/specs/spec-495-konto-menue-safari-16.md`](../docs/specs/spec-495-ko
 
 - [x] **AK9** GIVEN die automatisierten Tests WHEN sie laufen THEN stellt mindestens einer eine fehlende
   Popover-Unterstützung nach und schlägt mit dem Stand vor der Korrektur fehl.
-- [ ] **AK10** GIVEN das gemeldete iPad (iPadOS 16.7.16, Safari) WHEN der korrigierte Stand dort geöffnet wird THEN
+- [x] **AK10** GIVEN das gemeldete iPad (iPadOS 16.7.16, Safari) WHEN der korrigierte Stand dort geöffnet wird THEN
   sind AK1–AK4 und AK6 von Hand geprüft und das Ergebnis steht in der Task-Datei.
 - [x] **AK11** GIVEN ADR-057 WHEN der PR gemergt wird THEN entsprechen die Browser-Mindestversion für das Konto-Menü
   und die Aussage zum Verhalten älterer Browser der gewählten Lösung.
@@ -94,11 +94,12 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
 - **Beobachtung:** Gegen den Dev-Server (`pnpm test:e2e`) schlugen mit Korrektur 7 Tests der neuen Spec fehl, das Menü
   öffnete nach dem Klick nicht. Vermutete, nicht bestätigte Ursache: Klick vor der Hydration (im Rückfall hat der
   Knopf bis dahin keine Funktion).
-- **Nachtest offen, von einem Menschen auszuführen:** Abnahme auf dem gemeldeten iPad (AK10): AK1–AK4 und AK6 von
-  Hand, Ergebnis hier eintragen.
+- **Abnahme auf dem gemeldeten iPad (AK10), 2026-12-29:** von Ralf Notheis von Hand auf iPadOS 16.7.16 in Safari
+  gegen die Vercel-Preview des Branches durchgeführt. AK1–AK4 und AK6 bestanden (Meldung: „Alle Prüfschritte wurden
+  erfolgreich absolviert.“).
 
 ## Offene Fragen
-Keine. Vor dem Merge steht die Abnahme auf dem gemeldeten iPad (AK10) aus.
+Keine. Rot-Probe (AK9) und iPad-Abnahme (AK10) sind erledigt.
 
 ## Review-Findings
 Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Details: [`review-495.md`](review-495.md).
@@ -127,4 +128,4 @@ Runde 2 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig, 5 Nitpicks.
 Branch: `fix/495-konto-menue-safari-16-geschlossen`
 Erstellt: 2026-12-28 23:26
 
-Blocker 2026-12-29 (Stand danach: Rot-Probe erledigt, offen nur noch AK10): Pipeline pausiert – MISSING_INFO: Review Runde 3 (Circuit Breaker): Code ohne kritische oder wichtige Funde, aber Rot-Probe (AK9) und iPad-Abnahme (AK10) fehlen weiterhin. Beides kann /implement nicht autonom erbringen. (Rot-Probe und iPad-Abnahme laut Abschnitt 'Nachtest offen' in tasks/task-495-konto-menue-safari-16-geschlossen.md ausfuehren, Ergebnisse dort eintragen und AK9/AK10 abhaken, dann /review neu starten)
+Blocker 2026-12-29 (erledigt, AK9 und AK10 nachgeholt): Pipeline pausiert – MISSING_INFO: Review Runde 3 (Circuit Breaker): Code ohne kritische oder wichtige Funde, aber Rot-Probe (AK9) und iPad-Abnahme (AK10) fehlen weiterhin. Beides kann /implement nicht autonom erbringen. (Rot-Probe und iPad-Abnahme laut Abschnitt 'Nachtest offen' in tasks/task-495-konto-menue-safari-16-geschlossen.md ausfuehren, Ergebnisse dort eintragen und AK9/AK10 abhaken, dann /review neu starten)
