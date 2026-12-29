@@ -1,7 +1,7 @@
 # Task 499: konto-menue-e2e-scheitert-an-vercel-toolbar
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,15 +17,18 @@ Spec: [`docs/specs/spec-499-e2e-ohne-vercel-toolbar.md`](../docs/specs/spec-499-
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] **AK1** Nicht lokales Ziel: Zusatz-Header enthalten `x-vercel-skip-toolbar`, mit und ohne Bypass-Secret.
-- [ ] **AK2** Gesetztes Bypass-Secret: die beiden Bypass-Header bleiben unverändert.
-- [ ] **AK3** Lokales Ziel: kein Toolbar-Header.
+- [x] **AK1** Nicht lokales Ziel: Zusatz-Header enthalten `x-vercel-skip-toolbar`, mit und ohne Bypass-Secret.
+- [x] **AK2** Gesetztes Bypass-Secret: die beiden Bypass-Header bleiben unverändert.
+- [x] **AK3** Lokales Ziel: kein Toolbar-Header.
 
 AK4 der Spec (Deploy-Gate grün) ist erst nach dem Merge prüfbar und steht deshalb nicht als Checkbox hier.
 
 ## Technische Notizen
 Keine ADR (reine Testeinstellung). Ort: `extraHTTPHeaders` in `playwright.config.ts`; Unit-Test neben den
 Konfigurations-Tests unter `scripts/project/tests/`.
+
+Header-Wert ist `"1"`. Kein Oberflächentest: Die Änderung berührt keine UI, und die Toolbar gibt es nur auf
+Previews. Die Wirkung gegen INT zeigt erst das Deploy-Gate nach dem Merge (AK4).
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

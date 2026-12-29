@@ -16,9 +16,13 @@ const isLocal = istLokalesZiel(baseURL);
 
 // Vercel Deployment Protection umgehen (nur INT): Header an jede Anfrage.
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-const extraHTTPHeaders = bypass
+const bypassHeaders: Record<string, string> = bypass
   ? { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" }
-  : undefined;
+  : {};
+// Die Toolbar gibt es nur auf Previews; sie kann Klicks der Tests abfangen (#499).
+const toolbarHeaders: Record<string, string> = isLocal ? {} : { "x-vercel-skip-toolbar": "1" };
+const headers = { ...bypassHeaders, ...toolbarHeaders };
+const extraHTTPHeaders = Object.keys(headers).length > 0 ? headers : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
