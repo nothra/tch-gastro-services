@@ -599,3 +599,17 @@ Der Größentest maß den QR-Code samt Ruhezone; bei genau 227 pt wäre er grün
 - Bei mehreren Sperren die Meldung **dieser** Sperre assertieren (`/Access to URL denied/`) und belegen, dass kein
   Zugriff stattfand (`fetch`-Mock nicht aufgerufen). `pdfmake` lädt URLs nur über `images`.
 - Gemessen wird die Größe, die das AK nennt (QR-Code ohne Ruhezone), nicht die leichter greifbare Elementbreite.
+
+## Fehlende Browser-Unterstützung in Chromium nachstellen (aus #495)
+
+**Was passiert ist:** Die erste Nachstellung ersetzte `:popover-open` auch im maskierten Tailwind-Klassennamen
+(`\:popover-open`), der danach nicht mehr zum HTML passte (Review-Runde 1, kritisch). Gegen den Dev-Server blieb das
+Menü nach dem ersten Klick zu; vermutete, nicht belegte Ursache: Klick vor der Hydration.
+
+**Regel:**
+- Alle Schichten entfernen, die die Unterstützung tragen (JS-API, Attribute in Server-HTML und React, CSS-Selektor), und
+  den Helfer selbst belegen lassen, dass die Ersetzung griff (`e2e/helpers/ohne-popover.ts`).
+- Textersetzung in erzeugtem CSS trifft nur unmaskierte Vorkommen; Test gegen die von Tailwind erzeugte Form.
+- Rot-Probe gegen den Stand vor der Korrektur: rot aus dem fachlichen Grund, nicht an der Prüfung des Helfers.
+- Hat ein Bedienelement erst nach der Hydration eine Funktion, vor dem ersten Klick auf ein Signal warten, das mit dem
+  Handler erscheint (hier `aria-expanded="false"`).

@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -153,7 +153,7 @@ Runde 5 (2026-12-29): APPROVED – 0 kritisch, 0 wichtig, 10 Nitpicks. Der Nacht
 - Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe [`codify-495.md`](codify-495.md): zwei Projekt-Lessons, ein Kleinfund, Factory-Vorschlag `nothra/dev-factory#168`.
 
 ---
 Branch: `fix/495-konto-menue-safari-16-geschlossen`

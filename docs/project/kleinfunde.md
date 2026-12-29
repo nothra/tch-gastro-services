@@ -455,3 +455,12 @@
   [`ADR-023`](../adr/023-veranstaltung-datenmodell.md) nennt noch das entfernte `addZeile`.
 - **Fix:** Kurzer Nachtrag mit Verweis auf ADR-066.
 - **Herkunft:** `/review` #387 (Nitpick).
+
+### Konto-Menü: kein Test hält `z-30` im Rückfall fest
+
+- **Wo:** [`app/components/KontoMenue.tsx:20`](../../app/components/KontoMenue.tsx) – `rueckfallClass`
+  (verifiziert am 2026-12-29).
+- **Was:** Ohne die Klasse läge ein klebendes Seitenteil mit `z-10` über dem offenen Menü; AK2 vergleicht nur die
+  Position, kein Test würde rot.
+- **Fix:** Im AK2-Test von `e2e/konto-menue-ohne-popover.spec.ts` den berechneten `z-index` prüfen.
+- **Herkunft:** `/review` #495 (Runde 5, Nitpick).

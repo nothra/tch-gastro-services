@@ -454,3 +454,16 @@ Anlege-Fall; erst `/review` fand die zweite Betriebsart.
 betriebsartabhängigen Texte aus **einer** Hilfsfunktion für beide Zweige holen (hier `primaerBeschriftung(bearbeiten)`), keine
 Literale im Sonderzweig. Vor dem Schreiben die Betriebsarten per Prop-Grep (`bearbeiten`, `initial…`) aufzählen und je
 Betriebsart einen Test für den Sonderzweig anlegen.
+
+### Rückfall für eine fehlende Browser-API: verbergen per CSS, Unit-Tests laufen dann im Rückfall (aus #495, ADR-068)
+
+**Was passiert ist:** Safari unter iPadOS 16.7 zeigte das Konto-Menü dauerhaft offen. Der Stand aus #374 setzte die
+Popover-API voraus; kein Test stellte ihr Fehlen nach.
+
+**Regel:**
+- Das Ausblenden liegt im CSS (`not-supports-[selector(…)]`), damit es schon vor der Hydration wirkt. Die Erkennung im
+  Code nutzt `useSyncExternalStore` mit Server-Wert „unterstützt“.
+- `aria-expanded` und `onClick` nur im Rückfall setzen; im nativen Weg überschrieben sie den Browser.
+- **Ergänzt die #374-Lesson:** jsdom kennt die API nicht, Unit-Tests durchlaufen also den **Rückfall**. Den nativen Weg
+  im Test durch Setzen der Eigenschaft am Prototyp nachstellen; sein echtes Verhalten bleibt Playwright-Sache.
+- Neue Plattform-APIs gegen die Browser-Mindestversion der ADR prüfen (ADR-057, ADR-061).
