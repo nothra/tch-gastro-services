@@ -104,6 +104,7 @@
 - Nachgestellte Bibliotheksfehler am echten Fehler belegen; geteilte Formen in `<modul>.fixtures.ts`, Import nur aus Testcode (aus #385) · **Laden bei:** `/implement`, `/test`, `/review` – bei Mocks für Fehler einer Bibliothek oder neuer `*.fixtures.ts`
 - PDF-Tests: Meldung der gemeinten Sperre + „kein Zugriff“ assertieren (`pdfmake` lädt URLs nur über `images`); messen, was das AK nennt (QR ohne Ruhezone) (aus #181) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests zu PDF-Erzeugung, Zugriffssperren oder Maß-AK
 - Fehlende Browser-Unterstützung nachstellen: alle Schichten entfernen + Selbstbeleg, nur unmaskierte CSS-Selektoren ersetzen, vor dem ersten Klick auf Hydration-Signal warten (aus #495) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E mit nachgestellter Browser-Lücke oder Klick auf erst nach Hydration wirksame Elemente
+- E2E gegen Vercel-Previews: die Vercel-Toolbar kann Klicks abfangen (`x-vercel-skip-toolbar`); lokal/CI grün belegt das Preview-Verhalten nicht (aus #499) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E-Specs, die seitenweite APIs/Styles ändern, oder rotem Deploy-Gate
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 
