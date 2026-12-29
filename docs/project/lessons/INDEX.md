@@ -38,6 +38,7 @@
 - Rezidiv #369: Lauf-Sperre eines Menü-/Dialog-Bausteins im Fix nur für den auffälligen Eintrag gelöst – Geschwister-Einträge (Bearbeiten/Löschen) schlossen weiter; Sperre für alle Interaktionsflächen im Baustein, Test `it.each` (aus #406, Review-Iteration 2)
 - Sonderzweig (leer/gesperrt) in einer Komponente mit Erfassen-/Bearbeiten-Betriebsart: betriebsartabhängige Texte aus einer Hilfsfunktion für beide Zweige, nicht als Literal – „Erfassen“ stand auch beim Bearbeiten (aus #420, Review-Iteration 1 W1)
 - Überstimmbare Warnung: Bestätigung trägt den gewarnten Wert, nie `true`; Action vergleicht mit der validierten Eingabe (aus #416) · **Laden bei:** `/requirements`, `/implement`, `/review` – bei neuem oder geändertem Warn-und-Trotzdem-Ablauf
+- Rückfall für eine fehlende Browser-API (Safari 16): per CSS verbergen, Attribute nur im Rückfall; jsdom läuft dann im Rückfall, ergänzt #374 (aus #495) · **Laden bei:** `/architecture`, `/implement`, `/review` – bei neuer oder genutzter Plattform-API in der UI
 
 **[`docs/project/lessons/next-auth.md`](next-auth.md)** – Next.js-Framework, `proxy.ts`, NextAuth/Session, öffentliche Routen · **Laden bei:** `/implement`, `/review` bei Auth/`proxy.ts`/Routen
 
@@ -102,6 +103,7 @@
 - Test, der `playwright test --list` aufruft, überschreibt `playwright-report/` – `--reporter=list` und Exit-Code prüfen (aus #483, Review-Runde 1) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests, die ein Werkzeug als Kindprozess aufrufen
 - Nachgestellte Bibliotheksfehler am echten Fehler belegen; geteilte Formen in `<modul>.fixtures.ts`, Import nur aus Testcode (aus #385) · **Laden bei:** `/implement`, `/test`, `/review` – bei Mocks für Fehler einer Bibliothek oder neuer `*.fixtures.ts`
 - PDF-Tests: Meldung der gemeinten Sperre + „kein Zugriff“ assertieren (`pdfmake` lädt URLs nur über `images`); messen, was das AK nennt (QR ohne Ruhezone) (aus #181) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests zu PDF-Erzeugung, Zugriffssperren oder Maß-AK
+- Fehlende Browser-Unterstützung nachstellen: alle Schichten entfernen + Selbstbeleg, nur unmaskierte CSS-Selektoren ersetzen, vor dem ersten Klick auf Hydration-Signal warten (aus #495) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E mit nachgestellter Browser-Lücke oder Klick auf erst nach Hydration wirksame Elemente
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 

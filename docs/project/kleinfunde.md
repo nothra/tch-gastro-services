@@ -286,8 +286,9 @@
   [`e2e/bestaetigen-rueckmelden.spec.ts:34`](../../e2e/bestaetigen-rueckmelden.spec.ts) (#372,
   verifiziert am 2026-10-09); fünfte `login`-Kopie in
   [`e2e/auslagen.spec.ts:33`](../../e2e/auslagen.spec.ts) (#406, verifiziert am 2026-10-15). Mit
-  [`e2e/teilnehmer-entfernen-fokus.spec.ts:20`](../../e2e/teilnehmer-entfernen-fokus.spec.ts) (#419) definieren
-  15 Specs `login` selbst (verifiziert am 2026-12-28).
+  [`e2e/teilnehmer-entfernen-fokus.spec.ts:20`](../../e2e/teilnehmer-entfernen-fokus.spec.ts) (#419) und
+  [`e2e/konto-menue-ohne-popover.spec.ts:21`](../../e2e/konto-menue-ohne-popover.spec.ts) (#495) definieren
+  17 Specs `login` selbst (verifiziert am 2026-12-28).
 - **Was:** `login` und `createVeranstaltung` (Link-Zuwachs-Identifikation) sind je Spec kopiert; sie
   unterscheiden sich nur im Datum und in der Kommentierung. `e2e/helpers/detailseite.ts` (#369)
   bündelt bislang nur die Detailseiten-Schritte. Das Kopiermuster ist älter als #369; der PR
@@ -454,3 +455,12 @@
   [`ADR-023`](../adr/023-veranstaltung-datenmodell.md) nennt noch das entfernte `addZeile`.
 - **Fix:** Kurzer Nachtrag mit Verweis auf ADR-066.
 - **Herkunft:** `/review` #387 (Nitpick).
+
+### Konto-Menü: kein Test hält `z-30` im Rückfall fest
+
+- **Wo:** [`app/components/KontoMenue.tsx:20`](../../app/components/KontoMenue.tsx) – `rueckfallClass`
+  (verifiziert am 2026-12-29).
+- **Was:** Ohne die Klasse läge ein klebendes Seitenteil mit `z-10` über dem offenen Menü; AK2 vergleicht nur die
+  Position, kein Test würde rot.
+- **Fix:** Im AK2-Test von `e2e/konto-menue-ohne-popover.spec.ts` den berechneten `z-index` prüfen.
+- **Herkunft:** `/review` #495 (Runde 5, Nitpick).

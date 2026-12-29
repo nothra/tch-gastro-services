@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { KontoMenue } from "./KontoMenue";
 
-// jsdom kennt die Popover-API nicht (ADR-057 D1): hier wird nur die deklarative Verdrahtung
-// geprüft. Öffnen, Escape, Klick außerhalb und Fokus-Rücksprung belegt e2e/header-startseite.spec.ts.
+// jsdom kennt die Popover-API nicht: ohne Zutun läuft hier der Rückfall (ADR-068 D1). Den nativen Weg
+// stellt `popover` am Prototyp nach; geprüft wird dort nur die Verdrahtung, das Verhalten belegt
+// e2e/header-startseite.spec.ts. Das Ausblenden per CSS belegt e2e/konto-menue-ohne-popover.spec.ts.
 
 const signOutAction = vi.fn(async () => {});
 
@@ -80,5 +82,123 @@ describe("KontoMenue", () => {
     renderMenue("Angemeldet");
 
     expect(within(menue()).getByText("Angemeldet")).toBeInTheDocument();
+  });
+});
+
+function kontoKnopf() {
+  return screen.getByRole("button", { name: "Konto" });
+}
+
+function erwarteOffen(offen: boolean) {
+  expect(kontoKnopf()).toHaveAttribute("aria-expanded", String(offen));
+  // Geschlossen fehlt das Attribut ganz: die CSS-Bedingung prüft nur, ob es da ist.
+  expect(menue().hasAttribute("data-offen")).toBe(offen);
+}
+
+describe("KontoMenue ohne Popover-API (#495, ADR-068 D1)", () => {
+  it("should_startClosed_when_rendered", () => {
+    renderMenue();
+
+    erwarteOffen(false);
+  });
+
+  it("should_toggleOncePerClick_when_triggerClickedRepeatedly", () => {
+    // AK2/AK3: samt `pointerdown`, das vor jedem Klick kommt – zählte der Knopf als „außen",
+    // schlösse es das Menü und der Klick öffnete es wieder.
+    renderMenue();
+
+    for (const offen of [true, false, true]) {
+      fireEvent.pointerDown(kontoKnopf());
+      fireEvent.click(kontoKnopf());
+      erwarteOffen(offen);
+    }
+  });
+
+  it("should_close_when_pointerDownOutside", () => {
+    renderMenue();
+    fireEvent.click(kontoKnopf());
+
+    fireEvent.pointerDown(document.body);
+
+    erwarteOffen(false);
+  });
+
+  it("should_stayOpen_when_pointerDownInsideMenu", () => {
+    renderMenue();
+    fireEvent.click(kontoKnopf());
+
+    fireEvent.pointerDown(within(menue()).getByText("verwalter@tch.de"));
+
+    erwarteOffen(true);
+  });
+
+  it("should_closeAndFocusTrigger_when_escapePressed", () => {
+    renderMenue();
+    fireEvent.click(kontoKnopf());
+    expect(kontoKnopf()).not.toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+
+    erwarteOffen(false);
+    expect(kontoKnopf()).toHaveFocus();
+  });
+
+  it("should_stayOpen_when_otherKeyPressed", () => {
+    // AK7: Mit Tab muss „Abmelden" erreichbar bleiben – nur Escape schließt.
+    renderMenue();
+    fireEvent.click(kontoKnopf());
+
+    fireEvent.keyDown(document.body, { key: "Tab" });
+
+    erwarteOffen(true);
+  });
+
+  it("should_keepFocusElsewhere_when_escapePressedWhileClosed", () => {
+    // Das geschlossene Menü lauscht nicht: Escape in der übrigen Seite zieht den Fokus nicht ab,
+    // auch nicht, nachdem das Menü schon einmal offen war.
+    render(
+      <>
+        <input aria-label="Suche" />
+        <KontoMenue label="verwalter@tch.de" signOutAction={signOutAction} />
+      </>,
+    );
+    fireEvent.click(kontoKnopf());
+    fireEvent.click(kontoKnopf());
+    const suche = screen.getByRole("textbox", { name: "Suche" });
+    suche.focus();
+
+    fireEvent.keyDown(suche, { key: "Escape" });
+
+    expect(suche).toHaveFocus();
+  });
+});
+
+describe("KontoMenue mit Popover-API (ADR-057 D1, spec-495 AK8)", () => {
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, "popover", { value: null, configurable: true });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "popover");
+  });
+
+  it("should_leaveStateToBrowser_when_triggerClicked", () => {
+    renderMenue();
+
+    fireEvent.click(kontoKnopf());
+
+    expect(kontoKnopf()).not.toHaveAttribute("aria-expanded");
+    expect(menue()).not.toHaveAttribute("data-offen");
+  });
+});
+
+describe("KontoMenue im Server-HTML (ADR-068 D1)", () => {
+  it("should_renderNativeVariant_when_renderedOnServer", () => {
+    // Der Server kennt den Browser nicht: ein abweichendes HTML bräche die Hydration.
+    const html = renderToString(<KontoMenue label="a@tch.de" signOutAction={signOutAction} />);
+
+    expect(html).toContain('popover="auto"');
+    // Mit `=`, weil beide Namen auch in Klassen vorkommen können (`not-data-offen:hidden`).
+    expect(html).not.toContain("aria-expanded=");
+    expect(html).not.toContain("data-offen=");
   });
 });

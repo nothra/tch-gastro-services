@@ -72,3 +72,4 @@ passt).
 | 065 | [E2E am PR gegen eine Wegwerf-Postgres im CI-Job](065-e2e-am-pr-gegen-wegwerf-postgres.md) | Accepted |
 | 066 | [Schreibschutz abgeschlossener Veranstaltungen über eine Zeilensperre im Schreib-Statement](066-schreibschutz-abgeschlossener-veranstaltungen-zeilensperre.md) | Accepted |
 | 067 | [Aushang mit Zugangslink und QR-Code als serverseitiges PDF, Theken-Seite für beide Rollen](067-zugangslink-aushang-als-pdf.md) | Accepted |
+| 068 | [Konto-Menü – Rückfall für Browser ohne Popover-Unterstützung](068-konto-menue-rueckfall-ohne-popover.md) | Accepted |
