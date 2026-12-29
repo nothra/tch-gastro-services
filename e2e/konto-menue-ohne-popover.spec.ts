@@ -12,8 +12,8 @@ import {
 } from "./helpers/ohne-popover";
 
 // Konto-Menü in Browsern ohne Popover-API, u. a. Safari unter iPadOS 16 (#495, spec-495, ADR-068).
-// Den nativen Weg belegt weiterhin header-startseite.spec.ts. Rein lesend bis auf das Abmelden,
-// daher Teil des Standardlaufs.
+// Den nativen Weg belegt weiterhin header-startseite.spec.ts, hier nur seine Bedienung ohne JavaScript.
+// Rein lesend bis auf das Abmelden, daher Teil des Standardlaufs.
 
 const email = process.env.SEED_ADMIN_EMAIL ?? "";
 const password = process.env.SEED_ADMIN_PASSWORD ?? "";
@@ -44,7 +44,7 @@ async function oeffneMenue(page: Page) {
   await expect(abmelden(page)).toBeVisible();
 }
 
-/** Zweite, unveränderte Seite mit derselben Anmeldung; räumt auch nach einer fehlgeschlagenen Prüfung auf. */
+/** Zweite Seite in eigenem Kontext mit derselben Anmeldung, ohne Nachstellung; räumt auch nach einer fehlgeschlagenen Prüfung auf. */
 async function mitZweiterSeite<T>(
   browser: Browser,
   angemeldet: Page,
@@ -94,6 +94,21 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
       await pruefe();
       await expect(kontoKnopf(seite)).toBeVisible();
       await expect(menue(seite)).toBeHidden();
+    });
+  });
+
+  test("AK8: mit Popover-Unterstützung auch ohne JavaScript bedienbar", async ({
+    page,
+    browser,
+  }) => {
+    await mitZweiterSeite(browser, page, { javaScriptEnabled: false }, async (nativeSeite) => {
+      await nativeSeite.goto("/");
+      await expect(menue(nativeSeite)).toBeHidden();
+
+      await oeffneMenue(nativeSeite);
+
+      await nativeSeite.keyboard.press("Escape");
+      await expect(menue(nativeSeite)).toBeHidden();
     });
   });
 

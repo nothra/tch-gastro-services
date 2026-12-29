@@ -86,7 +86,8 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
   `aria-expanded`; nativer Weg ohne eigenen Zustand; Server-HTML in der nativen Variante.
 - Belegt im Browser (Chromium, Produktions-Build): CI-Job `e2e`, Lauf 52404209250 am Stand `5878367`, 58 bestanden, darunter
   alle 10 Tests der neuen Spec und die 6 aus `header-startseite.spec.ts` (AK1–AK8, Fehlerszenarien). „Ohne JavaScript
-  bedienbar" im nativen Weg (AK8) stützt sich auf den Unit-Test des Server-HTML, nicht auf einen Browser-Test.
+  bedienbar" im nativen Weg (AK8) stützte sich dort nur auf den Unit-Test des Server-HTML; seit der Nacharbeit zu Runde 3
+  prüft es ein eigener Browser-Test der neuen Spec (Nachweis: CI-Job `e2e` am PR, lokal nicht gelaufen).
 - **Rot-Probe (AK9) ausgeführt (2026-12-29),** Produktions-Build lokal (`playwright.ci.config.ts`): mit
   `KontoMenue.tsx` von `origin/main` 8 von 10 Tests der neuen Spec rot (sichtbares Menü bzw. fehlendes `aria-expanded`,
   nicht die Prüfung des Helfers; grün nur die beiden AK6-Fälle). Mit der Korrektur 16 von 16 grün (neue Spec und
@@ -118,8 +119,15 @@ Runde 2 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig, 5 Nitpicks.
 - Hinweis „nie gelaufen" korrigiert, AK1–AK8 und Fehlerszenarien anhand des CI-Laufs abgehakt.
 - Nitpicks umgesetzt: Quelle der Klassen-Kopie im Helfer-Test, Kommentar in `AktionsMenue.tsx`, Zeilenverweis in
   `kleinfunde.md`, Nachtrag in ADR-061. Seitenwechsel per Tastatur bleibt bewusst unverändert (laut Review).
-- **Weiter offen:** Rot-Probe (AK9; `pnpm test:e2e` erneut nicht freigegeben) und iPad-Abnahme (AK10). Beides kann eine
-  weitere Runde `/implement` ohne Freigabe bzw. Gerät nicht lösen, siehe „Nachtest offen" oben.
+- Rot-Probe (AK9) und iPad-Abnahme (AK10) blieben in dieser Runde offen und wurden danach nachgeholt (siehe oben).
+
+Runde 3 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Nachweise AK9/AK10), 7 Nitpicks.
+
+**Nacharbeit (2026-12-29):**
+- Wichtiger Fund erledigt: Rot-Probe und iPad-Abnahme liegen vor.
+- Nitpicks umgesetzt: Browser-Test für AK8 ohne JavaScript, Kommentar zur zweiten Seite, Rückverweis auf ADR-061 in ADR-068.
+- Bewusst unverändert: Handkopie `RUECKFALL_KLASSE`, Signatur von `setOffen` (beides laut Review vertretbar), Seitenwechsel
+  per Tastatur. Die Lesson-Ergänzung gehört zu `/codify`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

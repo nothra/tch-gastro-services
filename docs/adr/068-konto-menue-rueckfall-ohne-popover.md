@@ -7,6 +7,9 @@ Accepted
 > **Ändert ADR-057 D1:** „kein eigener Zustand im Konto-Menü" gilt nur noch für Browser **mit** Popover-API. Die dort
 > genannte Mindestversion (Safari 17 / Chrome 114 / Firefox 125) entfällt als Voraussetzung. Das native Popover bleibt
 > der Hauptweg.
+>
+> **Ergänzt ADR-061 D1:** Escape und Außenklick von `AktionsMenue` liegen im gemeinsamen Hook (D2), das Verhalten ist
+> unverändert.
 
 ## Datum
 
