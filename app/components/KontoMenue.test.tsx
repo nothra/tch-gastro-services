@@ -142,6 +142,35 @@ describe("KontoMenue ohne Popover-API (#495, ADR-068 D1)", () => {
     erwarteOffen(false);
     expect(kontoKnopf()).toHaveFocus();
   });
+
+  it("should_stayOpen_when_otherKeyPressed", () => {
+    // AK7: Mit Tab muss „Abmelden" erreichbar bleiben – nur Escape schließt.
+    renderMenue();
+    fireEvent.click(kontoKnopf());
+
+    fireEvent.keyDown(document.body, { key: "Tab" });
+
+    erwarteOffen(true);
+  });
+
+  it("should_keepFocusElsewhere_when_escapePressedWhileClosed", () => {
+    // Das geschlossene Menü lauscht nicht: Escape in der übrigen Seite zieht den Fokus nicht ab,
+    // auch nicht, nachdem das Menü schon einmal offen war.
+    render(
+      <>
+        <input aria-label="Suche" />
+        <KontoMenue label="verwalter@tch.de" signOutAction={signOutAction} />
+      </>,
+    );
+    fireEvent.click(kontoKnopf());
+    fireEvent.click(kontoKnopf());
+    const suche = screen.getByRole("textbox", { name: "Suche" });
+    suche.focus();
+
+    fireEvent.keyDown(suche, { key: "Escape" });
+
+    expect(suche).toHaveFocus();
+  });
 });
 
 describe("KontoMenue mit Popover-API (ADR-057 D1, spec-495 AK8)", () => {
