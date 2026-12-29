@@ -10,7 +10,7 @@ const BYPASS_HEADERS = {
   "x-vercel-set-bypass-cookie": "true",
 };
 
-async function loadHeaders(baseURL: string, bypass: string | undefined) {
+async function loadHeaders(baseURL: string | undefined, bypass: string | undefined) {
   vi.stubEnv("PLAYWRIGHT_BASE_URL", baseURL);
   vi.stubEnv("VERCEL_AUTOMATION_BYPASS_SECRET", bypass);
   const { default: config } = await import("../../../playwright.config");
@@ -32,6 +32,18 @@ describe("playwright.config.ts: Zusatz-Header (#499)", () => {
       ...BYPASS_HEADERS,
       "x-vercel-skip-toolbar": "1",
     });
+  });
+
+  // So läuft das Deploy-Gate: nur die Stage ist gesetzt, die Ziel-URL kommt aus der Konfiguration.
+  it("schaltet die Toolbar auch ab, wenn das INT-Ziel allein aus der Stage folgt", async () => {
+    vi.stubEnv("NEXT_PUBLIC_STAGE", "int");
+
+    expect(await loadHeaders(undefined, undefined)).toEqual({ "x-vercel-skip-toolbar": "1" });
+  });
+
+  // Ein nicht hinterlegtes Secret kommt im Workflow als leerer String an.
+  it("sendet bei leerem Bypass-Secret nur den Toolbar-Header", async () => {
+    expect(await loadHeaders(PREVIEW_URL, "")).toEqual({ "x-vercel-skip-toolbar": "1" });
   });
 
   it("sendet bei lokalem Ziel ohne Bypass-Secret keine Zusatz-Header", async () => {
