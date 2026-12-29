@@ -1,7 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 // Nimmt Chromium die Popover-Unterstützung vor dem Laden weg (ADR-068 D3, #495): Playwright bringt
-// kein Safari 16 mit. Drei Schichten, weil jede für sich das Menü weiter verbergen würde:
+// kein Safari 16 mit. Drei Schichten, weil jede für sich den Rückfall ungeprüft ließe:
 // JavaScript-API, Attribute (Server-HTML und React) und der Selektor `:popover-open` im CSS.
 
 const UNBEKANNTER_SELEKTOR = ":popover-nicht-unterstuetzt";

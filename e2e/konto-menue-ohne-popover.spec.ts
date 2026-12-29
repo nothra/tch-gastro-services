@@ -53,7 +53,10 @@ async function oeffneMenueImRueckfall(page: Page) {
   await oeffneMenue(page);
 }
 
-/** Zweite Seite in eigenem Kontext mit derselben Anmeldung, ohne Nachstellung; räumt auch nach einer fehlgeschlagenen Prüfung auf. */
+/**
+ * Zweite Seite in eigenem Kontext mit derselben Anmeldung; eine Nachstellung richtet erst der Ablauf
+ * ein. Räumt auch nach einer fehlgeschlagenen Prüfung auf.
+ */
 async function mitZweiterSeite<T>(
   browser: Browser,
   angemeldet: Page,

@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -143,6 +143,11 @@ Runde 4 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Spec gegen den Dev
 - Bewusst unverändert wie in Runde 3: `RUECKFALL_KLASSE`, Signatur von `setOffen`, Seitenwechsel per Tastatur.
 
 Runde 5 (2026-12-29): APPROVED – 0 kritisch, 0 wichtig, 10 Nitpicks. Der Nachtest gegen den Dev-Server bleibt offen (Nitpick).
+
+## Refactoring (2026-12-29)
+- Nur zwei ungenaue Kommentare berichtigt (Nitpicks aus Runde 5): Begründung der drei Schichten in
+  `e2e/helpers/ohne-popover.ts`, Beschreibung von `mitZweiterSeite` in `e2e/konto-menue-ohne-popover.spec.ts`.
+- Produktionscode ohne Änderungsbedarf. Die E2E-Specs liefen dabei nicht.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
