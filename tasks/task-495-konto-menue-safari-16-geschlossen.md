@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Das Konto-Menü steht in Safari unter iPadOS 16 dauerhaft offen (vermutlich fehlt dort die Popover-API). Es soll sich
@@ -154,6 +154,10 @@ Runde 5 (2026-12-29): APPROVED – 0 kritisch, 0 wichtig, 10 Nitpicks. Der Nacht
 
 ## Codify-Notizen
 Siehe [`codify-495.md`](codify-495.md): zwei Projekt-Lessons, ein Kleinfund, Factory-Vorschlag `nothra/dev-factory#168`.
+
+## Abschluss
+PR-Shepherd 2026-12-29: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert. Der Nachtest
+`pnpm test:e2e` gegen den Dev-Server ist nicht gelaufen; der CI-Job `e2e` (Produktions-Build) war am Stand `c149ac3` grün.
 
 ---
 Branch: `fix/495-konto-menue-safari-16-geschlossen`
