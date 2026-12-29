@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -35,6 +35,13 @@ Previews. Die Wirkung gegen INT zeigt erst das Deploy-Gate nach dem Merge (AK4).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Refactoring
+Keine Codeänderung: `playwright.config.ts` und der neue Test sind klein und klar benannt. Die zwei Nitpicks aus
+`tasks/review-499.md` bleiben offen (beide optional):
+
+- `{}` statt `undefined` würde den übergebenen Wert und eine Testerwartung ändern, ist also kein reines Refactoring.
+- Konstante für den Fixture-Wert im Test: reine Lesbarkeit, nicht umgesetzt.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
