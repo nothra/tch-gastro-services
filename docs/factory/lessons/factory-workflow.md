@@ -1486,7 +1486,8 @@ Review-/Security-/Codify-Report in eine andere Zieldatei
 In der Session zu nothra/tch-gastro-services#345 wurde ein Out-of-Scope-Fund zweimal (nach Rework Runde 2, nach dem
 Security-Review) zunächst nur als interne Notiz/Vormerkung markiert – „separat geflaggt",
 „Hinweis-Ebene, kein Blocker" – statt in demselben Zug den kanonischen Seam aufzurufen
-(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043). Die abschließenden
+(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043; für Sicherheitsrisiken der Factory gilt
+stattdessen [`git-workflow.md` → „Fund-Ablage"](../guidelines/git-workflow.md), „Vertraulicher Weg"). Die abschließenden
 Task-/Review-Dateien zeigen zwar am Ende die korrekt verankerten Ergebnisse (Issues
 [nothra/tch-gastro-services#351](https://github.com/nothra/tch-gastro-services/issues/351)/[nothra/tch-gastro-services#353](https://github.com/nothra/tch-gastro-services/issues/353),
 ein `kleinfunde.md`-Eintrag) – diese Verankerung musste aber **nachträglich** von der
@@ -1581,6 +1582,10 @@ Review-Runden offen, bis der Circuit Breaker es an einen Menschen eskalierte.
 den PR-Body nie in der Vergangenheitsform formulieren, solange der Anhang fehlt. Vor dem
 Anhängen prüfen, dass die Bilder keine Zugangsdaten/echten Daten zeigen. **Laden bei:**
 `/requirements`, `/implement`, `/pr-shepherd` – bei AK mit Screenshot-/Medien-Nachweis am PR.
+
+**Nachtrag (aus Factory-Task #156):** Dasselbe gilt für eine **Sichtprüfung der Darstellung** (Mermaid-Diagramm auf
+GitHub). Das AK war erst nach der Bestätigung durch den Menschen erfüllt, der Lauf stoppte mit einem Interrupt
+`MISSING_INFO`. Solche AK in `/requirements` als menschlichen Schritt kennzeichnen.
 
 ### Turn-Limit-Exhaustion, fünftes Vorkommnis: auch der Rework nach `/review` reißt das Budget, und die Pipeline bricht an der Stale-Verdict-Wache ab (aus nothra/tch-gastro-services#369)
 
@@ -1878,7 +1883,12 @@ Der Fix an `pre-commit.sh` (Seite `factory`, wird ausgeliefert) änderte das Ver
 
 **Regel:** Ändert ein PR eine Datei der Seite `factory` so, dass Konsumenten es merken (Gate-Verhalten, Meldung, Schnittstelle), kommt im selben PR ein Eintrag unter `## Unreleased` in `CHANGELOG.md` (Fehlerbild, Auswirkung, „für Konsumenten nichts zu tun“, falls zutreffend). Das Release setzt den Abschnitt voraus (Factory-ADR-063 D6). In `/implement` vor dem Abhaken der letzten Checkbox prüfen, im `/review` gegen `ownership-check.sh --list factory` abgleichen.
 
-→ `/implement`, `/review` – bei Änderungen an ausgelieferten Skripten, Skills oder Gates mit sichtbarer Verhaltensänderung
+**Nachtrag (aus Factory-Task #156, `/review` Runde 1):** Rezidiv. Ein AK verlangte den Hinweis „Für Konsumenten zu tun"
+nur im PR-Text; `/implement` erfüllte das AK, der `CHANGELOG.md` fehlte trotz umbenannter Umgebungsvariable. Ein
+Konsument liest beim Update den `CHANGELOG.md`, nicht den PR-Text. Verlangt eine Spec einen Konsumenten-Hinweis, nennt
+das AK den `CHANGELOG.md` mit.
+
+→ `/requirements`, `/implement`, `/review` – bei Änderungen an ausgelieferten Skripten, Skills oder Gates mit sichtbarer Verhaltensänderung
 
 ## Abgeleiteten Pfad einmal auflösen und weiterreichen, nicht an zweiter Stelle neu bauen (aus Factory-Task #67, `/implement`)
 
@@ -2151,3 +2161,50 @@ Eine Prüfung „der Befehl darf nichts ausgeben" nutzte `git check-ignore -v`. 
 (`!factory.lock`) aus, obwohl die Datei nicht ignoriert ist. Wer das gemeldete Muster entfernt, ignoriert sie erst dadurch.
 
 **Regel:** Zum Prüfen `git check-ignore` ohne `-v` verwenden, `-v` nur zur Diagnose einer einzelnen Datei.
+
+### Hinweis „vor der Einbindung“: alle Einstiege suchen, nicht nur das Handbuch (aus Factory-Task #94)
+
+Die Spec nannte für den Hinweis auf öffentliche Factory-Funde nur `INSTALL.md`. Wer der Kurzanleitung oder der README
+folgte, band die Factory ein, ohne ihn gesehen zu haben. Das Review fand die Lücke, stufte sie wegen des Spec-Scopes als
+Kleinfund ein; der Hinweis kam erst nach dem Security-Review dazu und lief an Review und Test vorbei.
+
+**Regel:** Verlangt ein AK einen Hinweis „vor“ einem Schritt, vor dem Schreiben der Spec per `git grep` alle Dokumente suchen,
+die zu diesem Schritt führen (z. B. nach dem Befehl selbst), und jedes im Scope nennen oder begründet ausschließen.
+
+### Skill startet einen lang laufenden Befehl: Zeitlimit mitgeben (aus Factory-Task #118, `/review` Runde 1)
+
+`pipeline.md` wies an, `run-pipeline.sh` „im Hintergrund" zu starten, ohne `timeout`. Das Bash-Werkzeug beendet auch
+Hintergrundbefehle am Zeitlimit (Stand der Task: 10 Minuten ohne Angabe, höchstens 2 Stunden). Ein normaler Lauf wäre
+mitten in einem Schritt abgebrochen.
+
+**Regel:** Weist ein Skill an, einen Befehl auszuführen, der länger als das Standard-Zeitlimit dauern kann, nennt er das
+`timeout` und den Weg für Läufe über dem Höchstwert. Die Werte aus der aktuellen Werkzeugbeschreibung nehmen, nicht aus
+dem Gedächtnis.
+
+### Neuer Aufrufweg: alte Aussagen zum Aufrufweg mitprüfen (aus Factory-Task #118, `/review` Runde 1–2)
+
+Seit Task 118 startet `/pipeline` das Skript. Die Einleitung des Skills sagte weiter, das Skript rufe den Skill auf, und
+`FACTORY.md` verbot ohne Ausnahme „Agenten rufen keine Bash-Pipelines auf". Jede der zwei Stellen kostete eine
+Review-Runde.
+
+**Regel:** Ändert eine Task, wer wen aufruft (Skill, Skript, Hook, Agent), in der Spec-Phase per `git grep` die Aussagen
+zum alten Aufrufweg suchen: Kernprinzip und Prinzipien in `FACTORY.md`, ADRs und die ganze Zieldatei, nicht nur die
+geänderte Stelle. Eine gewollte Ausnahme steht in Spec und Scope.
+
+## Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2)
+
+Eine Schwelle wurde nach Projekt- und Factory-Funden getrennt. Beim Nachziehen einer Überschrift in einem Skill bekam auch
+der Zweifelsfall den Zusatz „im Projekt“. Damit hatte jeder andere Zweifelsfall keinen beschriebenen Weg mehr.
+
+**Regel:** Wird ein Fall ausgegliedert, nur diesen Fall einschränken und jede Aufzählung oder Überschrift danach Glied für
+Glied lesen: Welcher bisher abgedeckte Fall fällt jetzt durch? Der Rest heißt „sonstiger …“.
+
+## CI-Job ohne Schritte und ohne Log abgebrochen: es fehlte ein Runner, nicht Laufzeit (aus Factory-Task #164)
+
+`factory-self-test-macos` endete oft nach 15 min mit „cancelled“ und wirkte wie eine zu langsame Suite. Tatsächlich hatte
+GitHub keinen macOS-Runner zugeteilt: kein Runner-Name, null Schritte, kein Log. Die Suite selbst brauchte rund 6,5 min.
+
+**Regel:** Vor jeder Laufzeit-Optimierung Wartezeit und Laufzeit trennen: `gh api repos/<repo>/actions/runs/<id>/jobs`
+(`runner_name`, `steps`, `created_at` gegen `started_at`) und die Annotation unter `check-runs/<job-id>/annotations` lesen.
+„not acquired by Runner“ heißt Kapazität beim Anbieter: Weder schnellere Tests noch ein höheres `timeout-minutes` (zählt erst
+ab Jobstart) helfen, nur weniger Läufe, ein anderer Runner oder ein anderer Auslöser.

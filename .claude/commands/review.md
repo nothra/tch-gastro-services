@@ -44,7 +44,7 @@ Kann ein Sub-Agent nicht gestartet werden (kein Agent-Werkzeug, Agent-Definition
 eine Perspektive nichts Verwertbares, schreibst du keinen Review-Report – auch keinen aus den übrigen Perspektiven und
 keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch nicht bei knappem Turn-Budget.
 
-- **Unter `FACTORY_STAGE=3`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<welcher Sub-Agent,
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<welcher Sub-Agent,
   was fehlte>" "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /review neu starten>"`;
   danach endet der Schritt, die Pipeline stoppt (ADR-004).
 - **Interaktiv:** Melde dem Menschen, welcher Sub-Agent fehlte oder scheiterte, und beende den Schritt.
@@ -112,9 +112,13 @@ ihrem Sub-Agenten gelaufen ist. Fehlt eine Perspektive, gibt es keinen Report (F
 Ein Finding, das **außerhalb** des aktuellen Task-Scopes liegt (eigenständiges Refactoring,
 fehlende Tests an anderer Stelle, Härtung), gehört nicht in diesen PR. Klassifiziere es zuerst
 gegen die Schwellen-Tabelle in `docs/factory/guidelines/git-workflow.md` → „Zentraler
-Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko, ein funktionaler Defekt mit
+Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko im Projekt, ein funktionaler Defekt mit
 reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen Schritt A;
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
+
+Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
+„Vertraulicher Weg" in derselben Datei. Ein solcher Fund steht im Review-Report nur als dessen
+neutraler Vermerk, auch wenn eine Perspektive ihn gemeldet hat.
 
 **Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
 `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
@@ -148,14 +152,14 @@ Wenn dieser Review zum 3. Mal auf denselben Code angewendet wird:
 → Nicht weiter iterieren
 → An Mensch eskalieren mit Hinweis auf den ungelösten Konflikt
 
-## Hinweis für Stage 3
+## Hinweis für den automatischen Lauf
 
 Input: Task-ID
 Output: `tasks/review-<id>.md`
 Bei NEEDS_REWORK: `run-pipeline.sh` ruft `/implement` erneut auf (max. 2x)
 Bei APPROVED: Status-Haken `Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills), dann weiter zu `/test`
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
   offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
