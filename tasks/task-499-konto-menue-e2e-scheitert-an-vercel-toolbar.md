@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Das Deploy-Gate scheitert gegen INT, weil die Vercel-Toolbar in `konto-menue-ohne-popover.spec.ts` Klicks abfängt.
@@ -48,6 +48,8 @@ Keine Codeänderung: `playwright.config.ts` und der neue Test sind klein und kla
 
 ## Codify-Notizen
 Eine Projekt-Lesson zur Vercel-Toolbar auf Previews, siehe `tasks/codify-499.md`.
+
+PR-Shepherd 2026-12-29: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/499-konto-menue-e2e-scheitert-an-vercel-toolbar`
