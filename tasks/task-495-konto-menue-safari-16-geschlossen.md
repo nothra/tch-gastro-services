@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -143,6 +143,9 @@ Runde 4 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Spec gegen den Dev
 - Bewusst unverändert wie in Runde 3: `RUECKFALL_KLASSE`, Signatur von `setOffen`, Seitenwechsel per Tastatur.
 
 Runde 5 (2026-12-29): APPROVED – 0 kritisch, 0 wichtig, 10 Nitpicks. Der Nachtest gegen den Dev-Server bleibt offen (Nitpick).
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
