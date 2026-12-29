@@ -13,6 +13,9 @@ sichtbar sein soll.
 Popover-API, die Safari erst ab Version 17 kennt. Ohne sie blendet der Browser das geschlossene Menü nicht aus,
 und der Konto-Knopf bleibt wirkungslos. ADR-057 nimmt für ältere Browser das Gegenteil an („zeigen das Menü nie").
 
+> **Nachtrag 2026-12-29:** Der auf dieser Annahme aufbauende Rückfall (ADR-068) hat die Abnahme auf dem gemeldeten
+> iPad bestanden (AK10); das stützt die vermutete Ursache.
+
 ## Entscheidungen aus der Klärung
 
 - Auf Browsern ohne Popover-Unterstützung gilt **dieselbe Bedienung wie in neuen Browsern**: Konto-Knopf, Tippen

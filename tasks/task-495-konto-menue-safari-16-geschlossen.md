@@ -94,13 +94,17 @@ Entscheidung: [ADR-068](../docs/adr/068-konto-menue-rueckfall-ohne-popover.md) (
   `header-startseite.spec.ts`).
 - **Beobachtung:** Gegen den Dev-Server (`pnpm test:e2e`) schlugen mit Korrektur 7 Tests der neuen Spec fehl, das Menü
   öffnete nach dem Klick nicht. Vermutete, nicht bestätigte Ursache: Klick vor der Hydration (im Rückfall hat der
-  Knopf bis dahin keine Funktion).
+  Knopf bis dahin keine Funktion). Seit der Nacharbeit zu Runde 4 wartet die Spec darauf.
+- **Nachtest offen:** `pnpm test:e2e` gegen den Dev-Server nach dieser Änderung wiederholen; in der Sitzung war das
+  Kommando nicht freigegeben. Bleibt der Lauf rot, die Ursache klären oder die Einschränkung in `docs/project/betrieb.md`
+  festhalten.
 - **Abnahme auf dem gemeldeten iPad (AK10), 2026-12-29:** von Ralf Notheis von Hand auf iPadOS 16.7.16 in Safari
   gegen die Vercel-Preview des Branches durchgeführt. AK1–AK4 und AK6 bestanden (Meldung: „Alle Prüfschritte wurden
   erfolgreich absolviert.“).
 
 ## Offene Fragen
-Keine. Rot-Probe (AK9) und iPad-Abnahme (AK10) sind erledigt.
+Keine fachlichen. Rot-Probe (AK9) und iPad-Abnahme (AK10) sind erledigt; offen ist der Nachtest gegen den Dev-Server (siehe
+„Stand /implement").
 
 ## Review-Findings
 Runde 1 (2026-12-28): NEEDS_REWORK – 1 kritisch, 1 wichtig, 7 Nitpicks. Details: [`review-495.md`](review-495.md).
@@ -128,6 +132,15 @@ Runde 3 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Nachweise AK9/AK10
 - Nitpicks umgesetzt: Browser-Test für AK8 ohne JavaScript, Kommentar zur zweiten Seite, Rückverweis auf ADR-061 in ADR-068.
 - Bewusst unverändert: Handkopie `RUECKFALL_KLASSE`, Signatur von `setOffen` (beides laut Review vertretbar), Seitenwechsel
   per Tastatur. Die Lesson-Ergänzung gehört zu `/codify`.
+
+Runde 4 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Spec gegen den Dev-Server rot), 6 Nitpicks.
+
+**Nacharbeit (2026-12-29):**
+- Wichtiger Fund, Korrektur umgesetzt, Wirkung gegen den Dev-Server noch nicht belegt: `oeffneMenueImRueckfall` wartet vor
+  dem ersten Klick auf `aria-expanded="false"`. Das Attribut erscheint im selben Schritt wie der Klick-Handler.
+- Nitpicks umgesetzt: Hydration in der „Bekannten Lücke" von ADR-068, Nachtrag zur Ursache in der Spec, eigener `describe`
+  mit bloßem Login für AK8.
+- Bewusst unverändert wie in Runde 3: `RUECKFALL_KLASSE`, Signatur von `setOffen`, Seitenwechsel per Tastatur.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

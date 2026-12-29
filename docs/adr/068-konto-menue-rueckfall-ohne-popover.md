@@ -102,7 +102,7 @@ Bedienlogik aus `AktionsMenue` stammt und nicht neu geschrieben wird. Die Entsch
   Chrome 111, Firefox 111 (Next.js-Voreinstellung; Tailwind v4 kann bei Firefox mehr verlangen). Das ist keine geprüfte Zusage
   für die gesamte App (spec-495 Scope).
 - **Bekannte Lücke:** Ohne Popover-API **und** ohne JavaScript bleibt das Menü geschlossen, „Abmelden" ist dort nicht erreichbar
-  (spec-495, nicht im Scope).
+  (spec-495, nicht im Scope). Mit JavaScript bleibt ein Tippen auf den Knopf nur bis zur Hydration wirkungslos.
 - **Geändert:** `KontoMenue.tsx`, `AktionsMenue.tsx` (nur Hook-Umzug), ADR-057 (Verweis und Korrektur), neuer Hook unter
   `app/components/ui/`, neuer E2E-Helfer.
 - **Rückbau:** Sobald Safari 16 keine Rolle mehr spielt, entfallen `@supports`-Klassen, Zustand und E2E-Helfer; der Hook bleibt

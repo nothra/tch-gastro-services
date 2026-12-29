@@ -44,6 +44,15 @@ async function oeffneMenue(page: Page) {
   await expect(abmelden(page)).toBeVisible();
 }
 
+/**
+ * Im Rückfall hat der Knopf erst nach der Hydration eine Funktion; `aria-expanded` erscheint im selben
+ * Schritt wie sein Klick-Handler. Nativ fehlt das Attribut, dort gilt `oeffneMenue`.
+ */
+async function oeffneMenueImRueckfall(page: Page) {
+  await expect(kontoKnopf(page)).toHaveAttribute("aria-expanded", "false");
+  await oeffneMenue(page);
+}
+
 /** Zweite Seite in eigenem Kontext mit derselben Anmeldung, ohne Nachstellung; räumt auch nach einer fehlgeschlagenen Prüfung auf. */
 async function mitZweiterSeite<T>(
   browser: Browser,
@@ -97,21 +106,6 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
     });
   });
 
-  test("AK8: mit Popover-Unterstützung auch ohne JavaScript bedienbar", async ({
-    page,
-    browser,
-  }) => {
-    await mitZweiterSeite(browser, page, { javaScriptEnabled: false }, async (nativeSeite) => {
-      await nativeSeite.goto("/");
-      await expect(menue(nativeSeite)).toBeHidden();
-
-      await oeffneMenue(nativeSeite);
-
-      await nativeSeite.keyboard.press("Escape");
-      await expect(menue(nativeSeite)).toBeHidden();
-    });
-  });
-
   test("AK2: öffnet mit E-Mail und „Abmelden“ an derselben Position wie nativ", async ({
     page,
     browser,
@@ -124,7 +118,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
 
     await page.goto("/");
     await pruefeNachstellung();
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
 
     await expect(menue(page).getByText(email, { exact: true })).toBeVisible();
     expect(await menue(page).boundingBox()).toEqual(nativePosition);
@@ -133,7 +127,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   test("AK3: erneutes Betätigen schließt, jede Betätigung wechselt genau einmal", async ({
     page,
   }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
 
     await kontoKnopf(page).click();
     await expect(menue(page)).toBeHidden();
@@ -150,7 +144,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   });
 
   test("AK4: Klick innerhalb lässt offen, Klick außerhalb schließt", async ({ page }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
 
     await menue(page).getByText(email, { exact: true }).click();
     await expect(menue(page)).toBeVisible();
@@ -160,7 +154,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   });
 
   test("AK4: Seitenwechsel über die Navigation schließt", async ({ page }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
 
     await page
       .getByRole("navigation", { name: "Hauptnavigation" })
@@ -172,7 +166,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   });
 
   test("AK5: Escape schließt und setzt den Fokus auf den Konto-Knopf", async ({ page }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
     // Safari fokussiert getippte Knöpfe nicht – der Fokus muss ausdrücklich gesetzt werden.
     await kontoKnopf(page).evaluate((knopf) => (knopf as HTMLElement).blur());
     await expect(kontoKnopf(page)).not.toBeFocused();
@@ -184,7 +178,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   });
 
   test("AK6: „Abmelden“ beendet die Sitzung", async ({ page }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
 
     await abmelden(page).click();
 
@@ -194,7 +188,7 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
   });
 
   test("AK6: Abmelden mit bereits abgelaufener Sitzung führt zur Login-Seite", async ({ page }) => {
-    await oeffneMenue(page);
+    await oeffneMenueImRueckfall(page);
     await page.context().clearCookies();
 
     await abmelden(page).click();
@@ -218,5 +212,24 @@ test.describe("Konto-Menü ohne Popover-Unterstützung (#495)", () => {
     await expect(knopf).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Tab");
     await expect(abmelden(page)).toBeFocused();
+  });
+});
+
+test.describe("Konto-Menü mit Popover-Unterstützung (#495)", () => {
+  test.beforeEach(async ({ page }) => {
+    test.skip(!email || !password, "SEED_ADMIN_* nicht gesetzt");
+    await login(page);
+  });
+
+  test("AK8: auch ohne JavaScript bedienbar", async ({ page, browser }) => {
+    await mitZweiterSeite(browser, page, { javaScriptEnabled: false }, async (nativeSeite) => {
+      await nativeSeite.goto("/");
+      await expect(menue(nativeSeite)).toBeHidden();
+
+      await oeffneMenue(nativeSeite);
+
+      await nativeSeite.keyboard.press("Escape");
+      await expect(menue(nativeSeite)).toBeHidden();
+    });
   });
 });
