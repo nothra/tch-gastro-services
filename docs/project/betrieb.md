@@ -80,7 +80,7 @@ Handler-Direktaufruf die `proxy.ts`-Ebene umging):
 Oberflächentests sind **nicht** in den pre-push-Gates verankert (Gates = Lint + `pnpm test`);
 sie laufen zusätzlich und werden in der Task-Datei als erledigt vermerkt. Am PR führt sie der Job `e2e` aus (siehe oben).
 
-**Stage 3 (`FACTORY_STAGE=3`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
+**Automatische Betriebsart (`FACTORY_RUN_MODE=AUTOMATIC`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
 Browser vorhanden. Die interaktive Browser-Verifikation entfällt; automatisierte E2E
 (`pnpm test:e2e`) nur ausführen, wenn DB (`pnpm db:up`) und Dev-Server verfügbar sind. Ist
 das nicht gegeben, die offene UI-Verifikation als Blocker/Nachtest in der Task-Datei
