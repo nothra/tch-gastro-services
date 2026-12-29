@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -141,6 +141,8 @@ Runde 4 (2026-12-29): NEEDS_REWORK – 0 kritisch, 1 wichtig (Spec gegen den Dev
 - Nitpicks umgesetzt: Hydration in der „Bekannten Lücke" von ADR-068, Nachtrag zur Ursache in der Spec, eigener `describe`
   mit bloßem Login für AK8.
 - Bewusst unverändert wie in Runde 3: `RUECKFALL_KLASSE`, Signatur von `setOffen`, Seitenwechsel per Tastatur.
+
+Runde 5 (2026-12-29): APPROVED – 0 kritisch, 0 wichtig, 10 Nitpicks. Der Nachtest gegen den Dev-Server bleibt offen (Nitpick).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
