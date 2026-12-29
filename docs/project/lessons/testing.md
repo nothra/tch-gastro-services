@@ -613,3 +613,16 @@ Menü nach dem ersten Klick zu; vermutete, nicht belegte Ursache: Klick vor der 
 - Rot-Probe gegen den Stand vor der Korrektur: rot aus dem fachlichen Grund, nicht an der Prüfung des Helfers.
 - Hat ein Bedienelement erst nach der Hydration eine Funktion, vor dem ersten Klick auf ein Signal warten, das mit dem
   Handler erscheint (hier `aria-expanded="false"`).
+
+## E2E gegen Vercel-Previews: die Toolbar gehört nicht zum Prüfgegenstand (aus #499)
+
+**Was passiert ist:** Zwei E2E-Tests aus #495 scheiterten im Deploy-Gate gegen INT: Das Element `vercel-live-feedback`
+der Vercel-Toolbar fing die Klicks ab. Die Toolbar gibt es nur auf Previews, lokal und im CI-Job `e2e` fiel der Fehler
+deshalb nicht auf. Production wurde nicht promotet, ein Deploy-Freeze folgte. Vermutet, nicht belegt: Die
+Popover-Nachstellung trifft auch die Toolbar.
+
+**Regel:**
+- Läufe gegen nicht lokale Ziele schalten die Toolbar per Header `x-vercel-skip-toolbar` ab (`playwright.config.ts`).
+  Ob das den Fehler behebt, zeigt erst das Deploy-Gate nach dem Merge (spec-499, AK4).
+- Greift eine Spec in seitenweite Browser-APIs oder Styles ein, kann das auch Fremdelemente der Zielumgebung treffen.
+  Lokal und CI grün belegen das Verhalten gegen eine Preview nicht.

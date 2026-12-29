@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -47,7 +47,7 @@ Keine Codeänderung: `playwright.config.ts` und der neue Test sind klein und kla
 - Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Eine Projekt-Lesson zur Vercel-Toolbar auf Previews, siehe `tasks/codify-499.md`.
 
 ---
 Branch: `fix/499-konto-menue-e2e-scheitert-an-vercel-toolbar`
