@@ -1,5 +1,9 @@
 # Spec: Kassieren – Position der Zeile bis zum nächsten Seitenaufruf stabil halten
 
+> **Teilweise abgelöst durch [spec-273](spec-273-kassierseite-reihenfolge-parallele-aenderungen.md):**
+> Zeilen ändern sich bei paralleler Nutzung doch während der Sitzung; wieder offene und neue Zeilen
+> werden einsortiert.
+
 ## Kontext
 
 Auf der Kassierseite (`/veranstaltung/[id]/kassieren`) sind offene Teilnehmerzeilen oberhalb
