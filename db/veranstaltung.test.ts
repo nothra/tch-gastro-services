@@ -296,6 +296,26 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     expect(refetched.anzeigename).toBe(zeile.anzeigename);
   });
 
+  it("should_keepOrderOfGleichnamige_when_oneIsKassiert", async () => {
+    // spec-273 AK1: ohne eindeutiges Zweitkriterium kann Postgres gleichnamige Zeilen nach einem
+    // UPDATE vertauschen, und die gerade kassierte Zeile spränge. Ob das passiert, hängt von der
+    // physischen Ablage ab – deshalb prüft der Test die festgelegte Ordnung (nach id) an sechs
+    // Zeilen statt nur „vorher = nachher" (zufällig richtig: 1 von 720).
+    const v = await trackVeranstaltung(datierte());
+    const angelegteIds: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const person = await trackTeilnehmer("Namensgleich");
+      angelegteIds.push((await zeileAnlegen(v.id, person)).id);
+    }
+    const erwartet = [...angelegteIds].sort();
+    const gelisteteIds = async () => (await listZeilen(v.id)).map((zeile) => zeile.id);
+    expect(await gelisteteIds()).toEqual(erwartet);
+
+    await setErhalten(angelegteIds[0], v.id, 250);
+
+    expect(await gelisteteIds()).toEqual(erwartet);
+  });
+
   it("should_rejectDuplicateTeilnehmer_when_addedTwice", async () => {
     const v = await trackVeranstaltung(datierte());
     const person = await trackTeilnehmer("Clara");

@@ -295,12 +295,14 @@ export async function getZeile(
   return row;
 }
 
+// Alphabetisch; die id entscheidet bei gleichen Namen, damit deren Reihenfolge auch nach einem
+// UPDATE stabil bleibt (spec-273 AK1).
 export function listZeilen(veranstaltungId: string): Promise<VeranstaltungZeile[]> {
   return db
     .select()
     .from(veranstaltungZeile)
     .where(eq(veranstaltungZeile.veranstaltungId, veranstaltungId))
-    .orderBy(veranstaltungZeile.anzeigename);
+    .orderBy(veranstaltungZeile.anzeigename, veranstaltungZeile.id);
 }
 
 // Setzt/löscht den bar kassierten Betrag einer Zeile (F8, #55, ADR-033 D6). `null` = Erhalten

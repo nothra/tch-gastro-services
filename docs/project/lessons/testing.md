@@ -7,6 +7,17 @@
 > Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 > Factory-Anteil dieses Themas: [`docs/factory/lessons/testing.md`](../../factory/lessons/testing.md).
 
+### Sortierung wandert in eine Client-Komponente: Server-HTML mittesten (aus #273)
+
+**Was passiert ist:** Die Seite sortierte nicht mehr selbst, das übernahm `KassierZeilenListe`. Dass schon das
+ausgelieferte HTML sortiert ist (spec-223), belegte bis `/test` kein Test: `render` zeigt nur den Stand nach Effekten.
+Ungetestet waren auch Spec-Sätze außerhalb der AKs (später hinzugekommene Zeilen).
+
+**Regel:**
+- Zieht Darstellungslogik vom Server-Teil in eine Client-Komponente, den Erstauslieferungs-Stand mit
+  `renderToString` belegen.
+- Beim Testschreiben auch die Regel- und Scope-Sätze der Spec durchgehen, nicht nur die AKs.
+
 ### Vitest + Testing Library ohne `globals: true` (aus #48)
 
 Ohne `globals: true` registriert Testing Library **kein** Auto-Cleanup → das DOM leakt zwischen

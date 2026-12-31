@@ -288,7 +288,10 @@
   [`e2e/auslagen.spec.ts:33`](../../e2e/auslagen.spec.ts) (#406, verifiziert am 2026-10-15). Mit
   [`e2e/teilnehmer-entfernen-fokus.spec.ts:20`](../../e2e/teilnehmer-entfernen-fokus.spec.ts) (#419) und
   [`e2e/konto-menue-ohne-popover.spec.ts:21`](../../e2e/konto-menue-ohne-popover.spec.ts) (#495) definieren
-  17 Specs `login` selbst (verifiziert am 2026-12-28).
+  17 Specs `login` selbst (verifiziert am 2026-12-28); 18. Kopie in
+  [`e2e/kassieren-reihenfolge.spec.ts:36`](../../e2e/kassieren-reihenfolge.spec.ts) (#273, verifiziert am
+  2026-12-31). Ebenso `kassierZeile`: trotz `e2e/helpers/kassieren.ts` (#273) noch eigene, gleiche Kopien in
+  `e2e/veranstaltung-bearbeiten-loeschen.spec.ts:89` und `e2e/wechsel-verzehr-kassieren.spec.ts:61`.
 - **Was:** `login` und `createVeranstaltung` (Link-Zuwachs-Identifikation) sind je Spec kopiert; sie
   unterscheiden sich nur im Datum und in der Kommentierung. `e2e/helpers/detailseite.ts` (#369)
   bündelt bislang nur die Detailseiten-Schritte. Das Kopiermuster ist älter als #369; der PR

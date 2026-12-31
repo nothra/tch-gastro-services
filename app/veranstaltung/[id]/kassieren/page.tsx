@@ -93,20 +93,13 @@ export default async function KassierenPage({
   // (`verzehrPositionen`) – so ist die Summe der Positionsbeträge per Konstruktion das
   // Verzehr-Gesamt der Zeile (kein zweiter Wahrheitspfad).
   const positionenJeZeile = gruppierePositionenNachZeile(positionen);
-  // Offene Kassiervorgänge zuerst (#223): erst NACH dem Zippen von zeile/kassier/positionen stabil
-  // nach dem abgeleiteten Offen-Status sortieren, damit die Index-Kopplung nicht bricht. `listZeilen`
-  // liefert bereits alphabetisch und `Array.prototype.sort` ist stabil → die Alphabetik bleibt je
-  // Gruppe erhalten; kein zweites Sortierkriterium nötig.
-  // Diese Sortierung gilt für jeden Seitenaufruf; innerhalb einer laufenden Sitzung hält
-  // `KassierZeilenListe` die zuerst gerenderte Reihenfolge fest, damit eine gerade kassierte
-  // Zeile nicht sofort nach unten springt (#253).
-  const zeilenMitKassier = zeilen
-    .map((zeile, index) => ({
-      zeile,
-      kassier: kassierRows[index],
-      positionen: verzehrPositionen(positionenJeZeile.get(zeile.id) ?? []),
-    }))
-    .sort((a, b) => Number(a.kassier.bezahlt) - Number(b.kassier.bezahlt));
+  // Alphabetisch, wie `listZeilen` liefert. „Offen oben, bezahlt unten" (#223) stellt
+  // `KassierZeilenListe` her, weil der Block einer Zeile vom Verlauf der Sitzung abhängt (spec-273).
+  const zeilenMitKassier = zeilen.map((zeile, index) => ({
+    zeile,
+    kassier: kassierRows[index],
+    positionen: verzehrPositionen(positionenJeZeile.get(zeile.id) ?? []),
+  }));
   const tagessummen = kassierTagessummen(kassierRows);
   const ausgaben = auslagenSummen(auslagen);
   const abrechnung = gesamtabrechnung(tagessummen.erhaltenCents, ausgaben.gesamt.erstattetCents);
@@ -148,6 +141,7 @@ export default async function KassierenPage({
             hervorgehobeneZeileId={zielZeileId}
             zeilen={zeilenMitKassier.map(({ zeile, kassier, positionen: zeilenPositionen }) => ({
               id: zeile.id,
+              bezahlt: kassier.bezahlt,
               inhalt: (
                 <ZeilenInhalt
                   veranstaltungId={id}

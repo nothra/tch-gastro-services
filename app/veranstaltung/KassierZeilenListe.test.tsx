@@ -1,14 +1,18 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { stubRequestAnimationFrame } from "@/app/_verzehr/raf-stub";
 import { KassierZeilenListe, type KassierZeile } from "./KassierZeilenListe";
 
-// Baut die Props so, wie sie die Kassier-Seite liefert: pro Zeile ihre id plus den (server-seitig
-// gerenderten) Inhalt. Der Inhalt trägt Name + Status, damit sich Reihenfolge (Position) und
-// Inhalt (Badge) getrennt prüfen lassen.
-function zeile(id: string, name: string, status = "offen"): KassierZeile {
+type Status = "offen" | "bezahlt";
+
+// Baut die Props so, wie sie die Kassier-Seite liefert: alphabetisch, pro Zeile ihre id, der
+// Bezahlt-Status und der (server-seitig gerenderte) Inhalt. Der Inhalt trägt Name + Status, damit
+// sich Reihenfolge (Position) und Inhalt (Badge) getrennt prüfen lassen.
+function zeile(id: string, name: string, status: Status = "offen"): KassierZeile {
   return {
     id,
+    bezahlt: status === "bezahlt",
     inhalt: (
       <>
         <span>{name}</span>
@@ -47,152 +51,194 @@ afterEach(() => {
 });
 
 describe("KassierZeilenListe", () => {
-  it("should_renderZeilenInServerOrder_when_firstRendered", () => {
+  it("should_listOffeneAboveBezahlte_when_firstRendered", () => {
     render(
       <KassierZeilenListe
-        zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd"), zeile("z-3", "Carla")]}
+        zeilen={[
+          zeile("z-1", "Anna", "bezahlt"),
+          zeile("z-2", "Bernd"),
+          zeile("z-3", "Carla", "bezahlt"),
+          zeile("z-4", "Dora"),
+        ]}
       />,
     );
 
-    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla"]);
+    expect(namenInReihenfolge()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
   });
 
-  it("should_keepFrozenOrder_when_serverReordersOnRerender", () => {
+  it("should_keepPositionAndShowBezahlt_when_offeneZeileIsKassiert", () => {
+    // spec-273 AK1/AK7: ob hier oder auf einem anderen Gerät kassiert wurde, sieht die Liste nicht.
     const { rerender } = render(
       <KassierZeilenListe
         zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd"), zeile("z-3", "Carla")]}
       />,
-    );
-
-    // Server sortiert die mittlere Zeile (Bernd) nach dem Kassieren ans Ende.
-    rerender(
-      <KassierZeilenListe
-        zeilen={[zeile("z-1", "Anna"), zeile("z-3", "Carla"), zeile("z-2", "Bernd", "bezahlt")]}
-      />,
-    );
-
-    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla"]);
-  });
-
-  it("should_showCurrentServerContent_when_zeileStaysAtFrozenPosition", () => {
-    const { rerender } = render(
-      <KassierZeilenListe zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd")]} />,
     );
     expect(screen.getByTestId("status-z-2")).toHaveTextContent("offen");
 
     rerender(
-      <KassierZeilenListe zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd", "bezahlt")]} />,
+      <KassierZeilenListe
+        zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd", "bezahlt"), zeile("z-3", "Carla")]}
+      />,
     );
 
-    // Eingefroren wird nur die Position, nicht der Inhalt: der Status folgt den Server-Daten.
+    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla"]);
     expect(screen.getByTestId("status-z-2")).toHaveTextContent("bezahlt");
   });
 
-  it("should_keepEveryFrozenPosition_when_severalZeilenKassiertInSequence", () => {
-    const { rerender } = render(
-      <KassierZeilenListe
-        zeilen={[
-          zeile("z-1", "Anna"),
-          zeile("z-2", "Bernd"),
-          zeile("z-3", "Carla"),
-          zeile("z-4", "Dora"),
-        ]}
-      />,
-    );
+  it("should_keepEveryPosition_when_severalZeilenKassiertInSequence", () => {
+    const zeilenMit = (anna: Status, bernd: Status) => [
+      zeile("z-1", "Anna", anna),
+      zeile("z-2", "Bernd", bernd),
+      zeile("z-3", "Carla"),
+    ];
+    const { rerender } = render(<KassierZeilenListe zeilen={zeilenMit("offen", "offen")} />);
 
-    rerender(
-      <KassierZeilenListe
-        zeilen={[
-          zeile("z-1", "Anna"),
-          zeile("z-3", "Carla"),
-          zeile("z-4", "Dora"),
-          zeile("z-2", "Bernd", "bezahlt"),
-        ]}
-      />,
-    );
-    rerender(
-      <KassierZeilenListe
-        zeilen={[
-          zeile("z-1", "Anna"),
-          zeile("z-4", "Dora"),
-          zeile("z-2", "Bernd", "bezahlt"),
-          zeile("z-3", "Carla", "bezahlt"),
-        ]}
-      />,
-    );
+    rerender(<KassierZeilenListe zeilen={zeilenMit("bezahlt", "offen")} />);
+    rerender(<KassierZeilenListe zeilen={zeilenMit("bezahlt", "bezahlt")} />);
 
     // Kein kumulatives Nachrutschen: jede Zeile steht weiter auf ihrer Ausgangsposition.
-    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla", "Dora"]);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla"]);
   });
 
-  it("should_keepFrozenPositionAndStatus_when_subsequentKassierenFails", () => {
+  it("should_keepBlockAndStatus_when_kassierenFails", () => {
+    // spec-273 F1. Bernd wird zuerst erfolgreich kassiert – erst dadurch weicht die angezeigte
+    // Reihenfolge von „offen oben, bezahlt unten" ab, und die Assertion unterscheidet.
     const { rerender } = render(
       <KassierZeilenListe
         zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd"), zeile("z-3", "Carla")]}
       />,
     );
+    const nachBernd = [
+      zeile("z-1", "Anna"),
+      zeile("z-2", "Bernd", "bezahlt"),
+      zeile("z-3", "Carla"),
+    ];
+    rerender(<KassierZeilenListe zeilen={nachBernd} />);
 
-    // Bernd wird erfolgreich kassiert – das erzeugt die Divergenz zwischen Server- und
-    // eingefrorener Reihenfolge, gegen die die folgende Assertion erst diskriminierend ist.
-    rerender(
-      <KassierZeilenListe
-        zeilen={[zeile("z-1", "Anna"), zeile("z-3", "Carla"), zeile("z-2", "Bernd", "bezahlt")]}
-      />,
-    );
-
-    // Das Kassieren von Carla schlägt fehl: der Server liefert dieselben (bereits divergierten)
-    // Daten unverändert zurück.
-    rerender(
-      <KassierZeilenListe
-        zeilen={[zeile("z-1", "Anna"), zeile("z-3", "Carla"), zeile("z-2", "Bernd", "bezahlt")]}
-      />,
-    );
+    // Das Kassieren von Carla schlägt fehl: der Server liefert unveränderte Daten.
+    rerender(<KassierZeilenListe zeilen={[...nachBernd]} />);
 
     expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla"]);
     expect(screen.getByTestId("status-z-3")).toHaveTextContent("offen");
   });
 
-  it("should_useServerOrder_when_mountedFreshAfterReload", () => {
-    const { unmount } = render(
+  it("should_moveKassierteZeileDown_when_mountedFreshAfterReload", () => {
+    // spec-273 AK2
+    const nachKassieren = [zeile("z-1", "Anna", "bezahlt"), zeile("z-2", "Bernd")];
+    const { rerender, unmount } = render(
       <KassierZeilenListe zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd")]} />,
     );
+    rerender(<KassierZeilenListe zeilen={nachKassieren} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd"]);
     unmount();
 
-    // Neuer Seitenaufruf (Reload) → neue Instanz, die Reihenfolge des Servers gilt wieder.
-    render(
-      <KassierZeilenListe zeilen={[zeile("z-2", "Bernd", "bezahlt"), zeile("z-1", "Anna")]} />,
-    );
+    render(<KassierZeilenListe zeilen={nachKassieren} />);
 
     expect(namenInReihenfolge()).toEqual(["Bernd", "Anna"]);
   });
 
-  it("should_appendZeile_when_idIsNotInFrozenOrder", () => {
+  it("should_moveZeileUpAndKeepItThere_when_bezahlteZeileBecomesOffen", () => {
+    // spec-273 AK3, danach AK6: die nach oben gerückte Zeile bleibt beim Kassieren dort stehen.
+    const zeilenMitBernd = (status: Status) => [
+      zeile("z-1", "Anna"),
+      zeile("z-2", "Bernd", status),
+      zeile("z-3", "Carla"),
+      zeile("z-4", "Dora", "bezahlt"),
+    ];
+    const { rerender } = render(<KassierZeilenListe zeilen={zeilenMitBernd("bezahlt")} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Carla", "Bernd", "Dora"]);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBernd("offen")} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla", "Dora"]);
+    expect(screen.getByTestId("status-z-2")).toHaveTextContent("offen");
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBernd("bezahlt")} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Carla", "Dora"]);
+    expect(screen.getByTestId("status-z-2")).toHaveTextContent("bezahlt");
+  });
+
+  it("should_insertNewZeileIntoItsBlock_when_teilnehmerAddedElsewhere", () => {
+    // spec-273 AK4 (Berta, offener Verzehr) und AK5 (Conrad, ohne Verzehr = bezahlt).
     const { rerender } = render(
-      <KassierZeilenListe zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd")]} />,
+      <KassierZeilenListe
+        zeilen={[
+          zeile("z-1", "Anna"),
+          zeile("z-2", "Bruno", "bezahlt"),
+          zeile("z-3", "Carla"),
+          zeile("z-4", "Dora", "bezahlt"),
+        ]}
+      />,
     );
 
     rerender(
       <KassierZeilenListe
-        zeilen={[zeile("z-9", "Neuling"), zeile("z-1", "Anna"), zeile("z-2", "Bernd")]}
+        zeilen={[
+          zeile("z-1", "Anna"),
+          zeile("z-8", "Berta"),
+          zeile("z-2", "Bruno", "bezahlt"),
+          zeile("z-3", "Carla"),
+          zeile("z-9", "Conrad", "bezahlt"),
+          zeile("z-4", "Dora", "bezahlt"),
+        ]}
       />,
     );
 
-    // Ohne eingefrorene Position ans Ende – nie stillschweigend ausgeblendet.
-    expect(namenInReihenfolge()).toEqual(["Anna", "Bernd", "Neuling"]);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Berta", "Carla", "Bruno", "Conrad", "Dora"]);
   });
 
-  it("should_skipFrozenId_when_serverNoLongerDeliversThatZeile", () => {
+  it("should_keepNewZeileOben_when_addedElsewhereAndKassiertAfterwards", () => {
+    // spec-273 Regel: „in dieser Sitzung offen angezeigt" gilt auch für Zeilen, die erst nach dem
+    // Öffnen hinzugekommen sind.
+    const anna = zeile("z-1", "Anna", "bezahlt");
+    const zeilenMitBerta = (status: Status) => [anna, zeile("z-2", "Berta", status)];
+    const { rerender } = render(<KassierZeilenListe zeilen={[anna]} />);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("offen")} />);
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("bezahlt")} />);
+
+    expect(namenInReihenfolge()).toEqual(["Berta", "Anna"]);
+  });
+
+  it("should_moveNewZeileUp_when_firstVerzehrIsBookedLater", () => {
+    // spec-273 Scope: ein neuer Gast ohne Verzehr steht unten und rückt erst mit dem ersten Verzehr
+    // nach oben.
+    const anna = zeile("z-1", "Anna", "bezahlt");
+    const zeilenMitBerta = (status: Status) => [anna, zeile("z-2", "Berta", status)];
+    const { rerender } = render(<KassierZeilenListe zeilen={[anna]} />);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("bezahlt")} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Berta"]);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("offen")} />);
+    expect(namenInReihenfolge()).toEqual(["Berta", "Anna"]);
+  });
+
+  it("should_listOffeneAboveBezahlte_when_renderedOnServer", () => {
+    // spec-223: schon das ausgelieferte HTML ist sortiert, nicht erst die Seite nach der Hydration.
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <KassierZeilenListe zeilen={[zeile("z-1", "Anna", "bezahlt"), zeile("z-2", "Bernd")]} />,
+    );
+
+    const namen = [...container.querySelectorAll("li > span:first-child")].map(
+      (span) => span.textContent,
+    );
+    expect(namen).toEqual(["Bernd", "Anna"]);
+  });
+
+  it("should_keepOrderOfRemaining_when_zeileRemovedElsewhere", () => {
+    // spec-273 F2. Bernd ist kassiert und steht oben – ohne die Sitzungsregel rutschte er nach unten.
     const { rerender } = render(
       <KassierZeilenListe
         zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd"), zeile("z-3", "Carla")]}
       />,
     );
 
-    // Die mittlere Zeile ist entfallen – die eingefrorene Position wird übersprungen, die
-    // verbleibenden Zeilen behalten ihre relative Reihenfolge (keine Lücke, kein Absturz).
-    rerender(<KassierZeilenListe zeilen={[zeile("z-1", "Anna"), zeile("z-3", "Carla")]} />);
+    rerender(
+      <KassierZeilenListe zeilen={[zeile("z-2", "Bernd", "bezahlt"), zeile("z-3", "Carla")]} />,
+    );
 
-    expect(namenInReihenfolge()).toEqual(["Anna", "Carla"]);
+    expect(namenInReihenfolge()).toEqual(["Bernd", "Carla"]);
   });
 
   it("should_highlightOnlyTargetZeile_when_hervorgehobeneZeileIdGiven", () => {
@@ -249,10 +295,9 @@ describe("KassierZeilenListe", () => {
     expect(scrollSpy).toHaveBeenCalledWith({ block: "start" });
   });
 
-  it("should_keepFrozenOrder_when_zeileIsHervorgehoben", () => {
-    // #308 AK4: die Hervorhebung findet die Zeile, sie verschiebt sie nicht – der Positions-Freeze
-    // (#253) bleibt gültig. Der erste Rerender erzeugt die Divergenz, gegen die das erst
-    // diskriminierend ist.
+  it("should_keepPosition_when_zeileIsHervorgehoben", () => {
+    // #308 AK4: die Hervorhebung findet die Zeile, sie verschiebt sie nicht – eine kassierte Zeile
+    // bleibt auch hervorgehoben oben stehen.
     const { rerender } = render(
       <KassierZeilenListe
         zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd"), zeile("z-3", "Carla")]}
@@ -262,7 +307,7 @@ describe("KassierZeilenListe", () => {
 
     rerender(
       <KassierZeilenListe
-        zeilen={[zeile("z-1", "Anna"), zeile("z-3", "Carla"), zeile("z-2", "Bernd", "bezahlt")]}
+        zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd", "bezahlt"), zeile("z-3", "Carla")]}
         hervorgehobeneZeileId="z-2"
       />,
     );
@@ -283,7 +328,7 @@ describe("KassierZeilenListe", () => {
 
     render(
       <KassierZeilenListe
-        zeilen={[zeile("z-2", "Bernd", "bezahlt"), zeile("z-1", "Anna")]}
+        zeilen={[zeile("z-1", "Anna"), zeile("z-2", "Bernd", "bezahlt")]}
         hervorgehobeneZeileId="z-2"
       />,
     );

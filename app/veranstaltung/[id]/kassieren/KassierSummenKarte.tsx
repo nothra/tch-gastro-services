@@ -7,7 +7,7 @@ import type { KassierTagessummen } from "../../kassierSummen";
 // Summenkarte über der Teilnehmerliste der Kassieren-Seite (spec-371 AK1–AK6). Rein darstellend:
 // alle Zahlen kommen aus `kassierTagessummen` (ADR-033 D5, ADR-055 D1) – hier wird nichts
 // nachgerechnet außer der Anzahl bezahlter Zeilen als Gegenstück der offenen. Sie liegt außerhalb
-// der eingefrorenen Liste (#253) und folgt deshalb nach jedem Kassieren dem Server-Stand (AK16).
+// der `KassierZeilenListe` (#253) und folgt deshalb nach jedem Kassieren dem Server-Stand (AK16).
 
 interface KassierSummenKarteProps {
   veranstaltungId: string;

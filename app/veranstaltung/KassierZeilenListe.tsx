@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-// Teilnehmerliste der Kassier-Seite mit eingefrorener Reihenfolge (#253). Der Server sortiert bei
-// jedem `revalidatePath` neu (offen oben, bezahlt unten – spec-223); eine gerade kassierte Zeile
-// spränge dadurch sofort nach unten. Deshalb hält diese Client-Komponente die Reihenfolge der
-// `zeile.id`s des ersten Renderns fest und ordnet die Zeilen bei jedem weiteren Rendern wieder in
-// diese Reihenfolge ein. Eingefroren wird ausschließlich die **Position** – der gerenderte
-// `inhalt` (Badge, Beträge, Formularwerte) kommt unverändert vom Server und bleibt damit aktuell.
-// Der Freeze gilt für die gesamte Seiten-Session (jede Neuladung ohne Remount, nicht nur der
-// Kassieren-Klick); neu hinzukommende Zeilen werden angehängt, ihre Position wird nicht eingefroren.
-// Beim nächsten Seitenaufruf (Reload) mountet die Komponente neu → die Server-Sortierung gilt wieder.
+// Teilnehmerliste der Kassier-Seite in zwei Blöcken (spec-273): oben jede Zeile, die offen ist oder
+// in dieser Sitzung schon einmal offen angezeigt wurde, unten alle übrigen. So springt eine gerade
+// kassierte Zeile nicht nach unten (#253), eine anderswo wieder offene oder neue Zeile rückt aber
+// nach oben. Innerhalb der Blöcke gilt die gelieferte (alphabetische) Reihenfolge von `zeilen`.
+// Gemerkt wird nur die Blockzugehörigkeit – der `inhalt` (Badge, Beträge, Formularwerte) kommt
+// unverändert vom Server. Beim nächsten Seitenaufruf mountet die Komponente neu, und bezahlte Zeilen
+// stehen wieder unten (spec-223).
 //
 // Weil sie die `<li>`-Elemente besitzt, übernimmt sie zusätzlich die Darstellung der Zielzeile eines
 // personenbezogenen Aufrufs (#308): `hervorgehobeneZeileId` markiert genau eine Zeile und holt sie
@@ -18,6 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type KassierZeile = {
   id: string;
+  bezahlt: boolean;
   inhalt: ReactNode;
 };
 
@@ -33,7 +32,7 @@ export function KassierZeilenListe({
   zeilen: KassierZeile[];
   hervorgehobeneZeileId?: string | null;
 }) {
-  const [eingefroreneReihenfolge] = useState(() => zeilen.map((zeile) => zeile.id));
+  const obereIds = useOffenAngezeigteIds(zeilen);
   const zeilenRefs = useRef(new Map<string, HTMLLIElement>());
 
   // Zielzeile eines personenbezogenen Aufrufs in den Sichtbereich holen (#308 AK2). Erst im
@@ -50,7 +49,7 @@ export function KassierZeilenListe({
 
   return (
     <ul className="flex flex-col gap-3">
-      {ordneNachEingefrorenerReihenfolge(zeilen, eingefroreneReihenfolge).map((zeile) => {
+      {ordneInBloecke(zeilen, obereIds).map((zeile) => {
         const hervorgehoben = zeile.id === hervorgehobeneZeileId;
         return (
           <li
@@ -72,20 +71,24 @@ export function KassierZeilenListe({
   );
 }
 
-// Zeilen mit eingefrorener Position zuerst (in genau dieser Reihenfolge), danach alle Zeilen ohne
-// eingefrorene Position in Server-Reihenfolge – so wird eine unbekannte Zeile angehängt statt
-// stillschweigend ausgeblendet. Inzwischen entfallene Ids werden übersprungen.
-function ordneNachEingefrorenerReihenfolge(
-  zeilen: KassierZeile[],
-  eingefroreneReihenfolge: string[],
-): KassierZeile[] {
-  const zeilenNachId = new Map(zeilen.map((zeile) => [zeile.id, zeile]));
-  const eingefroreneIds = new Set(eingefroreneReihenfolge);
+// Ids aller Zeilen, die seit dem Mount mindestens einmal offen angezeigt wurden. Ergänzt wird
+// während des Renderns (React: „Storing information from previous renders") statt in einem Effekt –
+// sonst erschiene eine wieder offene Zeile einen Frame lang noch im unteren Block.
+function useOffenAngezeigteIds(zeilen: KassierZeile[]): ReadonlySet<string> {
+  const [offenAngezeigteIds, setOffenAngezeigteIds] = useState<ReadonlySet<string>>(new Set());
+  const neueIds = zeilen
+    .filter((zeile) => !zeile.bezahlt && !offenAngezeigteIds.has(zeile.id))
+    .map((zeile) => zeile.id);
+  if (neueIds.length === 0) return offenAngezeigteIds;
 
+  const ergaenzteIds = new Set([...offenAngezeigteIds, ...neueIds]);
+  setOffenAngezeigteIds(ergaenzteIds);
+  return ergaenzteIds;
+}
+
+function ordneInBloecke(zeilen: KassierZeile[], obereIds: ReadonlySet<string>): KassierZeile[] {
   return [
-    ...eingefroreneReihenfolge
-      .map((id) => zeilenNachId.get(id))
-      .filter((zeile) => zeile !== undefined),
-    ...zeilen.filter((zeile) => !eingefroreneIds.has(zeile.id)),
+    ...zeilen.filter((zeile) => obereIds.has(zeile.id)),
+    ...zeilen.filter((zeile) => !obereIds.has(zeile.id)),
   ];
 }
