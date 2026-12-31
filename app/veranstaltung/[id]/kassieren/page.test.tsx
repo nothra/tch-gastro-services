@@ -496,7 +496,7 @@ describe("KassierenPage", () => {
     expect(hervorgehobeneNamen()).toEqual([]);
   });
 
-  it("should_keepServerOrder_when_personenbezugPointsToLaterZeile", async () => {
+  it("should_keepListOrder_when_personenbezugPointsToLaterZeile", async () => {
     // #308 AK4: der Wechsel FINDET die Zeile, er verschiebt sie nicht – Sortierung #223 unberührt.
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
 
@@ -613,7 +613,7 @@ describe("KassierenPage", () => {
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
   });
 
-  it("should_keepKassierteZeileAtItsPosition_when_serverReordersWithinSameSession", async () => {
+  it("should_keepKassierteZeileAtItsPosition_when_kassiertWithinSameSession", async () => {
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
     const { rerender } = render(await KassierenPage(seite("v-1")));
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
@@ -702,12 +702,12 @@ describe("KassierenPage", () => {
 
     // Der Statuswechsel darf weder umsortieren noch die Blöcke zurücksetzen: ein statusabhängiger
     // `key` an <KassierZeilenListe> würde die Komponente remounten und Bernd nach unten
-    // springen lassen – diese Assertion färbt das rot (Server sortierte [Dora, Anna, Bernd, Carla]).
+    // springen lassen – diese Assertion färbt das rot (ein Neuaufruf zeigt [Dora, Anna, Bernd, Carla]).
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
     expect(screen.queryAllByTestId("kassiere-form")).toHaveLength(0);
   });
 
-  it("should_reapplyServerOrder_when_pageIsRenderedAgainAfterReload", async () => {
+  it("should_sortOffeneFirstAgain_when_pageIsRenderedAgainAfterReload", async () => {
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
     const { unmount } = render(await KassierenPage(seite("v-1")));
     unmount();
@@ -1037,7 +1037,7 @@ describe("KassierenPage – Summenkarte (spec-371 AK1–AK6, AK16)", () => {
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd Beispiel", "Anna Beispiel"]);
   });
 
-  it("should_updateSummenkarteButKeepFrozenOrder_when_zeileKassiert", async () => {
+  it("should_updateSummenkarteButKeepListOrder_when_zeileKassiert", async () => {
     // AK16: die Reihenfolge bleibt stehen (#253), die Karte folgt dem Server-Stand.
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
     const { rerender } = render(await KassierenPage(seite("v-1")));

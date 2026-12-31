@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { stubRequestAnimationFrame } from "@/app/_verzehr/raf-stub";
 import { KassierZeilenListe, type KassierZeile } from "./KassierZeilenListe";
 
@@ -183,6 +184,46 @@ describe("KassierZeilenListe", () => {
     );
 
     expect(namenInReihenfolge()).toEqual(["Anna", "Berta", "Carla", "Bruno", "Conrad", "Dora"]);
+  });
+
+  it("should_keepNewZeileOben_when_addedElsewhereAndKassiertAfterwards", () => {
+    // spec-273 Regel: „in dieser Sitzung offen angezeigt" gilt auch für Zeilen, die erst nach dem
+    // Öffnen hinzugekommen sind.
+    const anna = zeile("z-1", "Anna", "bezahlt");
+    const zeilenMitBerta = (status: Status) => [anna, zeile("z-2", "Berta", status)];
+    const { rerender } = render(<KassierZeilenListe zeilen={[anna]} />);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("offen")} />);
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("bezahlt")} />);
+
+    expect(namenInReihenfolge()).toEqual(["Berta", "Anna"]);
+  });
+
+  it("should_moveNewZeileUp_when_firstVerzehrIsBookedLater", () => {
+    // spec-273 Scope: ein neuer Gast ohne Verzehr steht unten und rückt erst mit dem ersten Verzehr
+    // nach oben.
+    const anna = zeile("z-1", "Anna", "bezahlt");
+    const zeilenMitBerta = (status: Status) => [anna, zeile("z-2", "Berta", status)];
+    const { rerender } = render(<KassierZeilenListe zeilen={[anna]} />);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("bezahlt")} />);
+    expect(namenInReihenfolge()).toEqual(["Anna", "Berta"]);
+
+    rerender(<KassierZeilenListe zeilen={zeilenMitBerta("offen")} />);
+    expect(namenInReihenfolge()).toEqual(["Berta", "Anna"]);
+  });
+
+  it("should_listOffeneAboveBezahlte_when_renderedOnServer", () => {
+    // spec-223: schon das ausgelieferte HTML ist sortiert, nicht erst die Seite nach der Hydration.
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <KassierZeilenListe zeilen={[zeile("z-1", "Anna", "bezahlt"), zeile("z-2", "Bernd")]} />,
+    );
+
+    const namen = [...container.querySelectorAll("li > span:first-child")].map(
+      (span) => span.textContent,
+    );
+    expect(namen).toEqual(["Bernd", "Anna"]);
   });
 
   it("should_keepOrderOfRemaining_when_zeileRemovedElsewhere", () => {

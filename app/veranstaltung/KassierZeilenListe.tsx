@@ -75,14 +75,14 @@ export function KassierZeilenListe({
 // während des Renderns (React: „Storing information from previous renders") statt in einem Effekt –
 // sonst erschiene eine wieder offene Zeile einen Frame lang noch im unteren Block.
 function useOffenAngezeigteIds(zeilen: KassierZeile[]): ReadonlySet<string> {
-  const [angezeigteIds, setAngezeigteIds] = useState<ReadonlySet<string>>(new Set());
+  const [offenAngezeigteIds, setOffenAngezeigteIds] = useState<ReadonlySet<string>>(new Set());
   const neueIds = zeilen
-    .filter((zeile) => !zeile.bezahlt && !angezeigteIds.has(zeile.id))
+    .filter((zeile) => !zeile.bezahlt && !offenAngezeigteIds.has(zeile.id))
     .map((zeile) => zeile.id);
-  if (neueIds.length === 0) return angezeigteIds;
+  if (neueIds.length === 0) return offenAngezeigteIds;
 
-  const ergaenzteIds = new Set([...angezeigteIds, ...neueIds]);
-  setAngezeigteIds(ergaenzteIds);
+  const ergaenzteIds = new Set([...offenAngezeigteIds, ...neueIds]);
+  setOffenAngezeigteIds(ergaenzteIds);
   return ergaenzteIds;
 }
 

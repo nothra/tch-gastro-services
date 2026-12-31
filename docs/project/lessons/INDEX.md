@@ -39,6 +39,7 @@
 - Sonderzweig (leer/gesperrt) in einer Komponente mit Erfassen-/Bearbeiten-Betriebsart: betriebsartabhängige Texte aus einer Hilfsfunktion für beide Zweige, nicht als Literal – „Erfassen“ stand auch beim Bearbeiten (aus #420, Review-Iteration 1 W1)
 - Überstimmbare Warnung: Bestätigung trägt den gewarnten Wert, nie `true`; Action vergleicht mit der validierten Eingabe (aus #416) · **Laden bei:** `/requirements`, `/implement`, `/review` – bei neuem oder geändertem Warn-und-Trotzdem-Ablauf
 - Rückfall für eine fehlende Browser-API (Safari 16): per CSS verbergen, Attribute nur im Rückfall; jsdom läuft dann im Rückfall, ergänzt #374 (aus #495) · **Laden bei:** `/architecture`, `/implement`, `/review` – bei neuer oder genutzter Plattform-API in der UI
+- Formular-State aus Server-Prop veraltet bei paralleler Änderung, der Submit kann fremde Werte löschen – per `rerender` Anzeige und Submit testen (aus #273) · **Laden bei:** `/implement`, `/test`, `/review` – bei `useState` mit Startwert vom Server
 
 **[`docs/project/lessons/next-auth.md`](next-auth.md)** – Next.js-Framework, `proxy.ts`, NextAuth/Session, öffentliche Routen · **Laden bei:** `/implement`, `/review` bei Auth/`proxy.ts`/Routen
 
@@ -67,6 +68,7 @@
 - DB-Fehlercode nur über `lib/db-errors.ts` prüfen: Drizzle umhüllt (`cause`), `batch()` nicht; Tests über beide Formen, Geschwister-Kopien greppen (aus #385/#118) · **Laden bei:** `/implement`, `/review`, `/test` – beim Fangen oder Mocken von DB-Fehlern
 - Schreibschutz abgeschlossener Veranstaltungen ist Konvention: jede Schreibfunktion sperrt im selben Statement, Sperr-Reihenfolge Veranstaltung → Zeile → Position (aus #387, ADR-066) · **Laden bei:** `/implement`, `/review`, `/security-review` – bei neuem oder geändertem Write unterhalb der Veranstaltung
 - Gleichzeitigkeit mit zwei echten Verbindungen testen; Wettlauf-Test verlangt jeden geprüften Ausgang (aus #387) · **Laden bei:** `/implement`, `/test`, `/review` – bei Sperren oder nebenläufigen Writes
+- `orderBy` einer angezeigten Liste endet auf `id`; eine im Client eingefrorene Reihenfolge verdeckt den fehlenden Tie-Breaker (aus #273) · **Laden bei:** `/implement`, `/review` – bei Listen-Sortierung oder Entfernen eines Reihenfolge-Freeze
 
 **[`docs/project/lessons/testing.md`](testing.md)** – Vitest, Coverage, Zod-Meldungs-Tests, React-/E2E-/Playwright-Tests der App · **Laden bei:** `/implement`, `/test`, `/review` beim Testschreiben/Coverage der App
 
@@ -105,6 +107,7 @@
 - PDF-Tests: Meldung der gemeinten Sperre + „kein Zugriff“ assertieren (`pdfmake` lädt URLs nur über `images`); messen, was das AK nennt (QR ohne Ruhezone) (aus #181) · **Laden bei:** `/implement`, `/test`, `/review` – bei Tests zu PDF-Erzeugung, Zugriffssperren oder Maß-AK
 - Fehlende Browser-Unterstützung nachstellen: alle Schichten entfernen + Selbstbeleg, nur unmaskierte CSS-Selektoren ersetzen, vor dem ersten Klick auf Hydration-Signal warten (aus #495) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E mit nachgestellter Browser-Lücke oder Klick auf erst nach Hydration wirksame Elemente
 - E2E gegen Vercel-Previews: die Vercel-Toolbar kann Klicks abfangen (`x-vercel-skip-toolbar`); lokal/CI grün belegt das Preview-Verhalten nicht (aus #499) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E-Specs, die seitenweite APIs/Styles ändern, oder rotem Deploy-Gate
+- Logik wandert in eine Client-Komponente: Server-HTML per `renderToString` belegen; auch Spec-Sätze außerhalb der AKs testen (aus #273) · **Laden bei:** `/implement`, `/test` – beim Verschieben von Darstellungslogik
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 

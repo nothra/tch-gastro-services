@@ -5,6 +5,14 @@
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
 > Neue Learnings kommen hierher (nicht in den @import-Pfad) – siehe `/codify` + Factory-ADR-037.
 
+### `ORDER BY` über eine nicht eindeutige Spalte braucht einen Tie-Breaker (aus #273)
+
+**Was passiert ist:** `listZeilen` sortierte nur nach `anzeigename`. Postgres darf gleichnamige Zeilen dann in jeder
+Reihenfolge liefern, etwa nach einem `UPDATE` vertauscht. Die im Client eingefrorene Reihenfolge hatte das verdeckt.
+
+**Regel:** Das `orderBy` einer angezeigten Liste endet auf `id`. Wer eine clientseitig festgehaltene Reihenfolge entfernt
+oder lockert, prüft zuerst, ob die Server-Sortierung eindeutig ist.
+
 ### Drizzle-Migration bei Enum-Wert-Wechsel / Spalte→Array (aus #48)
 
 Zwei Fallen: (1) `drizzle-kit generate` braucht bei mehrdeutigen Spalten-Änderungen einen

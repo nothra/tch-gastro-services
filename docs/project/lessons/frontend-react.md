@@ -5,6 +5,16 @@
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
 > Neue Learnings kommen hierher (nicht in den @import-Pfad) – siehe `/codify` + Factory-ADR-037.
 
+### Eingabefeld mit `useState(initialWert)` folgt dem Server nicht (aus #273, Issue #502)
+
+**Was passiert ist:** `KassiereZeileForm` übernimmt „Erhalten" nur beim Mount. Kassiert ein zweites Gerät die Zeile,
+bleibt das Feld nach dem Neu-Rendern leer. „Kassieren" sendet dann den leeren Wert, und der gespeicherte Betrag wird
+gelöscht (am Code abgelesen). Der Fehler bestand schon auf `main`; erst `/review` fand ihn.
+
+**Regel:** Befüllt ein Server-Wert lokalen Formular-State, den Fall „Wert ändert sich, während die Komponente gemountet
+bleibt" prüfen: per `rerender` mit neuem Prop testen, was angezeigt **und was abgesendet** wird. Überschreibt der Submit
+einen Wert, den der Nutzer nie gesehen hat, ist das ein Defekt.
+
 ### Überstimmbare Warnung: Bestätigung trägt den gewarnten Wert, nie `true` (aus #416)
 
 **Smell:** Die Duplikat-Warnung beim Anlegen eines Teilnehmers wurde über `confirmDuplicate=true` überstimmt. Wer nach der

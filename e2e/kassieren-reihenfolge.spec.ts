@@ -32,6 +32,7 @@ const CARLA = `${PREFIX} Carla ${LAUF}`;
 const DORA = `${PREFIX} Dora ${LAUF}`;
 
 const SPENDE_CENTS = 100;
+const SPENDE_ANZEIGE = new RegExp(`^${alsEuroEingabe(SPENDE_CENTS)}\\s€$`);
 
 async function login(page: Page) {
   await page.goto("/login");
@@ -61,7 +62,7 @@ async function kassiere(page: Page, name: string) {
   await expect(async () => {
     await feld.fill("");
     await feld.fill(betrag);
-    await expect(zeile.getByTestId("spende-live")).toHaveText(/^1,00\s€$/, { timeout: 1_000 });
+    await expect(zeile.getByTestId("spende-live")).toHaveText(SPENDE_ANZEIGE, { timeout: 1_000 });
   }).toPass();
   await zeile.getByRole("button", { name: "Kassieren" }).click();
   await erwarteStatus(page, name, "bezahlt");
