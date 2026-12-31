@@ -3,11 +3,11 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Diese Task deckt zwei Issues ab (#273 und den offenen Rest von #271).
@@ -76,6 +76,12 @@ Repro-Test). E2E und DB-Integrationstest nicht ausgeführt (Freigabe fehlt).
 
 Der Wegwerf-Repro zu #502 (`repro273.tmp.test.tsx`) liegt nicht mehr im Baum. DB-Integrationstest und E2E
 werden über die CI-Jobs `test` und `e2e` am gepushten Stand nachgewiesen.
+
+## Abschluss
+CI-Nachweis am Stand `fda69a2`: Job `test` 142 von 142 Testdateien grün (darunter `db/veranstaltung.test.ts`,
+45 Tests), Job `e2e` 60 Tests grün (darunter die drei Kassier-Specs). Damit sind die oben offenen Läufe erbracht.
+
+PR-Shepherd 2026-12-31: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Codify-Notizen
 Drei Projekt-Lessons (Formular-State aus Server-Wert, Sortier-Tie-Breaker, Server-HTML-Test) – siehe
