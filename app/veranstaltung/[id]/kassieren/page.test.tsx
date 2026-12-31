@@ -38,7 +38,7 @@ vi.mock("next/link", () => ({
 // Eingebettete Client-Komponenten sind Stubs (eigene Tests). Der KassiereZeileForm-Stub gibt die
 // zeileId als Textinhalt aus, damit sich Vorhandensein (offen) und Fehlen (abgeschlossen) prüfen
 // lassen, und `initialErhalten` als Attribut (nicht als Text, sonst bräche die Text-Assertion der
-// Formular-Reihenfolge). Ohne diesen Durchgriff bliebe unbelegt, dass eine an eingefrorener
+// Formular-Reihenfolge). Ohne diesen Durchgriff bliebe unbelegt, dass eine an gehaltener
 // Position stehende Zeile den **aktuellen** Erhalten-Betrag ins Formular bekommt (#253, AC5).
 // `autoFocusErhalten` liegt aus demselben Grund als Attribut vor: dass GENAU die Zeile des
 // Personenbezugs den Eingabefokus anfordert, ist eine Entscheidung dieser Seite (#308 AK3) – den
@@ -618,13 +618,13 @@ describe("KassierenPage", () => {
     const { rerender } = render(await KassierenPage(seite("v-1")));
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
 
-    // Bernd wird kassiert: `revalidatePath` rendert die Server-Komponente neu, deren Sortierung ihn
-    // in die Bezahlt-Gruppe schöbe (Dora, Anna, Bernd, Carla) – die eingefrorene Position hält (#253).
+    // Bernd wird kassiert: `revalidatePath` rendert die Server-Komponente neu. Ein Neuaufruf zeigte
+    // ihn in der Bezahlt-Gruppe (Dora, Anna, Bernd, Carla) – in der Sitzung bleibt er oben (#253).
     arrangeVierZeilen({ anna: 250, bernd: 250, carla: 250, dora: null });
     rerender(await KassierenPage(seite("v-1")));
 
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
-    // Nur die Position ist eingefroren – das Badge folgt sofort den aktuellen Server-Daten.
+    // Nur der Block wird gehalten – das Badge folgt sofort den aktuellen Server-Daten.
     const berndLi = screen.getByText("Bernd").closest("li")!;
     expect(within(berndLi).getByText("bezahlt")).toBeInTheDocument();
   });
@@ -660,19 +660,37 @@ describe("KassierenPage", () => {
     // Das Formular bleibt editierbar – keine Umschaltung auf reine Anzeige nach dem Kassieren.
     const berndLi = screen.getByText("Bernd").closest("li")!;
     expect(within(berndLi).getByTestId("kassiere-form")).toHaveTextContent("z-b");
-    // …und zeigt den korrigierten Betrag: eingefroren ist nur die Position, nicht der Inhalt.
+    // …und zeigt den korrigierten Betrag: gehalten wird nur der Block, nicht der Inhalt.
     expect(within(berndLi).getByTestId("kassiere-form")).toHaveAttribute(
       "data-initial-erhalten",
       "3,00",
     );
   });
 
+  it("should_moveZeileUpAndKeepItThere_when_nachbuchenElsewhereMakesItOffen", async () => {
+    // spec-273 AK3/AK6: Carla ist beim Öffnen bezahlt, wird anderswo wieder offen (Erhalten unter
+    // Verzehr) und danach hier kassiert.
+    arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
+    const { rerender } = render(await KassierenPage(seite("v-1")));
+    expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
+
+    arrangeVierZeilen({ anna: 250, bernd: null, carla: 100, dora: null });
+    rerender(await KassierenPage(seite("v-1")));
+    expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Carla", "Dora", "Anna"]);
+    expect(within(teilnehmerEintrag("Carla")).getByText("offen")).toBeInTheDocument();
+
+    arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
+    rerender(await KassierenPage(seite("v-1")));
+    expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Carla", "Dora", "Anna"]);
+    expect(within(teilnehmerEintrag("Carla")).getByText("bezahlt")).toBeInTheDocument();
+  });
+
   it("should_hideKassiereFormsAndLeaveOrderUntouched_when_veranstaltungIsAbgeschlossenMeanwhile", async () => {
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
     const { rerender } = render(await KassierenPage(seite("v-1")));
 
-    // Bernd kassieren – ab hier weicht die Server-Sortierung ([Dora, Anna, Bernd, Carla]) von der
-    // eingefrorenen ab. Ohne diesen Schritt wäre die Reihenfolge-Assertion unten vakuum.
+    // Bernd kassieren – ab hier weicht die Reihenfolge eines Neuaufrufs ([Dora, Anna, Bernd,
+    // Carla]) von der angezeigten ab. Ohne diesen Schritt wäre die Assertion unten vakuum.
     arrangeVierZeilen({ anna: 250, bernd: 250, carla: 250, dora: null });
     rerender(await KassierenPage(seite("v-1")));
 
@@ -682,7 +700,7 @@ describe("KassierenPage", () => {
     getVeranstaltungMock.mockResolvedValue({ ...aVeranstaltung, status: "abgeschlossen" });
     rerender(await KassierenPage(seite("v-1")));
 
-    // Der Statuswechsel darf weder umsortieren noch den Freeze verlieren: ein statusabhängiger
+    // Der Statuswechsel darf weder umsortieren noch die Blöcke zurücksetzen: ein statusabhängiger
     // `key` an <KassierZeilenListe> würde die Komponente remounten und Bernd nach unten
     // springen lassen – diese Assertion färbt das rot (Server sortierte [Dora, Anna, Bernd, Carla]).
     expect(teilnehmerNamesInOrder()).toEqual(["Bernd", "Dora", "Anna", "Carla"]);
@@ -1020,7 +1038,7 @@ describe("KassierenPage – Summenkarte (spec-371 AK1–AK6, AK16)", () => {
   });
 
   it("should_updateSummenkarteButKeepFrozenOrder_when_zeileKassiert", async () => {
-    // AK16: die Reihenfolge bleibt eingefroren (#253), die Karte folgt dem Server-Stand.
+    // AK16: die Reihenfolge bleibt stehen (#253), die Karte folgt dem Server-Stand.
     arrangeVierZeilen({ anna: 250, bernd: null, carla: 250, dora: null });
     const { rerender } = render(await KassierenPage(seite("v-1")));
     expect(within(summenkarte()).getByText("Noch 2 offen")).toBeInTheDocument();

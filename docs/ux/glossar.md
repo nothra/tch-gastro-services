@@ -212,6 +212,6 @@ Grep auf den Ist-Text).
 | `app/veranstaltung/[id]/ArbeitsschrittKacheln.tsx:12` | „Verzehr erfassen" | Mengen eintragen = erfassen |
 | `app/verwaltung/teilnehmer/TeilnehmerRow.tsx:83`, `app/verwaltung/katalog/CatalogRow.tsx:93` | „Aktivieren" | umschalten = (de)aktivieren |
 | `app/veranstaltung/AuslageForm.tsx:23` | „Bitte wählen …" | Platzhalter mit Leerzeichen |
-| `app/veranstaltung/[id]/kassieren/page.tsx:236` | „← Verzehr erfassen" | Zurück-Link, Pfeil vor dem Ziel |
+| `app/veranstaltung/[id]/kassieren/page.tsx:233` | „← Verzehr erfassen" | Zurück-Link, Pfeil vor dem Ziel |
 | `app/_verzehr/VerzehrEinzelansicht.tsx:156` | „Nächste Person →" | Weiter-Aktion, Pfeil nach dem Ziel |
 | `app/theke/[token]/IdentityGate.tsx:235` | „Wer bist du?" | Anrede Du |
