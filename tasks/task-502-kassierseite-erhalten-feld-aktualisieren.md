@@ -82,6 +82,15 @@ Keine.
 ## Review-Findings
 Runde 1 (2027-01-01): APPROVED, keine kritischen oder wichtigen Findings, 8 Nitpicks. Details: [review-502](review-502.md).
 
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
+
+Stand `/test` (2027-01-01, Commit `23abd86`):
+- `pnpm test:coverage`: 2121 grün, 0 rot, **205 übersprungen** (ohne DB); Lines 94,02 %, Branches 97,05 %.
+- **Offen:** DB-Tests (u. a. AK9) und `e2e/kassieren-konflikt.spec.ts` (AK10) liefen in diesem Schritt nicht, beide
+  Kommandos brauchten eine Freigabe. Die grünen Läufe unter „Umsetzung“ stammen von vor `23abd86`; der Commit ändert
+  keinen Produktionscode und keine DB- oder E2E-Tests. Darum bleibt „Tests vollständig“ offen.
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 
