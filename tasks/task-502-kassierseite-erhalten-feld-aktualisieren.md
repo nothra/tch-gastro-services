@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -105,7 +105,7 @@ Stand `/refactor` (2027-01-01), kein neues Verhalten:
   Ergebnistyp für `konflikt` (spätere Aufräumarbeit laut Review).
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe [codify-502](codify-502.md): Lesson in `frontend-react.md` (zurückgehaltener Serverwert), Folge-Issue #504.
 
 ---
 Branch: `fix/502-kassierseite-erhalten-feld-aktualisieren`

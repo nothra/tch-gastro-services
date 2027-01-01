@@ -40,6 +40,7 @@
 - Überstimmbare Warnung: Bestätigung trägt den gewarnten Wert, nie `true`; Action vergleicht mit der validierten Eingabe (aus #416) · **Laden bei:** `/requirements`, `/implement`, `/review` – bei neuem oder geändertem Warn-und-Trotzdem-Ablauf
 - Rückfall für eine fehlende Browser-API (Safari 16): per CSS verbergen, Attribute nur im Rückfall; jsdom läuft dann im Rückfall, ergänzt #374 (aus #495) · **Laden bei:** `/architecture`, `/implement`, `/review` – bei neuer oder genutzter Plattform-API in der UI
 - Formular-State aus Server-Prop veraltet bei paralleler Änderung, der Submit kann fremde Werte löschen – per `rerender` Anzeige und Submit testen (aus #273) · **Laden bei:** `/implement`, `/test`, `/review` – bei `useState` mit Startwert vom Server
+- Zurückgehaltener Serverwert: auch den Pfad „Eingabe zurückgenommen“ prüfen, sonst bleibt das Feld veraltet (aus #502) · **Laden bei:** `/implement`, `/test`, `/review` – bei Formularfeld, das Server-Updates während einer Eingabe zurückhält
 
 **[`docs/project/lessons/next-auth.md`](next-auth.md)** – Next.js-Framework, `proxy.ts`, NextAuth/Session, öffentliche Routen · **Laden bei:** `/implement`, `/review` bei Auth/`proxy.ts`/Routen
 
