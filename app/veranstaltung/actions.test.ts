@@ -1552,6 +1552,15 @@ describe("kassiereZeileAction", () => {
     expect(setErhaltenMock).not.toHaveBeenCalled();
   });
 
+  it("should_returnErrorAndNotPersist_when_bekanntInvalid", async () => {
+    // spec-502 F3: ein ungültiger bekannter Betrag erreicht die Data-Layer nicht.
+    const result = await bound({ zeileId: "z1", erhalten: "5", bekannt: "5,00" });
+
+    expect(result).toEqual({ error: "Kassieren nicht möglich: bitte die Seite neu laden." });
+    expect(setErhaltenMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
   it.each<[string, number | null, string]>([
     ["geändert", 500, "Kassieren nicht möglich: Der Betrag wurde inzwischen auf 5,00 € geändert."],
     ["entfernt", null, "Kassieren nicht möglich: Der Betrag wurde inzwischen entfernt."],

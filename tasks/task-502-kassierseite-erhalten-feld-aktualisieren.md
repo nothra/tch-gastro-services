@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -80,7 +80,7 @@ Reihenfolge für `/implement` (je Schritt Test zuerst):
 Keine.
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1 (2027-01-01): APPROVED, keine kritischen oder wichtigen Findings, 8 Nitpicks. Details: [review-502](review-502.md).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

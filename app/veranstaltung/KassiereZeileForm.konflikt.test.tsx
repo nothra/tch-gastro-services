@@ -164,4 +164,44 @@ describe("KassiereZeileForm bei Änderung auf einem anderen Gerät (spec-502)", 
     }
     expect(gesendet.map(({ bekannt }) => bekannt)).toEqual(["", "500", "800"]);
   });
+
+  it("should_sendNullBetragAsZero_when_zeroWasKassiert", async () => {
+    // AK8, Grenzwert: „0 kassiert" ist ein bekannter Betrag, nicht „nicht kassiert".
+    oeffneSeite(0);
+    tippe("5");
+
+    await kassiere();
+
+    expect(gesendet).toEqual([{ erhalten: "5", bekannt: "0" }]);
+    expect(gespeichert).toBe(500);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("should_emptyField_when_konfliktBecauseBetragRemoved", async () => {
+    // AK6 mit entferntem Betrag, ohne neue Serverdaten.
+    oeffneSeite(500);
+    gespeichert = null;
+
+    await kassiere();
+
+    expect(gespeichert).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Konflikt null");
+    expect(feld()).toHaveValue("");
+    expect(screen.getByTestId("spende-live")).toHaveTextContent("0,00 €");
+  });
+
+  it("should_removeBetragOnlyAfterSecondClick_when_emptiedFieldMeetsKonflikt", async () => {
+    // AK4, AK7, AK8: auch das gewollte Löschen darf eine fremde Zahlung erst bewusst entfernen.
+    oeffneSeite(300);
+    tippe("");
+    gespeichert = 500;
+
+    await kassiere();
+    expect(gespeichert).toBe(500);
+    expect(feld()).toHaveValue("");
+
+    await kassiere();
+    expect(gespeichert).toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

@@ -102,4 +102,26 @@ describe("erhaltenFeldReducer", () => {
       feld("8,00", 500),
     );
   });
+
+  it("should_keepEingabe_when_konfliktArrivesAfterServerwert", () => {
+    // Umgekehrte Reihenfolge: erst die neuen Serverdaten, dann die Antwort (spec-502 AK4/AK6).
+    const nachServerwert = erhaltenFeldReducer(feld("8,00", null), {
+      typ: "serverwert",
+      cents: 500,
+    });
+    expect(erhaltenFeldReducer(nachServerwert, { typ: "konflikt", aktuellCents: 500 })).toEqual(
+      feld("8,00", 500),
+    );
+  });
+
+  it("should_matchServer_when_gespeichertArrivesAfterServerwert", () => {
+    // Beim Speichern dieselbe Reihenfolge: das Feld gilt danach nicht mehr als laufend (AK1, AK8).
+    const nachServerwert = erhaltenFeldReducer(feld("8", null), { typ: "serverwert", cents: 800 });
+    const gespeichert = erhaltenFeldReducer(nachServerwert, { typ: "gespeichert", cents: 800 });
+
+    expect(gespeichert).toEqual(feld("8", 800));
+    expect(erhaltenFeldReducer(gespeichert, { typ: "serverwert", cents: 900 })).toEqual(
+      feld("9,00", 900),
+    );
+  });
 });
