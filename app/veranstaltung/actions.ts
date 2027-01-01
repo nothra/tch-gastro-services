@@ -147,18 +147,18 @@ async function assertVeranstaltungAenderbar(id: string): Promise<string | undefi
   return undefined;
 }
 
-// Warum ein Schreibvorgang nichts traf, obwohl der Vor-Check eine offene Veranstaltung sah (#387,
-// ADR-066 D6): liest den Stand neu und meldet „abgeschlossen" nur, wenn sie es wirklich ist, sonst
-// `sonst` (das Ziel ist weg).
-async function ursacheNichtGeschrieben(veranstaltungId: string, sonst: string): Promise<string> {
-  return (await schreibsperreMeldung(veranstaltungId)) ?? sonst;
-}
-
 // Die Meldung, falls die Veranstaltung weg oder nicht offen ist, sonst `undefined`.
 async function schreibsperreMeldung(veranstaltungId: string): Promise<string | undefined> {
   const aktuell = await getVeranstaltung(veranstaltungId);
   if (!aktuell) return NOT_FOUND;
   return aktuell.status === "offen" ? undefined : NOT_OFFEN;
+}
+
+// Warum ein Schreibvorgang nichts traf, obwohl der Vor-Check eine offene Veranstaltung sah (#387,
+// ADR-066 D6): liest den Stand neu und meldet „abgeschlossen" nur, wenn sie es wirklich ist, sonst
+// `sonst` (das Ziel ist weg).
+async function ursacheNichtGeschrieben(veranstaltungId: string, sonst: string): Promise<string> {
+  return (await schreibsperreMeldung(veranstaltungId)) ?? sonst;
 }
 
 // Dasselbe für Anlagen: Sie haben kein Ziel, das weg sein könnte, sondern hängen allein am Status.

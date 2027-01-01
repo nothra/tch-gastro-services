@@ -5,6 +5,7 @@ import {
   alsEuroEingabe,
   erfasseEinGetraenk,
   kassierZeile,
+  tippeErhalten,
   verzehrGesamtCents,
 } from "./helpers/kassieren";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
@@ -53,17 +54,11 @@ async function erwarteStatus(page: Page, name: string, status: "offen" | "bezahl
   await expect(kassierZeile(page, name).getByText(status, { exact: true })).toBeVisible();
 }
 
-// Kassiert den vollen Betrag plus Spende. Die Live-Spende reagiert erst nach der Hydration; ohne
-// dieses Warten schickte der Browser das Formular klassisch ab und lüde die Seite neu.
+// Kassiert den vollen Betrag plus Spende.
 async function kassiere(page: Page, name: string) {
   const zeile = kassierZeile(page, name);
   const betrag = alsEuroEingabe((await verzehrGesamtCents(zeile)) + SPENDE_CENTS);
-  const feld = zeile.getByLabel("Erhalten (EUR)");
-  await expect(async () => {
-    await feld.fill("");
-    await feld.fill(betrag);
-    await expect(zeile.getByTestId("spende-live")).toHaveText(SPENDE_ANZEIGE, { timeout: 1_000 });
-  }).toPass();
+  await tippeErhalten(zeile, betrag, SPENDE_ANZEIGE);
   await zeile.getByRole("button", { name: "Kassieren" }).click();
   await erwarteStatus(page, name, "bezahlt");
 }

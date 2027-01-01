@@ -25,6 +25,18 @@ export function kassierZeile(page: Page, name: string): Locator {
   return page.getByRole("listitem").filter({ hasText: name }).first();
 }
 
+// Betrag ins Feld „Erhalten" tippen, bis die Live-Spende `erwarteteSpende` erfüllt. Sie reagiert erst
+// nach der Hydration; ohne dieses Warten schickte der Browser das Formular klassisch ab und lüde die
+// Seite neu.
+export async function tippeErhalten(zeile: Locator, betrag: string, erwarteteSpende: RegExp) {
+  const feld = zeile.getByLabel("Erhalten (EUR)");
+  await expect(async () => {
+    await feld.fill("");
+    await feld.fill(betrag);
+    await expect(zeile.getByTestId("spende-live")).toHaveText(erwarteteSpende, { timeout: 1_000 });
+  }).toPass();
+}
+
 // Verzehr-Gesamt einer Zeile in Cent – aus der Anzeige gelesen („3,50 €").
 export async function verzehrGesamtCents(zeile: Locator): Promise<number> {
   const text = await zeile

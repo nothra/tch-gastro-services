@@ -93,6 +93,7 @@ Option A erfüllt alle Kriterien mit der kleinsten Änderung und folgt dem Muste
 - Alle Aufrufe von `setErhalten` in den Tests brauchen den neuen Parameter.
 - Geht nach dem Speichern die Antwort verloren, meldet der zweite Klick einen Konflikt mit dem eigenen Betrag. Das ist
   gewollt: Der Stand ist sichtbar, doppelt gespeichert wird nichts.
-- Das Verhalten bei gleichzeitigem Schreiben (D1) ist aus den Postgres-Regeln für READ COMMITTED abgeleitet, nicht
-  gemessen. Ein DB-Integrationstest mit zwei überlappenden Verbindungen muss es belegen.
+- Das Verhalten bei gleichzeitigem Schreiben (D1) folgt aus den Postgres-Regeln für READ COMMITTED. Ein
+  DB-Integrationstest mit zwei überlappenden Verbindungen (`db/schreibschutz.test.ts`) belegt es lokal über `pg`, nicht
+  über den Neon-HTTP-Treiber.
 - Andere Formulare bleiben ohne Konfliktschutz. Kommt ein zweiter Fall mit mehreren Feldern, ist Option C neu zu prüfen.

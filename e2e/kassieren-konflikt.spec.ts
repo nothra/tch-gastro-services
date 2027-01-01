@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { nurMitDatenSchalter } from "./helpers/daten";
 import { teilnehmerAnlegenUndHinzufuegen } from "./helpers/detailseite";
-import { erfasseEinGetraenk, kassierZeile } from "./helpers/kassieren";
+import { erfasseEinGetraenk, kassierZeile, tippeErhalten } from "./helpers/kassieren";
 import { legeVeranstaltungAn } from "./helpers/listenseiten";
 
 // Zwei Geräte kassieren dieselbe Veranstaltung (#502, spec-502 AK10, ADR-069). Prüft am echten
@@ -44,14 +44,9 @@ async function klickeKassieren(page: Page, name: string) {
   await kassierZeile(page, name).getByRole("button", { name: "Kassieren" }).click();
 }
 
-// Die Live-Spende reagiert erst nach der Hydration; ohne dieses Warten schickte der Browser das
-// Formular klassisch ab und lüde die Seite neu.
+// Beide Beträge liegen über dem Verzehr: Die Spende ist dann nicht mehr 0.
 async function tippe(page: Page, name: string, betrag: string) {
-  await expect(async () => {
-    await feld(page, name).fill("");
-    await feld(page, name).fill(betrag);
-    await expect(spende(page, name)).not.toHaveText(/^0,00\s€$/, { timeout: 1_000 });
-  }).toPass();
+  await tippeErhalten(kassierZeile(page, name), betrag, /^(?!0,00\s€$)/);
 }
 
 async function kassiere(page: Page, name: string, betrag: string) {

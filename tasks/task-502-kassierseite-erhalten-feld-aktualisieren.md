@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -92,6 +92,17 @@ Stand `/test` (2027-01-01, Commit `23abd86`):
   keinen Produktionscode und keine DB- oder E2E-Tests. Darum blieb „Tests vollständig“ zunächst offen.
 - **Nachgeholt (2027-01-01, Commit `2ba9adb`, interaktive Session):** `pnpm dotenv -e .env.local -- vitest run`
   2326/2326 grün, 0 übersprungen; `e2e/kassieren-konflikt.spec.ts` mit `E2E_DATEN=1` 1/1 grün.
+
+## Refactoring
+Stand `/refactor` (2027-01-01), kein neues Verhalten:
+- `actions.ts`: `schreibsperreMeldung` nach oben gezogen, „Dasselbe für Anlagen“ bezieht sich wieder auf die Funktion darüber.
+- E2E: Hydration-Warten als `tippeErhalten` in `e2e/helpers/kassieren.ts`, von beiden Kassieren-Specs genutzt.
+- Rückverweis in ADR-055 D2; in ADR-069 „nicht gemessen“ durch den Testbeleg samt Grenze ersetzt.
+- Vorher und nachher `vitest run` mit DB 2326/2326, 0 übersprungen; Lint und `tsc --noEmit` grün;
+  `kassieren-konflikt` und `kassieren-reihenfolge` 2/2 grün.
+- Nicht umgesetzte Nitpicks aus [review-502](review-502.md): Feld bleibt nach zurückgenommener Eingabe veraltet
+  (Verhaltensänderung), zwei Testergänzungen (Reducer-Reihenfolge, Neon-Treiber mit Betrag) und ein eigener
+  Ergebnistyp für `konflikt` (spätere Aufräumarbeit laut Review).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
