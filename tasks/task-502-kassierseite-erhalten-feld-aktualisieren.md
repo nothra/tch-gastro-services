@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Spec: [spec-502](../docs/specs/spec-502-kassierseite-erhalten-feld-aktualisieren.md)
@@ -106,6 +106,9 @@ Stand `/refactor` (2027-01-01), kein neues Verhalten:
 
 ## Codify-Notizen
 Siehe [codify-502](codify-502.md): Lesson in `frontend-react.md` (zurückgehaltener Serverwert), Folge-Issue #504.
+
+PR-Shepherd 2027-01-01: lokale Push-Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert; er
+wartet server-seitig auf die Pflicht-Checks.
 
 ---
 Branch: `fix/502-kassierseite-erhalten-feld-aktualisieren`
