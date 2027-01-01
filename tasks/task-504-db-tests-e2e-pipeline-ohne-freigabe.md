@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -80,6 +80,14 @@ bzw. mit injiziertem Prozess-Starter. AK1–AK3, AK7 und AK10 zusätzlich einmal
 - AK9: Beide Modi liefen im Sub-Agenten ohne Freigabe (nicht interaktive Session, `Bash(bash scripts/*)`).
   `FACTORY_RUN_MODE` ließ sich nicht abfragen. Diese Task ändert nichts an der DB; laut Spec bestätigt das die erste Task mit
   DB-Änderung.
+
+**Refactoring (`/refactor`, kein neues Verhalten):**
+- `stelleDatenbankBereit` in `starteContainer` und `warteAufDatenbank` aufgeteilt; der boolesche Positionsparameter des
+  Docker-Helfers ist jetzt `{ still: true }` (Review-Nitpick).
+- Test `hauptCheckout`: die `git -c`-Optionen stehen in einer benannten Konstante (Review-Nitpick).
+- Nicht geändert: Port 3000 steht weiter doppelt (Tests legen beide Stellen fest); die Nitpicks zu `forbidOnly`,
+  Fehlerursache beim Warten, Doku und URL-Prüfung in Attrappen ändern Verhalten, Doku oder Testumfang.
+- `db` mit 2405 Tests grün, keiner übersprungen; ESLint und `tsc --noEmit` ohne Befund.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test

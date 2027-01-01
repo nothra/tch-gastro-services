@@ -209,12 +209,16 @@ describe("hauptCheckout", () => {
       const { status, stderr } = spawnSync("git", argumente, { encoding: "utf8" });
       expect(status, stderr).toBe(0);
     };
+    // Unabhängig von der Git-Konfiguration des Rechners: eigener Autor, keine Signatur, keine Hooks.
+    const eigeneKonfiguration = [
+      "user.name=fixture",
+      "user.email=fixture@example.test",
+      "commit.gpgsign=false",
+      "core.hooksPath=/dev/null",
+    ].flatMap((eintrag) => ["-c", eintrag]);
+
     git("init", "--quiet", haupt);
-    git(
-      ...["-C", haupt, "-c", "user.name=fixture", "-c", "user.email=fixture@example.test"],
-      ...["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"],
-      ...["commit", "--quiet", "--allow-empty", "-m", "fixture"],
-    );
+    git("-C", haupt, ...eigeneKonfiguration, "commit", "--quiet", "--allow-empty", "-m", "fixture");
     git("-C", haupt, "worktree", "add", "--quiet", "--detach", worktree);
 
     expect(hauptCheckout(haupt)).toBe(haupt);

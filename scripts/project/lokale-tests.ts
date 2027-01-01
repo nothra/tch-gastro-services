@@ -289,24 +289,25 @@ function verlangeLokaleDatenbank(umgebung: Umgebung): string {
   return DATABASE_URL;
 }
 
-async function stelleDatenbankBereit({
-  databaseUrl,
-  umgebung,
-  wurzel,
-  werkzeuge,
-}: Lauf): Promise<void> {
+async function stelleDatenbankBereit(lauf: Lauf): Promise<void> {
+  const { databaseUrl, werkzeuge } = lauf;
   if (await werkzeuge.istDatenbankErreichbar(databaseUrl)) {
     return;
   }
-  const docker = (argumente: string[], still: boolean) =>
-    werkzeuge.starte("docker", argumente, umgebung, { still }) === 0;
+  starteContainer(lauf);
+  await warteAufDatenbank(databaseUrl, werkzeuge);
+}
 
-  if (!docker(["info"], true)) {
+function starteContainer({ umgebung, wurzel, werkzeuge }: Lauf): void {
+  const docker = (argumente: string[], optionen?: { still: boolean }) =>
+    werkzeuge.starte("docker", argumente, umgebung, optionen) === 0;
+
+  if (!docker(["info"], { still: true })) {
     throw new Abbruch("Docker läuft nicht. Abhilfe: Docker starten.");
   }
   // Compose leitet Projekt und Volume aus dem Ordner der Datei ab. Mit der Datei des Haupt-Checkouts sind es dieselben
   // wie bei `pnpm db:up` dort; mit der des Worktrees entstünde ein zweites, leeres Volume.
-  const startArgumente = docker(["container", "inspect", CONTAINER], true)
+  const startArgumente = docker(["container", "inspect", CONTAINER], { still: true })
     ? ["start", CONTAINER]
     : [
         "compose",
@@ -315,9 +316,12 @@ async function stelleDatenbankBereit({
         "up",
         "-d",
       ];
-  if (!docker(startArgumente, false)) {
+  if (!docker(startArgumente)) {
     throw new Abbruch(`Container ${CONTAINER} startet nicht.`);
   }
+}
+
+async function warteAufDatenbank(databaseUrl: string, werkzeuge: Werkzeuge): Promise<void> {
   for (let versuch = 0; versuch < BEREIT_VERSUCHE; versuch++) {
     if (await werkzeuge.istDatenbankErreichbar(databaseUrl)) {
       return;
