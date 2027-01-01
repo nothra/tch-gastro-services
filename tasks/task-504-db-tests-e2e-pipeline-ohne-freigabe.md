@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -23,7 +23,7 @@ Spec: `docs/specs/spec-504-db-tests-e2e-pipeline-ohne-freigabe.md`
 - [x] AK6 Skript gibt keine Werte aus `.env.local` aus
 - [x] AK7 Belegter Port 3000 führt bei E2E zum Abbruch
 - [x] AK8 Fehlschlag ergibt Exit-Code ungleich 0 mit genanntem Schritt
-- [ ] AK9 `/test` läuft im Pipeline-Lauf ohne Freigabe durch
+- [x] AK9 `/test` läuft im Pipeline-Lauf ohne Freigabe durch
 - [x] AK10 Zwei Worktrees mit verschiedenen Migrationen stören sich nicht
 
 ## Technische Notizen
@@ -74,6 +74,15 @@ bzw. mit injiziertem Prozess-Starter. AK1–AK3, AK7 und AK10 zusätzlich einmal
 - Die Datenbank-Adapter haben Integrationstests (laufen mit `DATABASE_URL`, auch im CI-Job `test`). Zwei Mutationen (Löschschutz
   umgangen, `throw` bei verweigertem Zugriff entfernt) machen sie rot.
 - Erneut echt gelaufen: `db` mit 2399 Tests, keiner übersprungen; `e2e` mit `auth` und `teilnehmer-anlegen`, 6 Tests grün.
+
+**Nachweise aus `/test` (2027-01-01):**
+- `db --coverage`: 145 Dateien, 2405 Tests grün, keiner übersprungen; 97,57 % Lines. `e2e` mit `auth.spec.ts`: 5 von 5 grün.
+- AK9: Beide Modi liefen im Sub-Agenten ohne Freigabe (nicht interaktive Session, `Bash(bash scripts/*)`).
+  `FACTORY_RUN_MODE` ließ sich nicht abfragen. Diese Task ändert nichts an der DB; laut Spec bestätigt das die erste Task mit
+  DB-Änderung.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Offene Fragen
 Keine.
