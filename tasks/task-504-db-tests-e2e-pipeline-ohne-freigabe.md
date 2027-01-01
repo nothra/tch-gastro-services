@@ -40,7 +40,8 @@ Entscheidung: [ADR-070](../docs/adr/070-lokale-tests-gegen-eigene-testdatenbank.
 - `assertSafeTestDatabase` lässt eine fehlende `DATABASE_URL` außerhalb von CI durch: im Skript selbst abfangen.
 - `docker compose up` im Worktree nimmt dessen Ordnernamen als Projektnamen, kollidiert dann mit
   `container_name: tch-gastro-db` und legt ein anderes Volume an. Deshalb: Datenbank erreichbar → nichts tun; Container
-  vorhanden → `docker start`; sonst `docker compose --project-name tchgastroservices up -d`. Danach auf Bereitschaft warten.
+  vorhanden → `docker start`; sonst `docker compose --file <Haupt-Checkout>/docker-compose.yml up -d`. Danach auf
+  Bereitschaft warten.
 - `pnpm db:migrate` und `pnpm db:seed` nicht verwenden, sondern `drizzle-kit migrate` und `tsx db/seed.ts` mit gesetzter
   Umgebung (wie in `ci.yml`).
 - `DROP DATABASE … WITH (FORCE)` über eine Verbindung zu `tch_dev`; der Name wird vorher gegen das Muster geprüft.
@@ -66,6 +67,13 @@ bzw. mit injiziertem Prozess-Starter. AK1–AK3, AK7 und AK10 zusätzlich einmal
 - Specs gehen als verankerte Regex an Playwright, weil es Dateiangaben als Muster auf den ganzen Pfad liest.
 - Ein nicht lokales E2E-Ziel (AK5) fängt der vorhandene Schutz beim Laden der Playwright-Konfiguration ab: nach dem
   Vorbereiten der Testdatenbank, aber vor Server und Tests.
+
+**Nacharbeit zum Review (Runde 1, alle Findings aus `review-504.md` umgesetzt):**
+- Der feste Compose-Projektname ist entfallen: Das Skript nutzt die `docker-compose.yml` des Haupt-Checkouts. `docker compose
+  config` nennt damit hier dasselbe Volume wie bisher; `up` bei fehlendem Container bleibt nur per Unit-Test belegt.
+- Die Datenbank-Adapter haben Integrationstests (laufen mit `DATABASE_URL`, auch im CI-Job `test`). Zwei Mutationen (Löschschutz
+  umgangen, `throw` bei verweigertem Zugriff entfernt) machen sie rot.
+- Erneut echt gelaufen: `db` mit 2399 Tests, keiner übersprungen; `e2e` mit `auth` und `teilnehmer-anlegen`, 6 Tests grün.
 
 ## Offene Fragen
 Keine.

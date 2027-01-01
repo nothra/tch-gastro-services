@@ -33,6 +33,7 @@ bash scripts/project/lokale-tests.sh e2e e2e/auth.spec.ts  # eine oder mehrere S
 
 - **Was es vorbereitet:** Es startet bei Bedarf den Container `tch-gastro-db`, legt die Testdatenbank des Worktrees
   (`tch_test_<hash>`) neu an, migriert sie und seedet sie für E2E. Die Entwicklungsdatenbank `tch_dev` bleibt unverändert.
+  Fehlt der Container, nutzt es die `docker-compose.yml` des Haupt-Checkouts, also dasselbe Volume wie `pnpm db:up` dort.
 - **Voraussetzung:** Docker läuft und `.env.local` enthält eine lokale `DATABASE_URL`. Für E2E muss Port 3000 frei und
   Chromium installiert sein (`pnpm exec playwright install chromium`).
 - **Abbruch statt Überspringen:** Bei nicht lokaler Datenbank oder Ziel-URL, belegtem Port, unbekanntem Argument oder einem

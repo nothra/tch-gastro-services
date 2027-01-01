@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
 import { connect } from "node:net";
-import { relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { setTimeout as warteMs } from "node:timers/promises";
 import { Client } from "pg";
 import { assertSafeTestDatabase } from "../../db/test-database-guard";
@@ -20,7 +20,7 @@ interface Aufruf {
 
 /** Alles, was nach außen wirkt; in Tests ersetzt. */
 export interface Werkzeuge {
-  /** Startet ein Kommando ohne Shell und liefert den Exit-Code. */
+  /** Startet ein Kommando ohne Shell und liefert den Exit-Code. Wirft, wenn es nicht startet oder ein Signal es beendet. */
   starte(
     kommando: string,
     argumente: string[],
@@ -30,6 +30,7 @@ export interface Werkzeuge {
   /** Wirft, wenn der Server antwortet, aber den Zugriff verweigert. */
   istDatenbankErreichbar(url: string): Promise<boolean>;
   legeDatenbankNeuAn(url: string, name: string): Promise<void>;
+  hauptCheckout(wurzel: string): string;
   istPortBelegt(port: number): Promise<boolean>;
   warte(ms: number): Promise<void>;
   melde(text: string): void;
@@ -40,8 +41,7 @@ const AUFRUF = `Aufruf:
   bash scripts/project/lokale-tests.sh e2e <spec> …                    (e2e/*.spec.ts)`;
 
 const CONTAINER = "tch-gastro-db";
-// Projektname des Haupt-Repos: Im Worktree nähme Compose dessen Ordnernamen und legte ein zweites Volume an.
-const COMPOSE_PROJEKT = "tchgastroservices";
+// Derselbe Port steht in playwright.lokal.config.ts, das diese Datei nicht importiert (Datenbanktreiber).
 const E2E_PORT = 3000;
 const BEREIT_VERSUCHE = 60;
 const BEREIT_PAUSE_MS = 1_000;
@@ -101,15 +101,33 @@ function fehlerCode(fehler: unknown): string | undefined {
   return (fehler as { code?: string } | undefined)?.code;
 }
 
-/** Nur der Code: Die Meldung des Treibers kann Verbindungsdaten enthalten. */
-export function beschreibeDbFehler(fehler: unknown): string {
+/** Nur Code oder Typ: Die Meldung des Treibers kann Verbindungsdaten enthalten. */
+export function beschreibeFehler(fehler: unknown): string {
   const code = fehlerCode(fehler);
-  return code ? `Code ${code}` : "ohne Fehlercode";
+  if (!code) {
+    return `${fehler instanceof Error ? fehler.name : "Fehler"} ohne Fehlercode`;
+  }
+  return istZugriffVerweigert(fehler)
+    ? `Code ${code}. Abhilfe: Zugangsdaten und Datenbankname in \`.env.local\` prüfen.`
+    : `Code ${code}`;
 }
 
 /** SQLSTATE-Klassen 28 (Anmeldung) und 3D (Datenbank fehlt): Warten oder ein Containerstart hilft nicht. */
 export function istZugriffVerweigert(fehler: unknown): boolean {
   return /^(28|3D)...$/.test(fehlerCode(fehler) ?? "");
+}
+
+/** Ordner des Haupt-Checkouts, auch aus einem Worktree heraus. */
+export function hauptCheckout(wurzel: string): string {
+  const { status, stdout } = spawnSync(
+    "git",
+    ["-C", wurzel, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+    { encoding: "utf8" },
+  );
+  if (status !== 0) {
+    throw new Abbruch("Der Haupt-Checkout lässt sich über Git nicht bestimmen.");
+  }
+  return dirname(stdout.trim());
 }
 
 export function istPortBelegt(port: number): Promise<boolean> {
@@ -141,13 +159,17 @@ async function mitVerbindung(url: string, aktion: (client: Client) => Promise<vo
   }
 }
 
-const echteWerkzeuge: Werkzeuge = {
+export const echteWerkzeuge: Werkzeuge = {
   starte(kommando, argumente, umgebung, { still } = { still: false }) {
-    const { status } = spawnSync(kommando, argumente, {
+    const { status, signal, error } = spawnSync(kommando, argumente, {
       env: umgebung as NodeJS.ProcessEnv,
       stdio: still ? "ignore" : "inherit",
     });
-    return status ?? 1;
+    if (status === null) {
+      const grund = error ? beschreibeFehler(error) : `Signal ${signal}`;
+      throw new Abbruch(`\`${kommando}\` startete nicht oder wurde beendet: ${grund}`);
+    }
+    return status;
   },
   async istDatenbankErreichbar(url) {
     try {
@@ -167,6 +189,7 @@ const echteWerkzeuge: Werkzeuge = {
       }
     });
   },
+  hauptCheckout,
   istPortBelegt,
   async warte(ms) {
     await warteMs(ms);
@@ -183,56 +206,73 @@ export async function fuehreLokaleTestsAus(
   wurzel: string,
   werkzeuge: Werkzeuge,
 ): Promise<number> {
-  const schritt = async (name: string, aktion: () => void | Promise<void>) => {
-    werkzeuge.melde(`lokale-tests: ${name}`);
-    try {
-      await aktion();
-    } catch (fehler) {
-      const grund = fehler instanceof Abbruch ? fehler.message : beschreibeDbFehler(fehler);
-      throw new Abbruch(`Schritt „${name}“ fehlgeschlagen: ${grund}`);
-    }
-  };
-  const kommando = (name: string, args: string[], env: Umgebung) =>
-    schritt(name, () => {
-      const code = werkzeuge.starte("pnpm", ["exec", ...args], env);
-      if (code !== 0) {
-        throw new Abbruch(`Exit-Code ${code}.`);
-      }
-    });
-
   try {
     const aufruf = leseAufruf(argumente, wurzel);
     const databaseUrl = verlangeLokaleDatenbank(umgebung);
     if (aufruf.modus === "e2e" && (await werkzeuge.istPortBelegt(E2E_PORT))) {
       throw new Abbruch(`Port ${E2E_PORT} ist belegt. Abhilfe: den laufenden Server beenden.`);
     }
-
-    const datenbank = nameDerTestdatenbank(wurzel);
-    const testUmgebung: Umgebung = {
-      ...umgebung,
-      DATABASE_URL: urlDerTestdatenbank(databaseUrl, datenbank),
-      ...(aufruf.modus === "e2e" ? e2eUmgebung() : {}),
-    };
-
-    await schritt("Container starten", () =>
-      stelleDatenbankBereit(databaseUrl, umgebung, werkzeuge),
-    );
-    await schritt("Testdatenbank anlegen", () =>
-      werkzeuge.legeDatenbankNeuAn(databaseUrl, datenbank),
-    );
-    await kommando("Migrieren", ["drizzle-kit", "migrate"], testUmgebung);
-    if (aufruf.modus === "db") {
-      await kommando("Vitest", vitestArgumente(aufruf), testUmgebung);
-    } else {
-      await kommando("Seeden", ["tsx", "db/seed.ts"], testUmgebung);
-      await kommando("E2E-Tests", playwrightArgumente(aufruf, wurzel), testUmgebung);
-    }
+    await fuehreSchritteAus(aufruf, { databaseUrl, umgebung, wurzel, werkzeuge });
     return 0;
   } catch (fehler) {
-    const meldung = fehler instanceof Abbruch ? fehler.message : beschreibeDbFehler(fehler);
-    werkzeuge.melde(`lokale-tests: Abbruch – ${meldung}`);
+    werkzeuge.melde(`lokale-tests: Abbruch – ${grundFuer(fehler)}`);
     return 1;
   }
+}
+
+interface Lauf {
+  databaseUrl: string;
+  umgebung: Umgebung;
+  wurzel: string;
+  werkzeuge: Werkzeuge;
+}
+
+async function fuehreSchritteAus(aufruf: Aufruf, lauf: Lauf): Promise<void> {
+  const { databaseUrl, umgebung, wurzel, werkzeuge } = lauf;
+  const datenbank = nameDerTestdatenbank(wurzel);
+  const testUmgebung: Umgebung = {
+    ...umgebung,
+    DATABASE_URL: urlDerTestdatenbank(databaseUrl, datenbank),
+    ...(aufruf.modus === "e2e" ? e2eUmgebung() : {}),
+  };
+  const kommando = (name: string, argumente: string[]) =>
+    schritt(name, werkzeuge, () => {
+      const code = werkzeuge.starte("pnpm", ["exec", ...argumente], testUmgebung);
+      if (code !== 0) {
+        throw new Abbruch(`Exit-Code ${code}.`);
+      }
+    });
+
+  await schritt("Datenbank bereitstellen", werkzeuge, () =>
+    stelleDatenbankBereit({ ...lauf, umgebung: testUmgebung }),
+  );
+  await schritt("Testdatenbank anlegen", werkzeuge, () =>
+    werkzeuge.legeDatenbankNeuAn(databaseUrl, datenbank),
+  );
+  await kommando("Migrieren", ["drizzle-kit", "migrate"]);
+  if (aufruf.modus === "db") {
+    await kommando("Vitest", vitestArgumente(aufruf));
+  } else {
+    await kommando("Seeden", ["tsx", "db/seed.ts"]);
+    await kommando("E2E-Tests", playwrightArgumente(aufruf, wurzel));
+  }
+}
+
+async function schritt(
+  name: string,
+  werkzeuge: Werkzeuge,
+  aktion: () => void | Promise<void>,
+): Promise<void> {
+  werkzeuge.melde(`lokale-tests: ${name}`);
+  try {
+    await aktion();
+  } catch (fehler) {
+    throw new Abbruch(`Schritt „${name}“ fehlgeschlagen: ${grundFuer(fehler)}`);
+  }
+}
+
+function grundFuer(fehler: unknown): string {
+  return fehler instanceof Abbruch ? fehler.message : beschreibeFehler(fehler);
 }
 
 function verlangeLokaleDatenbank(umgebung: Umgebung): string {
@@ -243,17 +283,18 @@ function verlangeLokaleDatenbank(umgebung: Umgebung): string {
   try {
     assertSafeTestDatabase({ DATABASE_URL });
   } catch (fehler) {
-    // Die Meldungen des Guards enthalten bewusst keine Werte.
-    throw new Abbruch((fehler as Error).message);
+    // Die Meldungen des Guards enthalten bewusst keine Werte. Sein Rat, die Variable zu entfernen, hilft hier nicht.
+    throw new Abbruch(`${(fehler as Error).message} Für dieses Skript ist die Variable Pflicht.`);
   }
   return DATABASE_URL;
 }
 
-async function stelleDatenbankBereit(
-  databaseUrl: string,
-  umgebung: Umgebung,
-  werkzeuge: Werkzeuge,
-): Promise<void> {
+async function stelleDatenbankBereit({
+  databaseUrl,
+  umgebung,
+  wurzel,
+  werkzeuge,
+}: Lauf): Promise<void> {
   if (await werkzeuge.istDatenbankErreichbar(databaseUrl)) {
     return;
   }
@@ -263,9 +304,17 @@ async function stelleDatenbankBereit(
   if (!docker(["info"], true)) {
     throw new Abbruch("Docker läuft nicht. Abhilfe: Docker starten.");
   }
+  // Compose leitet Projekt und Volume aus dem Ordner der Datei ab. Mit der Datei des Haupt-Checkouts sind es dieselben
+  // wie bei `pnpm db:up` dort; mit der des Worktrees entstünde ein zweites, leeres Volume.
   const startArgumente = docker(["container", "inspect", CONTAINER], true)
     ? ["start", CONTAINER]
-    : ["compose", "--project-name", COMPOSE_PROJEKT, "up", "-d"];
+    : [
+        "compose",
+        "--file",
+        join(werkzeuge.hauptCheckout(wurzel), "docker-compose.yml"),
+        "up",
+        "-d",
+      ];
   if (!docker(startArgumente, false)) {
     throw new Abbruch(`Container ${CONTAINER} startet nicht.`);
   }
@@ -290,6 +339,7 @@ function e2eUmgebung(): Umgebung {
   };
 }
 
+// Vitest liest Dateiangaben als Teil des Pfads und kann gleichnamige Dateien in Unterordnern mitstarten; das schadet nicht.
 function vitestArgumente({ coverage, dateien }: Aufruf): string[] {
   return ["vitest", "run", ...(coverage ? ["--coverage"] : []), ...dateien];
 }

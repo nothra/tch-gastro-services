@@ -24,6 +24,9 @@ eingetragen, wird die ältere aus Branch B ohne Fehler ausgelassen, und B testet
 **1 – Eigene Testdatenbank je Worktree.** Das Skript legt im vorhandenen Container `tch-gastro-db` die Datenbank
 `tch_test_<hash>` an (8 Hex-Zeichen aus dem Worktree-Pfad). Jeder Lauf verwirft sie, legt sie neu an und migriert sie.
 `tch_dev` wird nie verändert. Gelöscht wird nur, was vollständig auf `^tch_test_[0-9a-f]{8}$` passt.
+Ist die Datenbank nicht erreichbar, startet das Skript den Container (`docker start`). Fehlt er, legt es ihn mit der
+`docker-compose.yml` des Haupt-Checkouts an: Compose leitet Projekt und Volume aus deren Ordner ab, es entsteht also kein
+zweites Volume neben dem von `pnpm db:up`.
 
 **2 – Ein Einstieg, zwei Modi:** `bash scripts/project/lokale-tests.sh db [--coverage] [testdatei …]` und
 `bash scripts/project/lokale-tests.sh e2e <spec> …`. Das Bash-Skript lädt `.env.local` über `dotenv` und ruft nur

@@ -1,12 +1,17 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:net";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { Client } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  beschreibeDbFehler,
+  beschreibeFehler,
+  echteWerkzeuge,
   fuehreLokaleTestsAus,
+  hauptCheckout,
   istPortBelegt,
   istZugriffVerweigert,
   leseAufruf,
@@ -16,7 +21,8 @@ import {
   type Werkzeuge,
 } from "../lokale-tests";
 
-// Lokale DB- und E2E-Läufe ohne Freigabe (#504, ADR-070). Alles hier läuft ohne Docker und ohne Datenbank.
+// Lokale DB- und E2E-Läufe ohne Freigabe (#504, ADR-070). Alles hier läuft ohne Docker; nur der Integrationstest der
+// Datenbank-Adapter braucht eine Datenbank und wird ohne DATABASE_URL übersprungen.
 
 const REPO_ROOT = resolve(__dirname, "../../..");
 // Erfundene Zugangsdaten: dürfen in keiner Ausgabe auftauchen (AK6).
@@ -86,7 +92,7 @@ describe("Testdatenbank", () => {
     "postgresql://localhost/tch_dev?sslmode=disable",
     "postgresql://localhost/tch_dev?database=tch_dev&dbname=tch_dev",
     "postgresql://127.0.0.1:5433",
-  ])("ersetzt in der URL nur den Datenbanknamen", (url) => {
+  ])("ersetzt in der URL nur den Datenbanknamen: %s", (url) => {
     const vorher = new Client({ connectionString: url });
     const nachher = new Client({
       connectionString: urlDerTestdatenbank(url, "tch_test_0123abcd"),
@@ -120,12 +126,12 @@ describe("Testdatenbank", () => {
   });
 });
 
-describe("Datenbankfehler", () => {
-  it("nennen nur den Code, nie die Meldung des Treibers (AK6)", () => {
-    const fehler = Object.assign(new Error(`failed for ${LOKALE_URL}`), { code: "28P01" });
+describe("Fehler", () => {
+  it("nennen nur Code oder Typ, nie die Meldung (AK6)", () => {
+    const fehler = Object.assign(new Error(`failed for ${LOKALE_URL}`), { code: "42501" });
 
-    expect(beschreibeDbFehler(fehler)).toBe("Code 28P01");
-    expect(beschreibeDbFehler(new Error(LOKALE_URL))).toBe("ohne Fehlercode");
+    expect(beschreibeFehler(fehler)).toBe("Code 42501");
+    expect(beschreibeFehler(new TypeError(LOKALE_URL))).toBe("TypeError ohne Fehlercode");
   });
 
   it.each([
@@ -152,6 +158,128 @@ describe("istPortBelegt", () => {
 
     await new Promise((fertig) => server!.close(fertig));
     expect(await istPortBelegt(port)).toBe(false);
+  });
+});
+
+describe("starte", () => {
+  const { starte } = echteWerkzeuge;
+  const node = (code: string) =>
+    starte(process.execPath, ["-e", code], process.env, { still: true });
+
+  it("liefert den Exit-Code des Kommandos", () => {
+    expect(node("process.exit(3)")).toBe(3);
+    expect(node("")).toBe(0);
+  });
+
+  it("unterscheidet ein fehlendes Programm und ein Signal von einem roten Test (AK8)", () => {
+    expect(() => starte("gibt-es-nicht-504", [], process.env, { still: true })).toThrow(
+      /gibt-es-nicht-504.*ENOENT/,
+    );
+    expect(() => node("process.kill(process.pid, 'SIGKILL')")).toThrow(/SIGKILL/);
+  });
+});
+
+describe("hauptCheckout", () => {
+  let ordner: string;
+  beforeEach(() => {
+    // Im pre-push-Hook gesetzt: zeigte sonst auf dieses Repo statt auf das Wegwerf-Repo.
+    for (const name of Object.keys(process.env).filter((key) => key.startsWith("GIT_"))) {
+      vi.stubEnv(name, undefined);
+    }
+    ordner = realpathSync(mkdtempSync(join(tmpdir(), "lokale-tests-")));
+  });
+  afterEach(() => {
+    rmSync(ordner, { recursive: true, force: true });
+    vi.unstubAllEnvs();
+  });
+
+  it("ist im Haupt-Checkout und im Worktree derselbe Ordner", () => {
+    const haupt = join(ordner, "Mein Klon");
+    const worktree = join(ordner, "worktree");
+    const git = (...argumente: string[]) => {
+      const { status, stderr } = spawnSync("git", argumente, { encoding: "utf8" });
+      expect(status, stderr).toBe(0);
+    };
+    git("init", "--quiet", haupt);
+    git(
+      ...["-C", haupt, "-c", "user.name=fixture", "-c", "user.email=fixture@example.test"],
+      ...["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"],
+      ...["commit", "--quiet", "--allow-empty", "-m", "fixture"],
+    );
+    git("-C", haupt, "worktree", "add", "--quiet", "--detach", worktree);
+
+    expect(hauptCheckout(haupt)).toBe(haupt);
+    expect(hauptCheckout(worktree)).toBe(haupt);
+  });
+
+  it("bricht außerhalb eines Git-Repos ab", () => {
+    expect(() => hauptCheckout(ordner)).toThrow(/Haupt-Checkout/);
+  });
+});
+
+// Der einzige löschende Code, gegen eine echte Datenbank. Arbeitet nur auf eigenen, zufälligen Namen.
+describe.skipIf(!process.env.DATABASE_URL)("Datenbank-Adapter (integration)", () => {
+  const url = process.env.DATABASE_URL!;
+  const name = `tch_test_${randomBytes(4).toString("hex")}`;
+  const fremd = `tch_fremd_${randomBytes(4).toString("hex")}`;
+
+  async function frage(ziel: string, sql: string) {
+    const client = new Client({ connectionString: ziel });
+    await client.connect();
+    try {
+      return (await client.query(sql)).rows;
+    } finally {
+      await client.end();
+    }
+  }
+  const tabelle = async (datenbank: string) =>
+    (await frage(urlDerTestdatenbank(url, datenbank), "SELECT to_regclass('bestand') AS name"))[0]
+      .name;
+
+  afterEach(async () => {
+    await frage(url, `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+    await frage(url, `DROP DATABASE IF EXISTS "${fremd}" WITH (FORCE)`);
+  });
+
+  it("legt die Testdatenbank an und beim nächsten Lauf leer neu an (AK3)", async () => {
+    await echteWerkzeuge.legeDatenbankNeuAn(url, name);
+    await frage(urlDerTestdatenbank(url, name), "CREATE TABLE bestand (id int)");
+    expect(await tabelle(name)).toBe("bestand");
+
+    await echteWerkzeuge.legeDatenbankNeuAn(url, name);
+
+    expect(await tabelle(name)).toBeNull();
+  });
+
+  it("rührt eine Datenbank mit fremdem Namen nicht an (AK3)", async () => {
+    await frage(url, `CREATE DATABASE "${fremd}"`);
+    await frage(urlDerTestdatenbank(url, fremd), "CREATE TABLE bestand (id int)");
+
+    await expect(echteWerkzeuge.legeDatenbankNeuAn(url, fremd)).rejects.toThrow(
+      /kein Name einer Testdatenbank/,
+    );
+
+    expect(await tabelle(fremd)).toBe("bestand");
+  });
+
+  it("unterscheidet erreichbar und verweigert", async () => {
+    expect(await echteWerkzeuge.istDatenbankErreichbar(url)).toBe(true);
+    await expect(
+      echteWerkzeuge.istDatenbankErreichbar(urlDerTestdatenbank(url, name)),
+    ).rejects.toMatchObject({ code: "3D000" });
+  });
+});
+
+describe("istDatenbankErreichbar", () => {
+  it("meldet einen Port ohne Server als nicht erreichbar", async () => {
+    const server = createServer();
+    await new Promise<void>((fertig) => server.listen(0, "127.0.0.1", fertig));
+    const { port } = server.address() as { port: number };
+    await new Promise((fertig) => server.close(fertig));
+
+    expect(
+      await echteWerkzeuge.istDatenbankErreichbar(`postgresql://fixture@127.0.0.1:${port}/x`),
+    ).toBe(false);
   });
 });
 
@@ -189,6 +317,7 @@ describe("fuehreLokaleTestsAus", () => {
         legeDatenbankNeuAn: async (_url, name) => {
           schritte.push(`neu anlegen ${name}`);
         },
+        hauptCheckout: () => "/ws/Mein Klon",
         istPortBelegt: async () => portBelegt,
         warte: async () => {},
         melde: (text) => meldungen.push(text),
@@ -228,11 +357,11 @@ describe("fuehreLokaleTestsAus", () => {
   });
 
   it("gibt Unterprozessen nur die Testdatenbank, nie tch_dev (AK3)", async () => {
-    const lauf = baueLauf();
+    const lauf = baueLauf({ erreichbar: [false, true] });
 
     await fuehreLokaleTestsAus(E2E_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
 
-    expect(lauf.umgebungen).toHaveLength(3);
+    expect(lauf.umgebungen).not.toHaveLength(0);
     for (const { DATABASE_URL } of lauf.umgebungen) {
       expect(new Client({ connectionString: DATABASE_URL }).database).toBe(TESTDATENBANK);
     }
@@ -244,11 +373,10 @@ describe("fuehreLokaleTestsAus", () => {
     const code = await fuehreLokaleTestsAus(E2E_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
 
     expect(code).toBe(0);
-    expect(lauf.schritte.slice(1, 3)).toEqual([
-      "pnpm exec drizzle-kit migrate",
-      "pnpm exec tsx db/seed.ts",
-    ]);
-    const [, filter] = lauf.schritte[3].split("--config playwright.lokal.config.ts ");
+    const migriert = lauf.schritte.indexOf("pnpm exec drizzle-kit migrate");
+    expect(migriert).toBeGreaterThan(-1);
+    expect(lauf.schritte.indexOf("pnpm exec tsx db/seed.ts")).toBeGreaterThan(migriert);
+    const [, filter] = lauf.schritte.at(-1)!.split("--config playwright.lokal.config.ts ");
     expect(resolve(REPO_ROOT, "e2e/auth.spec.ts")).toMatch(new RegExp(filter));
     expect(resolve(REPO_ROOT, "e2e/auth.spec.tsx")).not.toMatch(new RegExp(filter));
     expect(resolve(REPO_ROOT, "x/e2e/auth.spec.ts")).not.toMatch(new RegExp(filter));
@@ -283,18 +411,33 @@ describe("fuehreLokaleTestsAus", () => {
     ]);
   });
 
-  it("legt einen fehlenden Container unter dem Projektnamen des Haupt-Repos an (AK3)", async () => {
+  // Compose leitet Projekt und Volume aus dem Ordner der Datei ab: dieselben wie bei `pnpm db:up` im Haupt-Checkout.
+  it("legt einen fehlenden Container mit der Compose-Datei des Haupt-Checkouts an (AK3)", async () => {
     const lauf = baueLauf({ erreichbar: [false, true], scheitertBei: "container inspect" });
 
     const code = await fuehreLokaleTestsAus(DB_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
 
     expect(code).toBe(0);
-    expect(lauf.schritte[2]).toBe("docker compose --project-name tchgastroservices up -d");
+    expect(lauf.schritte).toContain("docker compose --file /ws/Mein Klon/docker-compose.yml up -d");
+  });
+
+  it("nennt bei verweigertem Zugriff .env.local und startet keinen Container (AK8)", async () => {
+    const lauf = baueLauf();
+    lauf.werkzeuge.istDatenbankErreichbar = async () => {
+      throw Object.assign(new Error(LOKALE_URL), { code: "28P01" });
+    };
+
+    const code = await fuehreLokaleTestsAus(DB_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
+
+    expect(code).toBe(1);
+    expect(lauf.schritte).toEqual([]);
+    expect(lauf.meldungen.at(-1)).toMatch(/„Datenbank bereitstellen“.*28P01.*\.env\.local/);
+    expect(lauf.meldungen.join("\n")).not.toContain(KENNWORT);
   });
 
   it.each([
     ["Docker", { erreichbar: [false], scheitertBei: "docker info" }, /Docker läuft nicht/],
-    ["Containerstart", { erreichbar: [false], scheitertBei: "docker start" }, /Container starten/],
+    ["Containerstart", { erreichbar: [false], scheitertBei: "docker start" }, /startet nicht/],
     ["Bereitschaft", { erreichbar: [false] }, /nicht bereit/],
   ])("bricht ohne Tests ab, wenn es hier scheitert: %s (AK8)", async (_fall, lage, meldung) => {
     const lauf = baueLauf(lage);
@@ -307,16 +450,16 @@ describe("fuehreLokaleTestsAus", () => {
   });
 
   it.each([
-    ["drizzle-kit", "Migrieren", 2],
-    ["seed.ts", "Seeden", 3],
-    ["playwright", "E2E-Tests", 4],
-  ])("endet beim Fehlschlag von %s und nennt „%s“ (AK8)", async (kommando, schritt, anzahl) => {
+    ["drizzle-kit", "Migrieren"],
+    ["seed.ts", "Seeden"],
+    ["playwright", "E2E-Tests"],
+  ])("endet beim Fehlschlag von %s und nennt „%s“ (AK8)", async (kommando, schritt) => {
     const lauf = baueLauf({ scheitertBei: kommando });
 
     const code = await fuehreLokaleTestsAus(E2E_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
 
     expect(code).toBe(1);
-    expect(lauf.schritte).toHaveLength(anzahl);
+    expect(lauf.schritte.at(-1)).toContain(kommando);
     expect(lauf.meldungen.at(-1)).toContain(`„${schritt}“`);
   });
 
@@ -335,8 +478,8 @@ describe("fuehreLokaleTestsAus", () => {
   });
 
   it.each([
-    ["nicht lokal", ENTFERNTE_URL, /nicht auf eine lokale Datenbank/],
-    ["fehlt", undefined, /DATABASE_URL.*fehlt/],
+    ["nicht lokal", ENTFERNTE_URL, /nicht auf eine lokale Datenbank.*Pflicht/],
+    ["fehlt",undefined, /DATABASE_URL.*fehlt/],
     ["leer", "", /DATABASE_URL.*fehlt/],
   ])("bricht vor jeder Aktion ab, wenn DATABASE_URL %s ist (AK4)", async (_fall, url, meldung) => {
     const lauf = baueLauf();
