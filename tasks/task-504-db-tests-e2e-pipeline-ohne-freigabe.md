@@ -1,7 +1,7 @@
 # Task 504: db-tests-e2e-pipeline-ohne-freigabe
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -15,16 +15,16 @@ Spec: `docs/specs/spec-504-db-tests-e2e-pipeline-ohne-freigabe.md`
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1 Vitest-Lauf über das Skript führt die DB-Integrationstests mit aus
-- [ ] AK2 Benannte E2E-Specs laufen, auch datenanlegende
-- [ ] AK3 Container wird gestartet, eigene Testdatenbank frisch angelegt und migriert (E2E: geseedet), `tch_dev` unverändert
-- [ ] AK4 Nicht lokale `DATABASE_URL` führt zum Abbruch vor jeder Aktion
-- [ ] AK5 Nicht lokale E2E-Ziel-URL führt zum Abbruch
-- [ ] AK6 Skript gibt keine Werte aus `.env.local` aus
-- [ ] AK7 Belegter Port 3000 führt bei E2E zum Abbruch
-- [ ] AK8 Fehlschlag ergibt Exit-Code ungleich 0 mit genanntem Schritt
+- [x] AK1 Vitest-Lauf über das Skript führt die DB-Integrationstests mit aus
+- [x] AK2 Benannte E2E-Specs laufen, auch datenanlegende
+- [x] AK3 Container wird gestartet, eigene Testdatenbank frisch angelegt und migriert (E2E: geseedet), `tch_dev` unverändert
+- [x] AK4 Nicht lokale `DATABASE_URL` führt zum Abbruch vor jeder Aktion
+- [x] AK5 Nicht lokale E2E-Ziel-URL führt zum Abbruch
+- [x] AK6 Skript gibt keine Werte aus `.env.local` aus
+- [x] AK7 Belegter Port 3000 führt bei E2E zum Abbruch
+- [x] AK8 Fehlschlag ergibt Exit-Code ungleich 0 mit genanntem Schritt
 - [ ] AK9 `/test` läuft im Pipeline-Lauf ohne Freigabe durch
-- [ ] AK10 Zwei Worktrees mit verschiedenen Migrationen stören sich nicht
+- [x] AK10 Zwei Worktrees mit verschiedenen Migrationen stören sich nicht
 
 ## Technische Notizen
 Entscheidung: [ADR-070](../docs/adr/070-lokale-tests-gegen-eigene-testdatenbank.md).
@@ -49,6 +49,23 @@ Entscheidung: [ADR-070](../docs/adr/070-lokale-tests-gegen-eigene-testdatenbank.
 
 **Testen ohne Infrastruktur:** Argumentprüfung, Namens- und URL-Ableitung, Löschschutz und Schrittfolge als reine Funktionen
 bzw. mit injiziertem Prozess-Starter. AK1–AK3, AK7 und AK10 zusätzlich einmal echt gegen Docker belegen.
+
+**Nachweise aus `/implement` (2027-01-01, echte Läufe gegen Docker):**
+- AK1/AK3: `db` bei gestopptem Container: Container gestartet, 2390 Tests grün, keiner übersprungen. Der Dump von `tch_dev` war
+  vor und nach den folgenden Läufen gleich. Der Zweig „Container fehlt ganz" (`docker compose … up`) ist nur per Unit-Test
+  belegt; ein echter Lauf hätte das Löschen des vorhandenen Containers verlangt.
+- AK2: `e2e` mit `auth.spec.ts` und `teilnehmer-anlegen.spec.ts` (datenanlegend): 6 Tests grün.
+- AK5/AK7: Abbruch mit Exit-Code 1 bei fremder Ziel-URL und bei fremdem Server auf Port 3000.
+- AK6: Ein Probe-`AUTH_SECRET` und Postgres-URLs kamen in der Ausgabe des E2E-Laufs nicht vor.
+- AK10: gleichzeitiger Lauf mit einer Worktree-Kopie samt Zusatzmigration: 14 bzw. 15 Migrationen, die Zusatztabelle nur in
+  der Kopie. Mit kaputter Migration: Exit-Code 1, kein Testlauf.
+- AK9 bleibt offen bis zum `/test`-Schritt des automatischen Laufs (Spec, „Offene Fragen").
+
+**Entscheidungen aus `/implement`:**
+- Port 3000 prüft das Skript vor jeder Aktion; `next dev --port 3000` verhindert zusätzlich das Ausweichen auf 3001.
+- Specs gehen als verankerte Regex an Playwright, weil es Dateiangaben als Muster auf den ganzen Pfad liest.
+- Ein nicht lokales E2E-Ziel (AK5) fängt der vorhandene Schutz beim Laden der Playwright-Konfiguration ab: nach dem
+  Vorbereiten der Testdatenbank, aber vor Server und Tests.
 
 ## Offene Fragen
 Keine.
