@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -89,7 +89,9 @@ Stand `/test` (2027-01-01, Commit `23abd86`):
 - `pnpm test:coverage`: 2121 grün, 0 rot, **205 übersprungen** (ohne DB); Lines 94,02 %, Branches 97,05 %.
 - **Offen:** DB-Tests (u. a. AK9) und `e2e/kassieren-konflikt.spec.ts` (AK10) liefen in diesem Schritt nicht, beide
   Kommandos brauchten eine Freigabe. Die grünen Läufe unter „Umsetzung“ stammen von vor `23abd86`; der Commit ändert
-  keinen Produktionscode und keine DB- oder E2E-Tests. Darum bleibt „Tests vollständig“ offen.
+  keinen Produktionscode und keine DB- oder E2E-Tests. Darum blieb „Tests vollständig“ zunächst offen.
+- **Nachgeholt (2027-01-01, Commit `2ba9adb`, interaktive Session):** `pnpm dotenv -e .env.local -- vitest run`
+  2326/2326 grün, 0 übersprungen; `e2e/kassieren-konflikt.spec.ts` mit `E2E_DATEN=1` 1/1 grün.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
