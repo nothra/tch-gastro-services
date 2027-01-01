@@ -182,15 +182,15 @@ sammelt **#401**.
 | Datei | Ist | Soll | Ziel |
 |---|---|---|---|
 | `app/veranstaltung/KatalogWechsel.tsx:47` | Busy „Speichern …" (Button „Katalog wechseln") | „Wechseln …" | #401 |
-| `app/veranstaltung/actions.ts:346` (Text aus `nichtsAngelegt`, `:103–106`) | „Bereits erfasst: <Namen>. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: <Namen> bereits hinzugefügt. Es wurde niemand hinzugefügt." | #401 |
-| `app/veranstaltung/actions.ts:342` (Text aus `nichtsAngelegt`, `:103–106`) | „Nicht mehr wählbar: <Namen>. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: <Namen> nicht mehr wählbar. Es wurde niemand hinzugefügt." | #401 |
-| `app/veranstaltung/actions.ts:100` | „Bereits erfasst: jemand aus der Auswahl wurde gerade auf einem anderen Gerät erfasst. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: jemand aus der Auswahl wurde gerade auf einem anderen Gerät hinzugefügt. Es wurde niemand hinzugefügt." | #401 |
+| `app/veranstaltung/actions.ts:362` (Text aus `nichtsAngelegt`, `:112–115`) | „Bereits erfasst: <Namen>. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: <Namen> bereits hinzugefügt. Es wurde niemand hinzugefügt." | #401 |
+| `app/veranstaltung/actions.ts:358` (Text aus `nichtsAngelegt`, `:112–115`) | „Nicht mehr wählbar: <Namen>. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: <Namen> nicht mehr wählbar. Es wurde niemand hinzugefügt." | #401 |
+| `app/veranstaltung/actions.ts:109` | „Bereits erfasst: jemand aus der Auswahl wurde gerade auf einem anderen Gerät erfasst. Es wurde niemand hinzugefügt." | „Hinzufügen nicht möglich: jemand aus der Auswahl wurde gerade auf einem anderen Gerät hinzugefügt. Es wurde niemand hinzugefügt." | #401 |
 | `app/veranstaltung/VeranstaltungAnlegen.tsx:77` | Busy „Speichern …" (Button „Anlegen") | „Anlegen …" | #401 |
 | `app/verwaltung/teilnehmer/TeilnehmerAnlegen.tsx:44` | Busy „Speichern …" (Button „Anlegen") | „Anlegen …" | #401 |
 | `app/verwaltung/teilnehmer/schema.ts:15` | „Anzeigename ist erforderlich." (Feld heißt seit #404 „Name") | „Name ist erforderlich." | #401 |
 | `app/verwaltung/teilnehmer/schema.ts:16` | „Anzeigename ist zu lang." (Feld heißt seit #404 „Name") | „Name ist zu lang." | #401 |
-| `app/veranstaltung/KassiereZeileForm.tsx:67` | Busy „Speichern …" (Button „Kassieren") | „Kassieren …" | #401 |
-| `app/veranstaltung/KassiereZeileForm.tsx:53` | „Erhalten (EUR)" | „Erhalten (€)" | #401 |
+| `app/veranstaltung/KassiereZeileForm.tsx:87` | Busy „Speichern …" (Button „Kassieren") | „Kassieren …" | #401 |
+| `app/veranstaltung/KassiereZeileForm.tsx:73` | „Erhalten (EUR)" | „Erhalten (€)" | #401 |
 | `app/verwaltung/katalog/CatalogFields.tsx:45` | „Preis (EUR)" | „Preis (€)" | #401 |
 | `app/theke/[token]/IdentityGate.tsx:177` | „Bitte wählen…" | „Bitte wählen …" | #401 |
 | `app/verwaltung/theke/ThekeSetup.tsx:24` | „… ein erneutes Einrichten legt nicht doppelt an." | „… ein erneutes Anlegen legt nicht doppelt an." | #401 |
@@ -212,6 +212,6 @@ Grep auf den Ist-Text).
 | `app/veranstaltung/[id]/ArbeitsschrittKacheln.tsx:12` | „Verzehr erfassen" | Mengen eintragen = erfassen |
 | `app/verwaltung/teilnehmer/TeilnehmerRow.tsx:83`, `app/verwaltung/katalog/CatalogRow.tsx:93` | „Aktivieren" | umschalten = (de)aktivieren |
 | `app/veranstaltung/AuslageForm.tsx:23` | „Bitte wählen …" | Platzhalter mit Leerzeichen |
-| `app/veranstaltung/[id]/kassieren/page.tsx:233` | „← Verzehr erfassen" | Zurück-Link, Pfeil vor dem Ziel |
+| `app/veranstaltung/[id]/kassieren/page.tsx:229` | „← Verzehr erfassen" | Zurück-Link, Pfeil vor dem Ziel |
 | `app/_verzehr/VerzehrEinzelansicht.tsx:156` | „Nächste Person →" | Weiter-Aktion, Pfeil nach dem Ziel |
 | `app/theke/[token]/IdentityGate.tsx:235` | „Wer bist du?" | Anrede Du |

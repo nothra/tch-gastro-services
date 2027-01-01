@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./index";
 import { runAtomic, type SqlExecutor } from "./atomic";
 import {
@@ -307,17 +307,23 @@ export function listZeilen(veranstaltungId: string): Promise<VeranstaltungZeile[
 
 // Setzt/löscht den bar kassierten Betrag einer Zeile (F8, #55, ADR-033 D6). `null` = Erhalten
 // zurücksetzen (noch nicht kassiert). `undefined`, wenn die Zeile nicht zu dieser Veranstaltung
-// gehört oder die Veranstaltung nicht offen ist. Der Zeilenstatus (bezahlt/offen) wird NICHT
-// gespeichert – er ist aus erhalten/verzehr abgeleitet (ADR-033 D1).
+// gehört, die Veranstaltung nicht offen ist oder der gespeicherte Betrag nicht mehr `bekanntCents`
+// ist – dann hat ein anderes Gerät ihn geändert (ADR-069 D1). Der Zeilenstatus (bezahlt/offen) wird
+// NICHT gespeichert – er ist aus erhalten/verzehr abgeleitet (ADR-033 D1).
 export async function setErhalten(
   zeileId: string,
   veranstaltungId: string,
   erhaltenCents: number | null,
+  bekanntCents: number | null,
 ): Promise<VeranstaltungZeile | undefined> {
+  const betragUnveraendert =
+    bekanntCents === null
+      ? isNull(veranstaltungZeile.erhaltenCents)
+      : eq(veranstaltungZeile.erhaltenCents, bekanntCents);
   const [updated] = await db
     .update(veranstaltungZeile)
     .set({ erhaltenCents, updatedAt: new Date() })
-    .where(zeileOffenerVeranstaltung(zeileId, veranstaltungId))
+    .where(and(zeileOffenerVeranstaltung(zeileId, veranstaltungId), betragUnveraendert))
     .returning();
   return updated;
 }

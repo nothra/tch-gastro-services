@@ -265,7 +265,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const item = await trackItem("Theken-Cola", 250);
 
     expect((await adjustMenge(zeile.id, theke.id, item.id, 1))?.menge).toBe(1);
-    expect((await setErhalten(zeile.id, theke.id, 250))?.erhaltenCents).toBe(250);
+    expect((await setErhalten(zeile.id, theke.id, 250, null))?.erhaltenCents).toBe(250);
     expect((await removeZeile(zeile.id, theke.id))?.id).toBe(zeile.id);
   });
 
@@ -311,7 +311,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const gelisteteIds = async () => (await listZeilen(v.id)).map((zeile) => zeile.id);
     expect(await gelisteteIds()).toEqual(erwartet);
 
-    await setErhalten(angelegteIds[0], v.id, 250);
+    await setErhalten(angelegteIds[0], v.id, 250, null);
 
     expect(await gelisteteIds()).toEqual(erwartet);
   });
@@ -428,12 +428,30 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const person = await trackTeilnehmer("Hilde");
     const zeile = await zeileAnlegen(v.id, person);
 
-    const set = await setErhalten(zeile.id, v.id, 1500);
+    const set = await setErhalten(zeile.id, v.id, 1500, null);
     expect(set?.erhaltenCents).toBe(1500);
 
     // `null` = Erhalten zurücksetzen (noch nicht kassiert) – von „0 kassiert" unterschieden.
-    const reset = await setErhalten(zeile.id, v.id, null);
+    const reset = await setErhalten(zeile.id, v.id, null, 1500);
     expect(reset?.erhaltenCents).toBeNull();
+  });
+
+  // spec-502 AK3–AK5, ADR-069 D1: geschrieben wird nur, wenn der bekannte Betrag noch gespeichert ist.
+  it.each<[string, number | null, number | null]>([
+    ["inzwischen kassiert", 500, null],
+    ["inzwischen geändert", 500, 300],
+    ["inzwischen entfernt", null, 300],
+    ["0 kassiert statt nicht kassiert", 0, null],
+    ["nicht kassiert statt 0 kassiert", null, 0],
+  ])("should_keepStoredErhalten_when_bekanntDiffers (%s)", async (_name, gespeichert, bekannt) => {
+    const v = await trackVeranstaltung(datierte());
+    const zeile = await zeileAnlegen(v.id, await trackTeilnehmer("Konrad"));
+    await setErhalten(zeile.id, v.id, gespeichert, null);
+
+    expect(await setErhalten(zeile.id, v.id, 800, bekannt)).toBeUndefined();
+
+    const [unveraendert] = await listZeilen(v.id);
+    expect(unveraendert.erhaltenCents).toBe(gespeichert);
   });
 
   it("should_notSetErhaltenOfOtherVeranstaltung_when_veranstaltungIdMismatch", async () => {
@@ -443,7 +461,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const zeile = await zeileAnlegen(fremde.id, person);
 
     // IDOR-Bindung (Codify #51): die veranstaltungId muss zur Zeile passen, sonst kein Schreibzugriff.
-    const updated = await setErhalten(zeile.id, eigene.id, 999);
+    const updated = await setErhalten(zeile.id, eigene.id, 999, null);
 
     expect(updated).toBeUndefined();
     const [unchanged] = await listZeilen(fremde.id);
@@ -631,7 +649,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("Cola", 250);
     await adjustMenge(zeile.id, v.id, item.id, 1);
-    await setErhalten(zeile.id, v.id, 250);
+    await setErhalten(zeile.id, v.id, 250, null);
 
     const closed = await abschliessenVeranstaltung(v.id, AKTEUR);
     expect(closed?.status).toBe("abgeschlossen");
@@ -667,7 +685,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("FremdkatalogBier", 250, fremder.id);
     await adjustMenge(zeile.id, v.id, item.id, 2);
-    await setErhalten(zeile.id, v.id, 500);
+    await setErhalten(zeile.id, v.id, 500, null);
 
     // (1) Auflösung: der Join findet den Artikel über seine global eindeutige id.
     expect((await listPositionen(v.id)).find((p) => p.catalogItemId === item.id)).toMatchObject({
@@ -708,7 +726,7 @@ describe.skipIf(!hasDb)("veranstaltung data-layer (integration)", () => {
     const zeile = await zeileAnlegen(v.id, person);
     const item = await trackItem("Fanta", 250);
     await adjustMenge(zeile.id, v.id, item.id, 1);
-    await setErhalten(zeile.id, v.id, 250);
+    await setErhalten(zeile.id, v.id, 250, null);
     await abschliessenVeranstaltung(v.id, AKTEUR);
     await updateItem(item.id, STANDARD_CATALOG_ID, {
       name: item.name,

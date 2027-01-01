@@ -354,37 +354,61 @@ describe("auslageStatusSchema", () => {
 });
 
 describe("kassiereSchema", () => {
+  const OHNE_BEKANNTEN_BETRAG = "Kassieren nicht möglich: bitte die Seite neu laden.";
+
+  // spec-502 F3, ADR-069 D2: der bekannte Betrag kommt in Cent, leer heißt „nicht kassiert".
+  it.each<[string, number | null]>([
+    ["", null],
+    ["0", 0],
+    ["500", 500],
+    ["2147483647", 2_147_483_647],
+  ])("should_parseBekannt_when_%o", (bekannt, erwartet) => {
+    const result = kassiereSchema.safeParse({ erhalten: "", bekannt });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.bekannt).toBe(erwartet);
+  });
+
+  it.each([null, undefined, " ", "abc", "-5", "5,00", "5.5", "1e3", "2147483648"])(
+    "should_rejectBekannt_when_%o",
+    (bekannt) => {
+      // Ein fehlendes Feld darf nie als „nicht kassiert" durchgehen.
+      const result = kassiereSchema.safeParse({ erhalten: "5", bekannt });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(firstIssueMessage(result.error)).toBe(OHNE_BEKANNTEN_BETRAG);
+    },
+  );
+
   it("should_parseEuroToCents_when_validAmount", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "12,50" });
+    const result = kassiereSchema.safeParse({ erhalten: "12,50", bekannt: "" });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.erhalten).toBe(1250);
   });
 
   it("should_mapToNull_when_erhaltenEmpty", () => {
     // Leer = „noch nicht kassiert" → NULL (unterscheidet sich von „0 kassiert", ADR-033 D1).
-    const result = kassiereSchema.safeParse({ erhalten: "" });
+    const result = kassiereSchema.safeParse({ erhalten: "", bekannt: "" });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.erhalten).toBeNull();
   });
 
   it("should_acceptZero_when_erhaltenIsZero", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "0" });
+    const result = kassiereSchema.safeParse({ erhalten: "0", bekannt: "" });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.erhalten).toBe(0);
   });
 
   it("should_reject_when_negativeAmount", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "-5" });
+    const result = kassiereSchema.safeParse({ erhalten: "-5", bekannt: "" });
     expect(result.success).toBe(false);
   });
 
   it("should_reject_when_notANumber", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "abc" });
+    const result = kassiereSchema.safeParse({ erhalten: "abc", bekannt: "" });
     expect(result.success).toBe(false);
   });
 
   it("should_nameFormat_when_invalidAmount", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "1,234" });
+    const result = kassiereSchema.safeParse({ erhalten: "1,234", bekannt: "" });
     // Ohne diese Ablehnungs-Assertion würde der Test still grün bleiben, falls das Schema
     // "1,234" versehentlich akzeptierte (der if-Block würde übersprungen, Review-Finding W5).
     expect(result.success).toBe(false);
@@ -395,7 +419,7 @@ describe("kassiereSchema", () => {
   });
 
   it("should_reject_when_aboveInt4Max", () => {
-    const result = kassiereSchema.safeParse({ erhalten: "99999999999" });
+    const result = kassiereSchema.safeParse({ erhalten: "99999999999", bekannt: "" });
     expect(result.success).toBe(false);
     if (!result.success) expect(firstIssueMessage(result.error)).toBe("Betrag ist zu hoch.");
   });

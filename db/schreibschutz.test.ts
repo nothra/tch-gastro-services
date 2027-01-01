@@ -43,6 +43,7 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 const PREFIX = "__test__schreibschutz-";
 const AKTEUR = { userId: null, name: `${PREFIX}Vera` };
 const COLA_CENTS = 250;
+const BEZAHLT_CENTS = 2 * COLA_CENTS;
 const createdVeranstaltungen: string[] = [];
 
 async function neueVeranstaltung() {
@@ -82,7 +83,7 @@ async function bezahlteVeranstaltung() {
   const cola = await neuerArtikel("Cola", COLA_CENTS);
   const bier = await neuerArtikel("Bier", 300);
   await db.insert(verzehrPosition).values({ zeileId: zeile.id, catalogItemId: cola.id, menge: 2 });
-  await setErhalten(zeile.id, v.id, 2 * COLA_CENTS);
+  await setErhalten(zeile.id, v.id, BEZAHLT_CENTS, null);
   const auslage = await auslageAnlegen({
     veranstaltungId: v.id,
     teilnehmerId: zeile.teilnehmerId,
@@ -110,8 +111,8 @@ const SCHREIBWEGE: [string, (f: Fixture) => Promise<unknown>][] = [
   ["adjustMenge (bestehend, +1)", (f) => adjustMenge(f.zeile.id, f.id, f.cola.id, 1)],
   ["adjustMenge (bestehend, -1)", (f) => adjustMenge(f.zeile.id, f.id, f.cola.id, -1)],
   ["adjustMenge (neue Position)", (f) => adjustMenge(f.zeile.id, f.id, f.bier.id, 1)],
-  ["setErhalten (Betrag)", (f) => setErhalten(f.zeile.id, f.id, 9900)],
-  ["setErhalten (zurückgenommen)", (f) => setErhalten(f.zeile.id, f.id, null)],
+  ["setErhalten (Betrag)", (f) => setErhalten(f.zeile.id, f.id, 9900, BEZAHLT_CENTS)],
+  ["setErhalten (zurückgenommen)", (f) => setErhalten(f.zeile.id, f.id, null, BEZAHLT_CENTS)],
   [
     "createAuslage",
     (f) =>
@@ -339,6 +340,66 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
     expect(positionen.find((p) => p.catalogItemId === f.bier.id)?.menge).toBe(12);
   });
 
+  // spec-502 AK9, ADR-069 D1: zwei Geräte gehen vom selben Betrag aus und kassieren gleichzeitig.
+  describe("Kassieren auf zwei Geräten", () => {
+    const erhaltenIn = async (veranstaltungId: string) =>
+      (await listZeilen(veranstaltungId))[0].erhaltenCents;
+
+    const kassiereAmZweitenGeraet = (zeileId: string, cents: number) => (client: PoolClient) =>
+      client.query("update veranstaltung_zeile set erhalten_cents = $2 where id = $1", [
+        zeileId,
+        cents,
+      ]);
+
+    async function zeileMitErhalten(erhalten: number | null) {
+      const v = await neueVeranstaltung();
+      const zeile = await neueZeile(v.id, "Anna");
+      if (erhalten !== null) await setErhalten(zeile.id, v.id, erhalten, null);
+      return { id: v.id, zeile };
+    }
+
+    it.each<[string, number | null]>([
+      ["nicht kassiert", null],
+      ["Betrag vorhanden", 300],
+    ])("should_keepOtherAmount_when_otherDeviceCommitsDuringWrite (%s)", async (_name, bekannt) => {
+      const { id, zeile } = await zeileMitErhalten(bekannt);
+
+      const { ergebnis, gewartet } = await ueberlappend(
+        kassiereAmZweitenGeraet(zeile.id, 500),
+        () => setErhalten(zeile.id, id, 800, bekannt),
+      );
+
+      expect(gewartet).toBe(true);
+      expect(ergebnis).toBeUndefined();
+      expect(await erhaltenIn(id)).toBe(500);
+    });
+
+    it("should_write_when_otherDeviceRollsBackDuringWrite", async () => {
+      const { id, zeile } = await zeileMitErhalten(null);
+
+      const { ergebnis } = await ueberlappend(
+        kassiereAmZweitenGeraet(zeile.id, 500),
+        () => setErhalten(zeile.id, id, 800, null),
+        "rollback",
+      );
+
+      expect(ergebnis?.erhaltenCents).toBe(800);
+    });
+
+    it("should_storeExactlyOneAmount_when_bothUseDataLayer", async () => {
+      const { id, zeile } = await zeileMitErhalten(null);
+
+      const ergebnisse = await Promise.all([
+        setErhalten(zeile.id, id, 500, null),
+        setErhalten(zeile.id, id, 800, null),
+      ]);
+
+      const gespeichert = ergebnisse.filter((ergebnis) => ergebnis !== undefined);
+      expect(gespeichert).toHaveLength(1);
+      expect(await erhaltenIn(id)).toBe(gespeichert[0].erhaltenCents);
+    });
+  });
+
   describe("Abschluss", () => {
     const sperreVeranstaltung = (client: PoolClient, id: string) =>
       client.query("select id from veranstaltung where id = $1 for share", [id]);
@@ -471,7 +532,7 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
         const strich = () => adjustMenge(f.zeile.id, f.id, f.cola.id, 1);
         const [closed, bezahlt, ...striche] = await Promise.all([
           abschliessenVeranstaltung(f.id, AKTEUR),
-          setErhalten(f.zeile.id, f.id, (menge + 3) * COLA_CENTS),
+          setErhalten(f.zeile.id, f.id, (menge + 3) * COLA_CENTS, menge * COLA_CENTS),
           strich(),
           strich(),
           strich(),
@@ -489,7 +550,9 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
           expect(bezahlt).toBeDefined();
           expect(striche.every(Boolean)).toBe(true);
         }
-        await setErhalten(f.zeile.id, f.id, menge * COLA_CENTS);
+        // Ob der Betrag dieser Runde gespeichert ist, hängt vom Ausgang ab – deshalb nachlesen.
+        const [{ erhaltenCents }] = await listZeilen(f.id);
+        await setErhalten(f.zeile.id, f.id, menge * COLA_CENTS, erhaltenCents);
       }
 
       // Ohne einen gelungenen Abschluss liefen die Prüfungen im ersten Zweig nie.
@@ -581,7 +644,7 @@ describe.skipIf(!hasDb)("Schreibschutz bei gleichzeitigen Zugriffen (integration
       const v = await neueVeranstaltung();
       for (const [z, { erhalten, positionen }] of zeilen.entries()) {
         const zeile = await neueZeile(v.id, `Zeile ${z}`);
-        await setErhalten(zeile.id, v.id, erhalten);
+        await setErhalten(zeile.id, v.id, erhalten, null);
         for (const [p, { menge, preis, eingefroren }] of positionen.entries()) {
           const item = await neuerArtikel(`Artikel ${z}-${p}`, preis);
           await db.insert(verzehrPosition).values({

@@ -116,11 +116,16 @@ export const auslageStatusSchema = z.object({
 
 export type AuslageStatusInput = z.infer<typeof auslageStatusSchema>;
 
+const BEKANNT_UNGUELTIG = "Kassieren nicht möglich: bitte die Seite neu laden.";
+
 // Zod-Grenze für das Kassieren (F8, #55, ADR-033 D6). `erhalten` durchläuft den Money-Seam
 // (`parseEuroToCents`) wie Katalogpreis/Auslage, mit int4-Obergrenze (Codify #49). Anders als bei
 // der Auslage ist `0` gültig (jemand zahlt nichts), und leer wird zu `null` normalisiert = „noch
 // nicht kassiert" (ADR-033 D1). Der EURO_INPUT_RE lässt keine negativen Werte zu (Fehlerszenario
 // „Betrag ≥ 0"); die DB-CHECK sichert es zusätzlich fail-closed ab.
+//
+// `bekannt` ist der Betrag in Cent, von dem das Gerät ausgeht; leer = nicht kassiert (ADR-069 D2).
+// Ein FEHLENDES Feld wird abgelehnt: als „leer" gedeutet, könnte es eine fremde Zahlung verdecken.
 export const kassiereSchema = z.object({
   erhalten: z
     .string()
@@ -131,6 +136,11 @@ export const kassiereSchema = z.object({
     )
     .transform((value) => (value === "" ? null : parseEuroToCents(value)))
     .refine((cents) => cents === null || cents <= INT4_MAX, "Betrag ist zu hoch."),
+  bekannt: z
+    .string({ error: BEKANNT_UNGUELTIG })
+    .regex(/^\d*$/, BEKANNT_UNGUELTIG)
+    .transform((value) => (value === "" ? null : Number(value)))
+    .refine((cents) => cents === null || cents <= INT4_MAX, BEKANNT_UNGUELTIG),
 });
 
 export type KassiereInput = z.infer<typeof kassiereSchema>;
