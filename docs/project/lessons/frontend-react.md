@@ -477,3 +477,13 @@ Popover-API voraus; kein Test stellte ihr Fehlen nach.
 - **Ergänzt die #374-Lesson:** jsdom kennt die API nicht, Unit-Tests durchlaufen also den **Rückfall**. Den nativen Weg
   im Test durch Setzen der Eigenschaft am Prototyp nachstellen; sein echtes Verhalten bleibt Playwright-Sache.
 - Neue Plattform-APIs gegen die Browser-Mindestversion der ADR prüfen (ADR-057, ADR-061).
+
+### Zurückgehaltener Serverwert: auch die zurückgenommene Eingabe prüfen (aus #502, Review-Nitpick)
+
+**Smell:** Das Feld „Erhalten“ hält neue Serverdaten zurück, solange eine Eingabe läuft. Tippt A „8“, erhält dann 5,00 €
+aus einem anderen Gerät und leert das Feld wieder, läuft keine Eingabe mehr – das Feld bleibt trotzdem leer. Überschrieben
+wird nichts (der Konfliktschutz greift beim Speichern), die Anzeige ist aber veraltet. In #502 bewusst so belassen.
+
+**Regel:** Hält ein Zustand Serverwerte während einer Eingabe zurück, die Übergangstabelle um den Fall „Eingabe
+zurückgenommen“ ergänzen und entscheiden, ob der zurückgehaltene Wert dann übernommen wird. Die Entscheidung in ADR oder
+Spec festhalten und mit einem Reducer-Test belegen.

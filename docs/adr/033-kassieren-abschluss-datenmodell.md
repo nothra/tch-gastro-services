@@ -199,6 +199,8 @@ unit-testbar ohne DB. **Single source** für **Anzeige und Abschluss-Gate** (D3)
   - `kassiereZeileAction(veranstaltungId, prev, formData)` → `{ ok } | { error }`:
     `requireRole("veranstalter")`; Zod (`erhalten` via `parseEuroToCents`, `≥ 0`, `≤ INT4_MAX`, leer ⇒
     `NULL`); Veranstaltung `offen`; IDOR-`getZeile`; `setErhalten`; `revalidatePath(kassierenPath)`.
+    > **Nachtrag (#502, [ADR-069](069-kassieren-konfliktschutz-bekannter-betrag.md)):** Beide verlangen zusätzlich den
+    > bekannten Betrag und schreiben nur, wenn er noch gespeichert ist.
   - **`setStatusAction` wird erweitert:** von `Promise<void>` (still) auf einen **Rückgabe-State**
     (`{ ok } | { error }`), der beim Abschluss die Ablehnung „N Zeile(n) offen" transportiert; ruft
     `abschliessenVeranstaltung`/`wiedereroeffnenVeranstaltung`. Aufrufer (`StatusToggle`) auf

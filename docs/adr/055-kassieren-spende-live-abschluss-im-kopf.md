@@ -60,6 +60,9 @@ Protokoll.
   der Verzehr zwischen Rendern und Absenden (anderes Gerät), kann die Meldung kurz vom
   revalidierten Seitenstand abweichen; dieser ist maßgeblich und erscheint nach dem
   `revalidatePath` ohnehin.
+  > **Nachtrag (#502, [ADR-069](069-kassieren-konfliktschutz-bekannter-betrag.md)):** Bei einem
+  > Konflikt speichert die Action nichts und meldet stattdessen den aktuellen Betrag im Feld
+  > `konflikt`.
 - Die Meldung ist ein `Notice` (#368) statt „Gespeichert."; Fehler erscheinen als `Notice` im
   Fehler-Ton.
   > **Nachtrag (#372, [ADR-058](058-toast-rueckmeldung-react-hot-toast-bestaetigen-sperrgruende.md)

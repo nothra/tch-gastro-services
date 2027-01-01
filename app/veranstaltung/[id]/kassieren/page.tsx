@@ -3,7 +3,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { hasRole } from "@/lib/authz";
 import type { Kasse, VeranstaltungEreignis, VeranstaltungZeile } from "@/db/schema";
-import { centsToEuroInput, formatCents } from "@/lib/money";
+import { formatCents } from "@/lib/money";
 import { getVeranstaltung, listZeilen } from "@/db/veranstaltung";
 import { listPositionen } from "@/db/verzehr";
 import { listAuslagen } from "@/db/auslage";
@@ -153,11 +153,7 @@ export default async function KassierenPage({
                       <KassiereZeileForm
                         action={kassiereAction}
                         zeileId={zeile.id}
-                        initialErhalten={
-                          kassier.erhaltenCents === null
-                            ? ""
-                            : centsToEuroInput(kassier.erhaltenCents)
-                        }
+                        erhaltenCents={kassier.erhaltenCents}
                         verzehrGesamtCents={kassier.verzehrGesamtCents}
                         // Nur die Zeile des Personenbezugs fordert den Fokus an (#308 AK3) – sonst
                         // zöge ihn bei vielen Teilnehmern die letzte gerenderte Zeile an sich.

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAnyRole, requireRole } from "@/lib/authz";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { firstIssueMessage } from "@/lib/form-errors";
+import { formatCents } from "@/lib/money";
 import { selfServiceVerzehrRateLimiter } from "@/lib/rate-limit";
 import { getTeilnehmer, getTeilnehmerByIds } from "@/db/teilnehmer";
 import { getCatalogById, getCatalogItem } from "@/db/catalog";
@@ -92,6 +93,9 @@ export type VeranstaltungFormState = {
   // Nur `kassiereZeileAction`: der soeben gespeicherte Betrag für die Rückmeldung (ADR-055 D2);
   // `null` heißt „Kassieren zurückgenommen".
   erhaltenCents?: number | null;
+  // Nur `kassiereZeileAction`: ein anderes Gerät hat den Betrag inzwischen geändert; gespeichert ist
+  // jetzt `aktuellCents` (ADR-069 D3). Steht immer zusammen mit `error`.
+  konflikt?: { aktuellCents: number | null };
   // Nur `createWalkInAction`: die überstimmbare Duplikat-Warnung, gebunden an diesen Namen
   // (ADR-022, spec-404 AK4.3, spec-416).
   duplikatName?: string;
@@ -143,13 +147,18 @@ async function assertVeranstaltungAenderbar(id: string): Promise<string | undefi
   return undefined;
 }
 
+// Die Meldung, falls die Veranstaltung weg oder nicht offen ist, sonst `undefined`.
+async function schreibsperreMeldung(veranstaltungId: string): Promise<string | undefined> {
+  const aktuell = await getVeranstaltung(veranstaltungId);
+  if (!aktuell) return NOT_FOUND;
+  return aktuell.status === "offen" ? undefined : NOT_OFFEN;
+}
+
 // Warum ein Schreibvorgang nichts traf, obwohl der Vor-Check eine offene Veranstaltung sah (#387,
 // ADR-066 D6): liest den Stand neu und meldet „abgeschlossen" nur, wenn sie es wirklich ist, sonst
 // `sonst` (das Ziel ist weg).
 async function ursacheNichtGeschrieben(veranstaltungId: string, sonst: string): Promise<string> {
-  const aktuell = await getVeranstaltung(veranstaltungId);
-  if (!aktuell) return NOT_FOUND;
-  return aktuell.status === "offen" ? sonst : NOT_OFFEN;
+  return (await schreibsperreMeldung(veranstaltungId)) ?? sonst;
 }
 
 // Dasselbe für Anlagen: Sie haben kein Ziel, das weg sein könnte, sondern hängen allein am Status.
@@ -571,6 +580,7 @@ export async function setStatusAction(
 // ist serverseitig gebunden (`.bind(null, id)`, analog `adjustVerzehrAction`). Fail-closed:
 // Veranstalter-Rolle, offene Veranstaltung, IDOR-Bindung der Zeile (Codify #51). Der Zeilenstatus
 // (bezahlt/offen) und die Spende werden NICHT gespeichert – sie sind abgeleitet (ADR-033 D1).
+// Hat ein anderes Gerät den Betrag inzwischen geändert, speichert die Data-Layer nichts (ADR-069).
 export async function kassiereZeileAction(
   veranstaltungId: string,
   _prevState: VeranstaltungFormState | undefined,
@@ -581,8 +591,12 @@ export async function kassiereZeileAction(
   const zeileId = String(formData.get("zeileId") ?? "");
   if (!zeileId) return { error: ZEILE_NOT_FOUND };
 
-  const parsed = kassiereSchema.safeParse({ erhalten: formData.get("erhalten") ?? "" });
+  const parsed = kassiereSchema.safeParse({
+    erhalten: formData.get("erhalten") ?? "",
+    bekannt: formData.get("bekannt"),
+  });
   if (!parsed.success) return { error: firstIssueMessage(parsed.error) };
+  const { erhalten, bekannt } = parsed.data;
 
   const ziel = await getVeranstaltung(veranstaltungId);
   if (!ziel) return { error: NOT_FOUND };
@@ -592,12 +606,35 @@ export async function kassiereZeileAction(
   const zeile = await getZeile(zeileId, veranstaltungId);
   if (!zeile) return { error: ZEILE_NOT_FOUND };
 
-  const updated = await setErhalten(zeileId, veranstaltungId, parsed.data.erhalten);
-  if (!updated) return { error: await ursacheNichtGeschrieben(veranstaltungId, ZEILE_NOT_FOUND) };
+  const updated = await setErhalten(zeileId, veranstaltungId, erhalten, bekannt);
+  if (!updated) return kassierenAbgelehnt(zeileId, veranstaltungId);
 
   revalidatePath(kassierenPath(veranstaltungId));
   // Der normalisierte, tatsächlich gespeicherte Wert – nicht die Roheingabe (ADR-055 D2).
-  return { ok: true, erhaltenCents: parsed.data.erhalten };
+  return { ok: true, erhaltenCents: erhalten };
+}
+
+// Warum das Kassieren nichts traf (ADR-069 D3): Veranstaltung weg oder zu, Zeile weg, sonst Konflikt
+// mit dem frisch gelesenen Betrag. Nur beim Konflikt wird neu gerendert, damit Badge und Summen zum
+// Hinweis passen.
+async function kassierenAbgelehnt(
+  zeileId: string,
+  veranstaltungId: string,
+): Promise<VeranstaltungFormState> {
+  const sperre = await schreibsperreMeldung(veranstaltungId);
+  if (sperre) return { error: sperre };
+  const zeile = await getZeile(zeileId, veranstaltungId);
+  if (!zeile) return { error: ZEILE_NOT_FOUND };
+
+  const aktuellCents = zeile.erhaltenCents;
+  revalidatePath(kassierenPath(veranstaltungId));
+  return { error: betragGeaendertMeldung(aktuellCents), konflikt: { aktuellCents } };
+}
+
+function betragGeaendertMeldung(aktuellCents: number | null): string {
+  const aenderung =
+    aktuellCents === null ? "entfernt" : `auf ${formatCents(aktuellCents)} geändert`;
+  return `Kassieren nicht möglich: Der Betrag wurde inzwischen ${aenderung}.`;
 }
 
 // Gemeinsamer Kern der Verzehr-Erfassung (ADR-034 D3), von beiden Actions genutzt (DRY):

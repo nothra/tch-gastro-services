@@ -34,12 +34,12 @@ function withState(state: VeranstaltungFormState | undefined, isPending = false)
 // Verzehr-Gesamt 5,50 € – Grundlage aller Spenden-Erwartungen unten.
 const VERZEHR_CENTS = 550;
 
-function renderForm(props: { initialErhalten?: string; autoFocusErhalten?: boolean } = {}) {
+function renderForm(props: { erhaltenCents?: number; autoFocusErhalten?: boolean } = {}) {
   render(
     <KassiereZeileForm
       action={noopAction}
       zeileId="z-1"
-      initialErhalten={props.initialErhalten ?? ""}
+      erhaltenCents={props.erhaltenCents ?? null}
       verzehrGesamtCents={VERZEHR_CENTS}
       autoFocusErhalten={props.autoFocusErhalten}
     />,
@@ -65,7 +65,7 @@ beforeEach(() => {
 
 describe("KassiereZeileForm", () => {
   it("should_prefillErhalten_when_initialGiven", () => {
-    renderForm({ initialErhalten: "12,50" });
+    renderForm({ erhaltenCents: 1250 });
 
     expect(erhaltenFeld()).toHaveValue("12,50");
   });
@@ -81,7 +81,7 @@ describe("KassiereZeileForm", () => {
       <KassiereZeileForm
         action={noopAction}
         zeileId="z-42"
-        initialErhalten=""
+        erhaltenCents={null}
         verzehrGesamtCents={VERZEHR_CENTS}
       />,
     );
@@ -129,7 +129,7 @@ describe("KassiereZeileForm", () => {
     });
 
     it("should_showSpendeFromPrefill_when_alreadyCollected", () => {
-      renderForm({ initialErhalten: "7,00" });
+      renderForm({ erhaltenCents: 700 });
 
       expect(liveSpende()).toHaveTextContent("1,50 €");
     });
@@ -153,7 +153,7 @@ describe("KassiereZeileForm", () => {
     });
 
     it("should_showZeroSpende_when_fieldEmpty", () => {
-      renderForm({ initialErhalten: "9,00" });
+      renderForm({ erhaltenCents: 900 });
 
       tippe("");
 
@@ -213,7 +213,7 @@ describe("KassiereZeileForm", () => {
     it("should_notShowInlineSuccessMessage_when_kassiert", () => {
       // AK17: keine zweite Meldung neben dem Toast.
       withState({ ok: true, erhaltenCents: 550 });
-      renderForm({ initialErhalten: "5,50" });
+      renderForm({ erhaltenCents: 550 });
 
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(screen.queryByText(/erhalten$/)).not.toBeInTheDocument();

@@ -37,7 +37,7 @@ vi.mock("next/link", () => ({
 
 // Eingebettete Client-Komponenten sind Stubs (eigene Tests). Der KassiereZeileForm-Stub gibt die
 // zeileId als Textinhalt aus, damit sich Vorhandensein (offen) und Fehlen (abgeschlossen) prüfen
-// lassen, und `initialErhalten` als Attribut (nicht als Text, sonst bräche die Text-Assertion der
+// lassen, und `erhaltenCents` als Attribut (nicht als Text, sonst bräche die Text-Assertion der
 // Formular-Reihenfolge). Ohne diesen Durchgriff bliebe unbelegt, dass eine an gehaltener
 // Position stehende Zeile den **aktuellen** Erhalten-Betrag ins Formular bekommt (#253, AC5).
 // `autoFocusErhalten` liegt aus demselben Grund als Attribut vor: dass GENAU die Zeile des
@@ -47,18 +47,18 @@ vi.mock("next/link", () => ({
 vi.mock("../../KassiereZeileForm", () => ({
   KassiereZeileForm: ({
     zeileId,
-    initialErhalten,
+    erhaltenCents,
     verzehrGesamtCents,
     autoFocusErhalten,
   }: {
     zeileId: string;
-    initialErhalten: string;
+    erhaltenCents: number | null;
     verzehrGesamtCents: number;
     autoFocusErhalten?: boolean;
   }) => (
     <div
       data-testid="kassiere-form"
-      data-initial-erhalten={initialErhalten}
+      data-erhalten={String(erhaltenCents)}
       data-verzehr-gesamt={verzehrGesamtCents}
       data-autofocus-erhalten={String(autoFocusErhalten ?? false)}
     >
@@ -650,7 +650,7 @@ describe("KassierenPage", () => {
     rerender(await KassierenPage(seite("v-1")));
     expect(
       within(screen.getByText("Bernd").closest("li")!).getByTestId("kassiere-form"),
-    ).toHaveAttribute("data-initial-erhalten", "2,50");
+    ).toHaveAttribute("data-erhalten", "250");
 
     // Korrektur des Erhalten-Betrags derselben, bereits kassierten Zeile (2,50 € → 3,00 €).
     arrangeVierZeilen({ anna: 250, bernd: 300, carla: 250, dora: null });
@@ -661,10 +661,7 @@ describe("KassierenPage", () => {
     const berndLi = screen.getByText("Bernd").closest("li")!;
     expect(within(berndLi).getByTestId("kassiere-form")).toHaveTextContent("z-b");
     // …und zeigt den korrigierten Betrag: gehalten wird nur der Block, nicht der Inhalt.
-    expect(within(berndLi).getByTestId("kassiere-form")).toHaveAttribute(
-      "data-initial-erhalten",
-      "3,00",
-    );
+    expect(within(berndLi).getByTestId("kassiere-form")).toHaveAttribute("data-erhalten", "300");
   });
 
   it("should_moveZeileUpAndKeepItThere_when_nachbuchenElsewhereMakesItOffen", async () => {

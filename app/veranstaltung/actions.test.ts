@@ -1524,21 +1524,64 @@ describe("setStatusAction", () => {
 });
 
 describe("kassiereZeileAction", () => {
+  // Ohne Angabe geht das Gerät von „nicht kassiert" aus (bekannter Betrag leer, ADR-069 D2).
   const bound = (fields: Record<string, string>) =>
-    kassiereZeileAction("v1", undefined, form(fields));
+    kassiereZeileAction("v1", undefined, form({ bekannt: "", ...fields }));
 
   it("should_persistErhalten_when_validAmount", async () => {
     const result = await bound({ zeileId: "z1", erhalten: "12,50" });
     // spec-371 AK12, ADR-055 D2: die Antwort trägt den gespeicherten Betrag für die Rückmeldung.
     expect(result).toEqual({ ok: true, erhaltenCents: 1250 });
-    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", 1250);
+    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", 1250, null);
+  });
+
+  it("should_passBekanntenBetrag_when_correctingAmount", async () => {
+    // spec-502 AK8: Korrektur von 5,00 € auf 8,00 €.
+    await bound({ zeileId: "z1", erhalten: "8", bekannt: "500" });
+    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", 800, 500);
+  });
+
+  it("should_returnErrorAndNotPersist_when_bekanntMissing", async () => {
+    // spec-502 F3: ein fehlender bekannter Betrag ist nicht „nicht kassiert".
+    const result = await kassiereZeileAction(
+      "v1",
+      undefined,
+      form({ zeileId: "z1", erhalten: "5" }),
+    );
+    expect(result).toEqual({ error: "Kassieren nicht möglich: bitte die Seite neu laden." });
+    expect(setErhaltenMock).not.toHaveBeenCalled();
+  });
+
+  it("should_returnErrorAndNotPersist_when_bekanntInvalid", async () => {
+    // spec-502 F3: ein ungültiger bekannter Betrag erreicht die Data-Layer nicht.
+    const result = await bound({ zeileId: "z1", erhalten: "5", bekannt: "5,00" });
+
+    expect(result).toEqual({ error: "Kassieren nicht möglich: bitte die Seite neu laden." });
+    expect(setErhaltenMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, number | null, string]>([
+    ["geändert", 500, "Kassieren nicht möglich: Der Betrag wurde inzwischen auf 5,00 € geändert."],
+    ["entfernt", null, "Kassieren nicht möglich: Der Betrag wurde inzwischen entfernt."],
+  ])("should_reportKonflikt_when_betragInzwischen_%s", async (_name, aktuellCents, error) => {
+    // spec-502 AK3–AK5, ADR-069 D3: der frisch gelesene Betrag, nicht der des Vor-Checks.
+    getZeileMock.mockResolvedValueOnce({ ...zeile, erhaltenCents: 300 });
+    getZeileMock.mockResolvedValue({ ...zeile, erhaltenCents: aktuellCents });
+    setErhaltenMock.mockResolvedValue(undefined);
+
+    const result = await bound({ zeileId: "z1", erhalten: "8", bekannt: "300" });
+
+    expect(result).toEqual({ error, konflikt: { aktuellCents } });
+    // Badge und Summen sollen zum Hinweis passen.
+    expect(revalidatePathMock).toHaveBeenCalledWith("/veranstaltung/v1/kassieren");
   });
 
   it("should_resetErhaltenToNull_when_amountEmpty", async () => {
-    const result = await bound({ zeileId: "z1", erhalten: "" });
+    const result = await bound({ zeileId: "z1", erhalten: "", bekannt: "500" });
     // Geleert = Kassieren zurückgenommen → `null` meldet „Betrag entfernt" (spec-371 AK12).
     expect(result).toEqual({ ok: true, erhaltenCents: null });
-    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", null);
+    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", null, 500);
   });
 
   it("should_resetErhaltenToNull_when_amountFieldMissing", async () => {
@@ -1546,7 +1589,7 @@ describe("kassiereZeileAction", () => {
     // eigener Branch (`?? ""`-Fallback) neben dem Leerstring-Fall oben.
     const result = await bound({ zeileId: "z1" });
     expect(result).toEqual({ ok: true, erhaltenCents: null });
-    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", null);
+    expect(setErhaltenMock).toHaveBeenCalledWith("z1", "v1", null, null);
   });
 
   it("should_rejectAndNotPersist_when_userLacksVeranstalterRole", async () => {
@@ -2182,7 +2225,8 @@ describe("Schreibvorgang trifft nichts", () => {
 
   const kassieren = {
     schreibenTrifftNichts: () => setErhaltenMock.mockResolvedValue(undefined),
-    aufruf: () => kassiereZeileAction("v1", undefined, form({ zeileId: "z1", erhalten: "5" })),
+    aufruf: () =>
+      kassiereZeileAction("v1", undefined, form({ zeileId: "z1", erhalten: "5", bekannt: "" })),
   };
   const verzehr = {
     schreibenTrifftNichts: () => adjustMengeMock.mockResolvedValue(undefined),
@@ -2265,7 +2309,6 @@ describe("Schreibvorgang trifft nichts", () => {
     ["removeZeileAction", zeileEntfernen, "Teilnehmerzeile nicht gefunden."],
     ["adjustVerzehrAction", verzehr, "Teilnehmerzeile nicht gefunden."],
     ["adjustVerzehrByTokenAction", verzehrPerToken, "Teilnehmerzeile nicht gefunden."],
-    ["kassiereZeileAction", kassieren, "Teilnehmerzeile nicht gefunden."],
     ["updateAuslageAction", auslageAendern, "Auslage nicht gefunden."],
     ["setAuslageStatusAction", auslageErstatten, "Auslage nicht gefunden."],
     ["removeAuslageAction", auslageLoeschen, "Auslage nicht gefunden."],
@@ -2278,6 +2321,16 @@ describe("Schreibvorgang trifft nichts", () => {
       expect(await action.aufruf()).toEqual({ error: meldung });
     },
   );
+
+  it("should_reportMissingZeile_when_kassiereZeileActionFindsZeileRemoved", async () => {
+    // spec-502 F2: Steht die Zeile noch da, ist es dagegen ein Konflikt (siehe kassiereZeileAction).
+    getZeileMock.mockResolvedValueOnce(zeile);
+    getZeileMock.mockResolvedValue(undefined);
+    kassieren.schreibenTrifftNichts();
+
+    expect(await kassieren.aufruf()).toEqual({ error: "Teilnehmerzeile nicht gefunden." });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
 
   it("should_revalidateDetail_when_zeileRemovedMeanwhileByOtherDevice", async () => {
     // spec-369 FS3: die schon entfernte Zeile fällt aus der Liste.
