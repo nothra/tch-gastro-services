@@ -10,32 +10,33 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [logik, architektur] `scripts/project/lokale-tests.ts:44` (genutzt in Zeile 268) – Der Compose-Projektname `tchgastroservices` ist fest eingetragen und stimmt nur, wenn der Haupt-Checkout „TCH Gastro Services“ heißt. In einem Standard-Klon (`tch-gastro-services`) legt der Skriptlauf nach `pnpm db:down` den Container mit einem neuen, leeren Volume an: `tch_dev` wirkt leer, die Daten liegen im alten Volume, und ein späteres `pnpm db:up` scheitert voraussichtlich am belegten `container_name`. Wichtig, weil es dem Ziel von AK3 (Entwicklungsdatenbank unberührt) widerspricht. Nachgeprüft mit `docker compose config`: Volume `tch-gastro-services_tch-db-data` gegenüber `tchgastroservices_tch-db-data`; der Ablauf mit `db:down` und `db:up` selbst wurde nicht ausgeführt. Vorschlag: Namen aus dem Ordner des Haupt-Checkouts ableiten (`git rev-parse --git-common-dir`) oder einmalig als `name:` in `docker-compose.yml` festlegen; dann wechselt in Klonen mit anderem Ordnernamen einmalig das Volume, das gehört in die Doku.
-- [x] [qualitaet] `scripts/project/lokale-tests.ts:152-169` – Die Datenbank-Adapter `istDatenbankErreichbar` und `legeDatenbankNeuAn` haben keinen automatisierten Test. Getestet sind nur die Hilfsfunktionen `sqlZumNeuanlegen` und `istZugriffVerweigert`, nicht ihre Verwendung: Umgeht der Adapter den Löschschutz oder entfällt das `throw` bei verweigertem Zugriff, bleibt die Suite grün. Wichtig, weil hier der einzige löschende Code liegt. Nachgeprüft durch Lesen und Suche: `echteWerkzeuge` kommt in keinem Test vor, `baueLauf` ersetzt beide Adapter; eine Mutation wurde nicht ausgeführt. Vorschlag: Integrationstest, der wie die übrigen DB-Tests nur mit `DATABASE_URL` läuft (anlegen, erneut anlegen, fremden Namen ablehnen), dazu ein Unit-Test mit `28P01` aus `istDatenbankErreichbar` (Exit-Code 1, kein `docker`-Aufruf).
+
+Keine.
 
 ## Nitpicks (optional)
-- [x] [logik, qualitaet] `scripts/project/lokale-tests.ts:217` – Falsches Passwort oder fehlende Datenbank ergibt „Schritt „Container starten“ fehlgeschlagen: Code 28P01“ und deutet auf Docker als Ursache. Besser: Schritt „Datenbank bereitstellen“ nennen und auf die Zugangsdaten in `.env.local` hinweisen, ohne Werte auszugeben.
-- [x] [qualitaet, architektur] `playwright.lokal.config.ts:6` – Port 3000 steht hier und in Zeile 14 als Literal sowie als `E2E_PORT` in `lokale-tests.ts:45`. Ändert sich nur eine Stelle, prüft das Skript den falschen Port. Konstante in der Konfiguration oder Querverweis.
-- [x] [logik] `scripts/project/lokale-tests.ts:293` – Vitest liest Dateiangaben als Teilstring-Filter und kann weitere Dateien mitstarten. AK2 verlangt „genau diese“ nur für E2E; ein Kommentar reicht.
-- [x] [logik] `playwright.lokal.config.ts:11` – Der wiederverwendete Skip-Wächter meldet auch lokal „am PR muss jeder Test laufen“.
-- [x] [qualitaet] `scripts/project/lokale-tests.ts:191` – Ein Programmierfehler (`TypeError`) erscheint hier und in Zeile 232 nur als „ohne Fehlercode“. `fehler.name` ließe sich ohne Preisgabe von Werten mit ausgeben.
-- [x] [qualitaet] `scripts/project/lokale-tests.ts:150` – `status ?? 1` verwirft `error` und `signal`: Ein nicht startbares Kommando sieht aus wie ein roter Test.
-- [x] [qualitaet] `scripts/project/lokale-tests.ts:247` – Die übernommene Guard-Meldung rät, die Variable zu entfernen. In diesem Skript führt das zum nächsten Abbruch.
-- [x] [qualitaet] `scripts/project/lokale-tests.ts:180-236` – `fuehreLokaleTestsAus` ist rund 55 Zeilen lang und mischt Vorprüfung, Ablauf und Fehlerübersetzung. Ablauf auslagern.
-- [x] [qualitaet] `scripts/project/tests/lokale-tests.test.ts:84-89` – Die vier parametrisierten Fälle tragen denselben Namen, weil der Platzhalter `%s` fehlt.
-- [x] [qualitaet] `scripts/project/tests/lokale-tests.test.ts:235,251,309-321` – Die Tests hängen an Schrittanzahl und Position. Ein zusätzlicher Vorbereitungsschritt bricht sie ohne Verhaltensfehler.
-- [x] [architektur] `docs/adr/070-lokale-tests-gegen-eigene-testdatenbank.md:35` – Laut §3 bekommen „alle Unterprozesse“ nur die URL der Testdatenbank. Die `docker`-Aufrufe (`lokale-tests.ts:260`) erhalten aber die ursprüngliche Umgebung. Satz eingrenzen oder `testUmgebung` übergeben.
-- [x] [architektur] `docs/adr/070-lokale-tests-gegen-eigene-testdatenbank.md:24` – Die Startlogik (`docker start`, sonst Compose mit festem Projektnamen) fehlt in der ADR. Ein Satz dazu macht die Kopplung an `docker-compose.yml` auffindbar.
+- [ ] [logik] `playwright.lokal.config.ts:11-22` – `forbidOnly` kommt aus der Basis und gilt dort nur mit `CI`. Mit einem vergessenen `test.only` liefe lokal nur ein Teil der Spec, und der Lauf wäre grün. Besser `forbidOnly: true` wie in `playwright.ci.config.ts:13`. Nitpick, weil der PR-Job den Fall abfängt. Konfigurationen nachgelesen, der Ablauf selbst nicht ausgeführt.
+- [ ] [logik] `scripts/project/lokale-tests.ts:174-183` – `istDatenbankErreichbar` wertet jeden Fehler außer SQLSTATE 28/3D als „nicht erreichbar“, auch dauerhafte wie `sslmode=require` gegen das lokale Postgres ohne SSL. Das Skript wartet dann mindestens 60 s und meldet „nicht bereit“ ohne Ursache. Besser den letzten Fehler über `beschreibeFehler` in die Meldung aufnehmen. Nitpick, weil der Abbruch selbst korrekt ist (AK8).
+- [ ] [logik, architektur] `docs/project/betrieb.md:31,40` – `e2e/anleitung-veranstalter.spec.ts` überspringt sich ohne `CAPTURE_ANLEITUNG=1` selbst, und der Skip-Wächter macht den Lauf dann rot. Die CI-Konfiguration nimmt die Spec per `testIgnore` aus, die Doku nennt die Ausnahme nicht. Ein Halbsatz genügt.
+- [ ] [architektur] `docs/project/betrieb.md:42,47` – Der Integrationstest in `lokale-tests.test.ts:221` legt auf dem Server aus `DATABASE_URL` Datenbanken an (`tch_test_<zufall>`, `tch_fremd_<zufall>`) und löscht sie. Nach einem abgebrochenen Lauf können sie liegen bleiben. Die Doku nennt als schreibende Tests nur `db/*.test.ts`, und „Aufräumen“ erwähnt `tch_fremd_` nicht.
+- [ ] [qualitaet] `scripts/project/tests/lokale-tests.test.ts:315-319` – Die Attrappen für `istDatenbankErreichbar` und `legeDatenbankNeuAn` verwerfen die übergebene URL. Kein Unit-Test belegt, dass beide die Verwaltungs-URL bekommen und nicht die der Testdatenbank. Besser die URL aufzeichnen und prüfen.
+- [ ] [qualitaet] `scripts/project/lokale-tests.ts:44-45` und `playwright.lokal.config.ts:9-10` – Port 3000 steht doppelt, zusammengehalten durch zwei Kommentare. Ein kleines Modul nur mit der Konstante würde beides ersetzen. Geringes Risiko, weil Tests beide Stellen auf 3000 festlegen.
+- [ ] [qualitaet] `scripts/project/lokale-tests.ts:301-309` – Der boolesche Parameter in `docker(["info"], true)` ist an der Aufrufstelle nicht selbsterklärend; `{ still: true }` wie bei `starte` wäre lesbarer.
+- [ ] [qualitaet] `scripts/project/lokale-tests.ts` – Die Datei (360 Zeilen) vereint Argumentprüfung, Adapter und Ablaufsteuerung. Derzeit kein Handlungsbedarf; wächst sie weiter, gehören die Adapter in eine eigene Datei.
+- [ ] [qualitaet] `scripts/project/tests/lokale-tests.test.ts:204-208` – Die drei gespreizten Array-Literale im `git(…)`-Aufruf dienen nur dem Zeilenumbruch. Eine benannte Konstante für die `-c`-Optionen wäre klarer.
+- [ ] [logik, qualitaet, architektur] `scripts/project/tests/lokale-tests.test.ts:482` – In `["fehlt",undefined, …]` fehlt ein Leerzeichen. `format:check` meldet es nicht, weil `.prettierignore` den Ordner `scripts/` ausnimmt.
 
 ## Positives
-- AK4 ist fail-closed umgesetzt: `DATABASE_URL` wird vor jeder Aktion geprüft, auch der Fall „fehlt“, den `assertSafeTestDatabase` außerhalb von CI durchlässt.
-- AK7 ist doppelt abgesichert: Portprüfung vor jeder Aktion, dazu `reuseExistingServer: false` und fester `--port 3000`.
-- Treiberfehler erscheinen nur als Code (AK6); fehlende Programme und Signalabbrüche zählen als Fehlschlag.
-- Die Logik liegt testbar in TypeScript, Außenwirkungen sind über `Werkzeuge` injiziert. Die URL-Ableitung wird gegen den echten `pg`-Client geprüft.
-- `assertSafeTestDatabase`, der Skip-Wächter und das Spread-Muster aus `playwright.ci.config.ts` sind wiederverwendet; keine neuen Abhängigkeiten.
-- README, `betrieb.md`, `PROJECT-CONTEXT.md` und ADR-Index sind im selben PR gepflegt.
+- Schutz der Datenbanken (AK3, AK4): `DATABASE_URL` wird vor jeder Aktion mit dem vorhandenen Guard geprüft, und der Löschschutz prüft das volle Namensmuster direkt am `DROP`. Der löschende Code hat jetzt Integrationstests.
+- Genau die benannten Specs laufen (AK2): Die Pfade gehen als verankerte, maskierte Regex an Playwright; der Skip-Wächter macht übersprungene Tests rot.
+- Port 3000 (AK7): Vorabprüfung, fester Port und `reuseExistingServer: false` decken auch die Zeit zwischen Prüfung und Serverstart ab.
+- Treiberfehler erscheinen nur als Code oder Typ (AK6), und jeder Abbruch nennt seinen Schritt (AK8).
+- Die Logik liegt testbar in TypeScript, Außenwirkungen laufen über `Werkzeuge`. Die Tests prüfen Verhalten, auch viele Negativfälle.
+- Die Umsetzung entspricht ADR-070 und nutzt die Bausteine aus ADR-065 wieder; keine neuen Abhängigkeiten.
+- ADR-Index, README, `betrieb.md` und `PROJECT-CONTEXT.md` sind im selben PR gepflegt.
 
-Nicht ausgeführt: Tests, Docker- und E2E-Läufe; der Review war lesend. AK9 ist wie in Spec und Task-Datei vermerkt noch offen und muss im `/test`-Schritt belegt werden.
+Runde 2. Die Findings aus Runde 1 stehen in der Git-Historie dieser Datei; keine Perspektive hat eines der beiden wichtigen erneut gemeldet.
+
+Nicht ausgeführt: Vitest-Suite, Docker- und E2E-Läufe; der Review war lesend (ausgeführt wurden ESLint, Prettier und der `@import`-Deckel-Check). AK9 ist wie in Spec und Task-Datei vermerkt noch offen und muss im `/test`-Schritt belegt werden.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED

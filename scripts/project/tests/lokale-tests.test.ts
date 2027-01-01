@@ -159,6 +159,15 @@ describe("istPortBelegt", () => {
     await new Promise((fertig) => server!.close(fertig));
     expect(await istPortBelegt(port)).toBe(false);
   });
+
+  // Ein Server kann allein auf der IPv6-Schleife lauschen; er zählt genauso als fremder Server.
+  it("erkennt auch einen Server, der nur auf ::1 lauscht (AK7)", async () => {
+    server = createServer();
+    await new Promise<void>((fertig) => server!.listen(0, "::1", fertig));
+    const { port } = server.address() as { port: number };
+
+    expect(await istPortBelegt(port)).toBe(true);
+  });
 });
 
 describe("starte", () => {
@@ -382,6 +391,19 @@ describe("fuehreLokaleTestsAus", () => {
     expect(resolve(REPO_ROOT, "x/e2e/auth.spec.ts")).not.toMatch(new RegExp(filter));
   });
 
+  it("startet bei mehreren Specs genau diese (AK2)", async () => {
+    const lauf = baueLauf();
+    const specs = ["e2e/auth.spec.ts", "e2e/navigation.spec.ts"];
+
+    await fuehreLokaleTestsAus(["e2e", ...specs], umgebung, REPO_ROOT, lauf.werkzeuge);
+
+    // Jede Angabe beginnt mit dem Anker `^`; der Repo-Pfad selbst kann Leerzeichen enthalten.
+    const [, angaben] = lauf.schritte.at(-1)!.split("--config playwright.lokal.config.ts ");
+    const filter = angaben.split(/ (?=\^)/).map((angabe) => new RegExp(angabe));
+    expect(filter).toHaveLength(specs.length);
+    specs.forEach((spec, i) => expect(resolve(REPO_ROOT, spec)).toMatch(filter[i]));
+  });
+
   it("nutzt für E2E eigene, je Lauf neue Zugangsdaten und den Datenschalter", async () => {
     const [erster, zweiter] = [baueLauf(), baueLauf()];
 
@@ -463,6 +485,44 @@ describe("fuehreLokaleTestsAus", () => {
     expect(lauf.meldungen.at(-1)).toContain(`„${schritt}“`);
   });
 
+  it("endet bei rotem Vitest-Lauf mit Exit-Code 1 und nennt „Vitest“ (AK1, AK8)", async () => {
+    const lauf = baueLauf({ scheitertBei: "vitest" });
+
+    const code = await fuehreLokaleTestsAus(DB_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
+
+    expect(code).toBe(1);
+    expect(lauf.meldungen.at(-1)).toContain("„Vitest“");
+    const vitest = lauf.umgebungen.at(-1)!;
+    expect(new Client({ connectionString: vitest.DATABASE_URL }).database).toBe(TESTDATENBANK);
+  });
+
+  it("nennt den Schritt auch, wenn ein Kommando gar nicht startet (AK6, AK8)", async () => {
+    const lauf = baueLauf();
+    lauf.werkzeuge.starte = () => {
+      throw Object.assign(new Error(LOKALE_URL), { code: "ENOENT" });
+    };
+
+    const code = await fuehreLokaleTestsAus(DB_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
+
+    expect(code).toBe(1);
+    expect(lauf.meldungen.at(-1)).toMatch(/„Migrieren“.*ENOENT/);
+    expect(lauf.meldungen.join("\n")).not.toContain(KENNWORT);
+  });
+
+  it("gibt bei einem E2E-Abbruch weder URL noch Passwort oder Secret aus (AK6)", async () => {
+    const lauf = baueLauf({ scheitertBei: "playwright" });
+
+    await fuehreLokaleTestsAus(E2E_LAUF, umgebung, REPO_ROOT, lauf.werkzeuge);
+
+    const { DATABASE_URL, AUTH_SECRET, SEED_ADMIN_PASSWORD } = lauf.umgebungen.at(-1)!;
+    const ausgabe = lauf.meldungen.join("\n");
+    const geheim = [KENNWORT, umgebung.AUTH_SECRET, DATABASE_URL, AUTH_SECRET, SEED_ADMIN_PASSWORD];
+    for (const wert of geheim) {
+      expect(wert).toBeTruthy();
+      expect(ausgabe).not.toContain(wert);
+    }
+  });
+
   it("meldet einen Fehler beim Anlegen ohne den Text des Treibers (AK6, AK8)", async () => {
     const lauf = baueLauf();
     lauf.werkzeuge.legeDatenbankNeuAn = async () => {
@@ -479,7 +539,8 @@ describe("fuehreLokaleTestsAus", () => {
 
   it.each([
     ["nicht lokal", ENTFERNTE_URL, /nicht auf eine lokale Datenbank.*Pflicht/],
-    ["fehlt",undefined, /DATABASE_URL.*fehlt/],
+    ["per host-Parameter umgelenkt", `${LOKALE_URL}?host=db.invalid`, /Pflicht/],
+    ["fehlt", undefined, /DATABASE_URL.*fehlt/],
     ["leer", "", /DATABASE_URL.*fehlt/],
   ])("bricht vor jeder Aktion ab, wenn DATABASE_URL %s ist (AK4)", async (_fall, url, meldung) => {
     const lauf = baueLauf();
