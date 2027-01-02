@@ -7,6 +7,15 @@
 > Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 > Factory-Anteil dieses Themas: [`docs/factory/lessons/build-tooling.md`](../../factory/lessons/build-tooling.md).
 
+### `docker compose` aus einem Skript: Projektname und Volume hängen am Ordnernamen (aus #504)
+
+**Was passiert ist:** Im Worktree leitet Compose den Projektnamen aus dessen Ordner ab und legt ein anderes Volume an,
+während `container_name` fest ist. Der erste Fix trug den Projektnamen fest ein; in einem Klon mit anderem Ordnernamen
+hätte das `tch_dev` auf ein leeres Volume umgelenkt (Review-Runde 1, wichtig).
+
+**Regel:** Skripte rufen Compose mit der `docker-compose.yml` des Haupt-Checkouts auf (`--file`, Pfad aus
+`git rev-parse --git-common-dir`) und tragen keinen Projektnamen ein. Das Volume vorher per `docker compose config` prüfen.
+
 ### Lint/Vitest fangen keine Typfehler – Gate-Lücke bis zum manuellen `pnpm build` (aus #137)
 
 Review-Runde 1 fand einen Build-Break (fehlender `import type { CatalogCategory }`), den

@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 DB-Tests und einzelne E2E-Specs im automatischen Pipeline-Lauf ohne Freigabe ausführbar machen (#504).
@@ -100,7 +100,14 @@ Keine.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe [codify-504.md](codify-504.md): zwei Projekt-Lessons, ein Vorschlag an die Factory (nothra/dev-factory#173).
 
 ---
 Branch: `fix/504-db-tests-e2e-pipeline-ohne-freigabe`
 Erstellt: 2027-01-01 22:55
+
+Blocker 2027-01-02: Pipeline pausiert – PUSH_GATE_BLOCKED: Untracked Wegwerf-Datei scripts/probe-504.tmp.ts (aus /security-review) blockiert den Commit: factory-commit.sh wuerde sie per git add -A mitnehmen, rm wurde nicht freigegeben. Bitte Datei loeschen und /pr-shepherd 504 neu starten. Codify-Lessons, security-504.md, codify-504.md und Task-Datei sind noch uncommittet; PR 505 bleibt Draft. (/architecture ausführen, dann Pipeline neu starten)
+
+Blocker behoben 2027-01-02: die Wegwerf-Dateien wurden nach Freigabe durch den Benutzer gelöscht.
+
+PR-Shepherd 2027-01-02: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
