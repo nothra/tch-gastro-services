@@ -109,6 +109,7 @@
 - Fehlende Browser-Unterstützung nachstellen: alle Schichten entfernen + Selbstbeleg, nur unmaskierte CSS-Selektoren ersetzen, vor dem ersten Klick auf Hydration-Signal warten (aus #495) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E mit nachgestellter Browser-Lücke oder Klick auf erst nach Hydration wirksame Elemente
 - E2E gegen Vercel-Previews: die Vercel-Toolbar kann Klicks abfangen (`x-vercel-skip-toolbar`); lokal/CI grün belegt das Preview-Verhalten nicht (aus #499) · **Laden bei:** `/implement`, `/test`, `/review` – bei E2E-Specs, die seitenweite APIs/Styles ändern, oder rotem Deploy-Gate
 - Logik wandert in eine Client-Komponente: Server-HTML per `renderToString` belegen; auch Spec-Sätze außerhalb der AKs testen (aus #273) · **Laden bei:** `/implement`, `/test` – beim Verschieben von Darstellungslogik
+- Injizierte Werkzeuge: die echten Adapter (v. a. löschende) eigens testen, Attrappen belegen nur den Ablauf (aus #504) · **Laden bei:** `/implement`, `/test`, `/review` – bei Code mit injizierten Außenwirkungen
 
 **[`docs/project/lessons/repo-werkzeuge.md`](repo-werkzeuge.md)** – Werkzeuge über die ganze Repo-Historie (Herauslösen, Massen-Umschreibung, Secret-/PII-Gate vor öffentlichem Push) · **Laden bei:** `/implement`, `/review`, `/security-review` an `scripts/project/factory-extract*`, `scripts/project/checks/` oder einem neuen Gate um einen externen Scanner
 
@@ -133,6 +134,7 @@
 - `pnpm update <paket>@^X` schreibt den neuesten Specifier (`^4.6.7` statt `^4.6.6`) – in Spec/AK die Untergrenze nennen, geschriebenen Specifier in die Task-Notiz übernehmen (aus #448, Review-Nitpick)
 - AK „ohne Alt-Lockfile" nicht mit `pnpm install` gegen das bestehende Lockfile abhaken – Frisch-Auflösung per `pnpm install --lockfile-only` ohne Lockfile, je mit/ohne Override messen (aus #412, Review-Runde-1-Finding)
 - Advisory selbst lesen statt nur den Dependabot-Alert (`gh api /advisories/<GHSA>`): alle aufgelösten Major-Linien abgleichen, `withdrawn_at` prüfen, Fix-Version per `npm view` bestätigen; auch `auto_dismissed`-Alerts und `pnpm audit` prüfen (aus #472, #474)
+- `docker compose` aus Skript/Worktree: Datei des Haupt-Checkouts nutzen, keinen Projektnamen eintragen – sonst anderes Volume (aus #504)
 
 **[`docs/project/lessons/code-style.md`](code-style.md)** – Clean-Code-Muster der App (`lib/`, Schema-Konstanten, JSDoc, Tailwind) · **Laden bei:** `/refactor`, `/review` (Clean-Code)
 

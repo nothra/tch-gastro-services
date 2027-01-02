@@ -74,3 +74,4 @@ passt).
 | 067 | [Aushang mit Zugangslink und QR-Code als serverseitiges PDF, Theken-Seite für beide Rollen](067-zugangslink-aushang-als-pdf.md) | Accepted |
 | 068 | [Konto-Menü – Rückfall für Browser ohne Popover-Unterstützung](068-konto-menue-rueckfall-ohne-popover.md) | Accepted |
 | 069 | [Kassieren – Konfliktschutz über den bekannten Betrag im Schreib-Statement](069-kassieren-konfliktschutz-bekannter-betrag.md) | Accepted |
+| 070 | [Lokale DB- und E2E-Läufe ohne Freigabe gegen eine eigene Testdatenbank je Worktree](070-lokale-tests-gegen-eigene-testdatenbank.md) | Accepted |

@@ -25,7 +25,7 @@ export default class SkipWaechter implements Reporter {
 
     console.error(
       `\nSkip-Wächter: ${skipped.length} Test(s) übersprungen oder nicht gestartet – ` +
-        "am PR muss jeder Test laufen (ADR-065):",
+        "in diesem Lauf muss jeder Test laufen (ADR-065):",
     );
     for (const test of skipped) {
       console.error(`  ${describeTest(test)}`);

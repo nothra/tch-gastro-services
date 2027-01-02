@@ -197,6 +197,7 @@ durch einen späteren, evtl. **flaky-grünen** Lauf still überholt werden (Vorf
 | `pnpm dev` / `pnpm build` / `pnpm start` | Entwicklung / Produktions-Build / Start |
 | `pnpm lint` · `pnpm format` · `pnpm format:check` | ESLint · Prettier |
 | `pnpm test` · `pnpm test:coverage` | Vitest (Unit) |
+| `bash scripts/project/lokale-tests.sh db` bzw. `… e2e <spec>` | DB-Tests bzw. einzelne E2E-Specs gegen eine eigene lokale Testdatenbank ([Details](docs/project/betrieb.md)) |
 | `pnpm test:e2e` | Playwright-Oberflächentests gegen **DEV** (startet Dev-Server; DB via `pnpm db:up`); mit `E2E_DATEN=1` auch die Specs, die Daten anlegen |
 | `pnpm test:e2e:int` | Playwright gegen **INT** (Vercel-Preview; benötigt `VERCEL_AUTOMATION_BYPASS_SECRET` in `.env.int`) |
 | `pnpm db:up` · `pnpm db:down` | lokale Docker-Postgres starten/stoppen (DEV) |

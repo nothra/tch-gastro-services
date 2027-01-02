@@ -7,6 +7,16 @@
 > Projekt" – hier landen nur Projekt-Lessons; eine Factory-Lesson geht als Issue `lesson-vorschlag` ins Factory-Repo.
 > Factory-Anteil dieses Themas: [`docs/factory/lessons/testing.md`](../../factory/lessons/testing.md).
 
+### Injizierte Werkzeuge: die echten Adapter brauchen eigene Tests (aus #504)
+
+**Was passiert ist:** `scripts/project/lokale-tests.ts` bekommt seine Außenwirkungen als `Werkzeuge` injiziert, alle
+Ablauftests ersetzten sie durch Attrappen. Die echten Datenbank-Adapter, darunter der einzige löschende Code, liefen in
+keinem Test: Ein umgangener Löschschutz wäre grün geblieben (Review-Runde 1, wichtig).
+
+**Regel:** Wer Außenwirkungen injiziert, prüft die echte Implementierung zusätzlich selbst: Integrationstest gegen die
+echte Ressource (DB-Tests: nur mit `DATABASE_URL`) oder Unit-Test mit nachgestelltem Fehler, mit Mutationsbeleg für
+löschende und schützende Zweige.
+
 ### Sortierung wandert in eine Client-Komponente: Server-HTML mittesten (aus #273)
 
 **Was passiert ist:** Die Seite sortierte nicht mehr selbst, das übernahm `KassierZeilenListe`. Dass schon das

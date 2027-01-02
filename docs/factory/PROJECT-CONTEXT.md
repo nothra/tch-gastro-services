@@ -78,6 +78,7 @@ Teilnehmer erfassen ohne Konto per Veranstaltungs-Link/QR + Namenswahl. Details 
 ## Testing
 
 - **Kommandos:** `pnpm test` (Unit/Integration) · `pnpm test:coverage` · `pnpm vitest run <pfad-oder-muster>` (einzeln) · `pnpm test:e2e` (Playwright)
+- **DB-Tests und einzelne E2E-Specs, ohne Freigabe auch im Pipeline-Lauf:** `bash scripts/project/lokale-tests.sh db [--coverage] [testdatei …]` bzw. `… e2e <spec> …`; `pnpm test` überspringt die DB-Tests
 - **Test-Framework:** Vitest (Unit/Integration) + Playwright (E2E); **Mindest-Coverage:** 80 %
 - **Test-Konventionen:** Arrange-Act-Assert; Unit-Tests neben dem Code als `*.test.ts(x)`, E2E unter `e2e/`; siehe `docs/factory/guidelines/testing-standards.md`
 
@@ -93,7 +94,7 @@ Details und Kommandos: [`docs/project/betrieb.md`](../project/betrieb.md).
   `webServer`-Config selbst (`reuseExistingServer` außerhalb CI); interaktiv: Preview-Config `dev` (`pnpm dev`) durchklicken.
   Voraussetzung: `.env.local` (im Worktree über `start_work.copy_files` kopiert) und geseedete DB.
   Legt die Spec Daten an: `nurMitDatenSchalter()` aufrufen. Am PR laufen alle Specs im Job `e2e` (ADR-065).
-- **Automatische Betriebsart:** E2E nur mit laufender DB; sonst Nachtest in der Task-Datei vermerken
+- **Automatische Betriebsart:** `scripts/project/lokale-tests.sh` startet DB und Dev-Server selbst; fehlt Docker, Nachtest in der Task-Datei vermerken
 
 ---
 

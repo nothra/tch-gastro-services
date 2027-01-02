@@ -20,13 +20,35 @@ Zusätzlich zu den generischen Werkzeugen (`gh`, `yq`, `claude`) aus `OPERATING.
 Projekt aufsetzen: siehe [README → DEV](../../README.md#dev--lokale-entwicklung)
 (`pnpm install` · `install-hooks.sh` · `.env.local` · `pnpm db:up` · `db:migrate` · `db:seed` · `pnpm dev`).
 
+## Lokale Tests ohne Freigabe (`lokale-tests.sh`)
+
+`scripts/project/lokale-tests.sh` (#504, [ADR-070](../adr/070-lokale-tests-gegen-eigene-testdatenbank.md)) führt DB-Tests und
+benannte E2E-Specs aus, auch im automatischen Pipeline-Lauf:
+
+```bash
+bash scripts/project/lokale-tests.sh db                    # ganze Vitest-Suite samt DB-Integrationstests
+bash scripts/project/lokale-tests.sh db --coverage db/catalog.test.ts
+bash scripts/project/lokale-tests.sh e2e e2e/auth.spec.ts  # eine oder mehrere Specs, auch datenanlegende
+```
+
+- **Was es vorbereitet:** Es startet bei Bedarf den Container `tch-gastro-db`, legt die Testdatenbank des Worktrees
+  (`tch_test_<hash>`) neu an, migriert sie und seedet sie für E2E. Die Entwicklungsdatenbank `tch_dev` bleibt unverändert.
+  Fehlt der Container, nutzt es die `docker-compose.yml` des Haupt-Checkouts, also dasselbe Volume wie `pnpm db:up` dort.
+- **Voraussetzung:** Docker läuft und `.env.local` enthält eine lokale `DATABASE_URL`. Für E2E muss Port 3000 frei und
+  Chromium installiert sein (`pnpm exec playwright install chromium`).
+- **Abbruch statt Überspringen:** Bei nicht lokaler Datenbank oder Ziel-URL, belegtem Port, unbekanntem Argument oder einem
+  gescheiterten Schritt endet es mit Exit-Code 1 und nennt den Grund. Ein übersprungener E2E-Test macht den Lauf rot.
+- **Gleichzeitige Läufe:** nur einer je Worktree, E2E wegen Port 3000 nur einer je Rechner.
+- **Aufräumen:** Testdatenbanken entfernter Worktrees bleiben liegen. Auflisten:
+  `docker exec tch-gastro-db psql -U tch -d tch_dev -lqt`, löschen: `docker exec tch-gastro-db dropdb -U tch <name>`.
+
 ## DB-Integrationstests
 
 Die Tests `db/{catalog,veranstaltung,verzehr,auslage,teilnehmer}.test.ts` schreiben und löschen auf der Datenbank,
 auf die `DATABASE_URL` zeigt.
 
-- **Lokal ausführen:** `pnpm db:up` · `pnpm db:migrate` · `pnpm dotenv -e .env.local -- vitest run`. `pnpm test` lädt
-  `.env.local` nicht; ohne `DATABASE_URL` werden diese Tests übersprungen.
+- **Lokal ausführen:** `bash scripts/project/lokale-tests.sh db` (siehe oben). `pnpm test` lädt `.env.local` nicht; ohne
+  `DATABASE_URL` werden diese Tests übersprungen.
 - **Schutz vor INT/PRD (#358):** Vitest bricht vor dem ersten Test ab, wenn der Host in `DATABASE_URL` nicht
   `localhost` oder `127.0.0.1` ist, nicht lesbar ist, nicht mit
   `postgres://` bzw. `postgresql://` beginnt, Leerzeichen enthält oder per Query-Parameter `host` überschrieben wird
@@ -54,9 +76,10 @@ von `test.describe`. Sie läuft dann am PR mit, im Deploy-Gate und beim einfache
 **Neue Spec, die nur liest:** in `scripts/project/tests/e2e-daten-schalter.test.ts` unter `OHNE_DATENSCHALTER` eintragen. Sie
 läuft auch im Deploy-Gate gegen INT. Fehlt einer neuen Spec beides, Schalter und Eintrag, ist der Check `test` rot.
 
-**Datenanlegende Specs lokal starten:** `E2E_DATEN=1 pnpm test:e2e e2e/<name>.spec.ts`. Das schreibt in die Datenbank aus
-`.env.local`. Zeigt die Ziel-URL nicht auf `localhost` oder `127.0.0.1`, bricht der Lauf ab. `DATABASE_URL` prüft er nicht:
-Ein lokaler Server mit INT-Datenbank wird nicht erkannt, also vorher in `.env.local` nachsehen.
+**Datenanlegende Specs lokal starten:** `bash scripts/project/lokale-tests.sh e2e e2e/<name>.spec.ts` (siehe oben). Der direkte
+Aufruf `E2E_DATEN=1 pnpm test:e2e e2e/<name>.spec.ts` schreibt dagegen in die Datenbank aus `.env.local`. Zeigt die Ziel-URL
+nicht auf `localhost` oder `127.0.0.1`, bricht er ab. `DATABASE_URL` prüft er nicht: Ein lokaler Server mit INT-Datenbank
+wird nicht erkannt, also vorher in `.env.local` nachsehen.
 
 **PR-Lauf lokal nachstellen:** eine leere Postgres-Datenbank starten, die Umgebungsvariablen des Jobs setzen und dessen
 Schritte ab „App bauen" ausführen. Port 3000 muss frei sein.
@@ -80,10 +103,10 @@ Handler-Direktaufruf die `proxy.ts`-Ebene umging):
 Oberflächentests sind **nicht** in den pre-push-Gates verankert (Gates = Lint + `pnpm test`);
 sie laufen zusätzlich und werden in der Task-Datei als erledigt vermerkt. Am PR führt sie der Job `e2e` aus (siehe oben).
 
-**Automatische Betriebsart (`FACTORY_RUN_MODE=AUTOMATIC`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
-Browser vorhanden. Die interaktive Browser-Verifikation entfällt; automatisierte E2E
-(`pnpm test:e2e`) nur ausführen, wenn DB (`pnpm db:up`) und Dev-Server verfügbar sind. Ist
-das nicht gegeben, die offene UI-Verifikation als Blocker/Nachtest in der Task-Datei
+**Automatische Betriebsart (`FACTORY_RUN_MODE=AUTOMATIC`, nicht-interaktiv):** Die interaktive Browser-Verifikation
+entfällt. DB-Tests und die betroffenen E2E-Specs laufen über `scripts/project/lokale-tests.sh` (siehe oben), das Datenbank
+und Dev-Server selbst startet. Bricht es ab, weil eine Voraussetzung fehlt (z. B. Docker läuft nicht),
+die offene Verifikation als Blocker/Nachtest in der Task-Datei
 protokollieren (Nachweis später über `/post-merge-verify`) – nicht still überspringen.
 
 ---
